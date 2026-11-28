@@ -1545,6 +1545,14 @@
   });
   window.addEventListener('scroll', () => { cancelExplainTimer(); hideExplain(true); }, { passive: true });
 
+  // Rages switched on at once (barbarian rage, bloodrage, the rage spell, raging song): one entry per source
+  const RAGE_NAME = /^(?:(?:greater|mighty|unchained) )?(?:rage|bloodrage)(?: \(spell\))?$|^raging song$/i;
+  const RAGE_SRC = { effect: 'effect', feature: 'class feature', feat: 'feat', worn: 'item', misc: 'item', item: 'item' };
+  function rageSources(d) {
+    const seen = new Map();
+    for (const r of d.rows || []) if (RAGE_NAME.test(String(r.name || '').trim())) seen.set(r.src + '|' + r.name.toLowerCase(), `${r.name} (${RAGE_SRC[r.src] || r.src})`);
+    return [...seen.values()];
+  }
   // ----- Active Bonuses: in the sidebar under Dice, so it shows on every tab
   function activeBonusesHtml() {
     const ch = App.ch, d = App.d;
@@ -1552,7 +1560,9 @@
     const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Effects', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions' };
     for (const r of d.rows) (groups[r.src] = groups[r.src] || new Set()).add(r.name);
     const notes = situationalNotes();
-    return card('Active Bonuses', `${Object.keys(label).filter(k => groups[k]).map(k => `<p class="small"><strong>${label[k]}:</strong> ${[...groups[k]].map(esc).join(', ')}</p>`).join('') || '<p class="small muted">Nothing active.</p>'}
+    const rages = rageSources(d);
+    return card('Active Bonuses', `${rages.length > 1 ? `<ul class="warn-list small"><li><strong>${rages.length} rages are on:</strong> ${rages.map(esc).join(', ')}. Rages don't stack: when a new one starts you choose which to keep (Paizo FAQ, Advanced Class Guide). Switch all but one off. A skald with master skald is the exception.</li></ul>` : ''}
+      ${Object.keys(label).filter(k => groups[k]).map(k => `<p class="small"><strong>${label[k]}:</strong> ${[...groups[k]].map(esc).join(', ')}</p>`).join('') || '<p class="small muted">Nothing active.</p>'}
       ${d.overlaps.length ? `<h3 style="margin:8px 0 4px">Not stacking</h3><ul class="small notes-list">${d.overlaps.map(o => `<li>${o.names.map(n => `<strong>${esc(n)}</strong>`).join(' and ')} both give a ${esc(o.type)} bonus to ${esc(o.keys.join(', '))}. Only the highest (+${o.best}) counts.</li>`).join('')}</ul>` : ''}
       ${notes.length ? `<h3 style="margin:8px 0 4px">Situational</h3><ul class="small notes-list">${notes.map(x => `<li><strong>${esc(x.label || x.src)}</strong>${x.label && x.label !== x.src ? ` <span class="muted">(${esc(x.src)})</span>` : ''}: ${esc(x.text)}</li>`).join('')}</ul>` : ''}
       ${ch.race.senses ? `<p class="small"><strong>Senses:</strong> ${esc(ch.race.senses)}</p>` : ''}${ch.languages ? `<p class="small"><strong>Languages:</strong> ${esc(ch.languages)}</p>` : ''}`, { cls: 'active-card' });
