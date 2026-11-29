@@ -1,0 +1,1055 @@
+{
+  "Arcane Archer": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 374",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +6", "n": 6},
+      {"k": "feats", "t": "Point-Blank Shot, Precise Shot, Weapon Focus (longbow or shortbow)", "feats": ["Point-Blank Shot", "Precise Shot", "Weapon Focus (longbow or shortbow)"]},
+      {"k": "spells", "t": "Ability to cast 1st-level arcane spells", "arcane": 1}
+    ]
+  },
+  "Arcane Trickster": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 376",
+    "req": [
+      {"k": "alignment", "t": "Any nonlawful", "any": ["NG", "CG", "N", "CN", "NE", "CE"]},
+      {"k": "skills", "t": "Disable Device 4 ranks, Escape Artist 4 ranks, Knowledge (arcana) 4 ranks", "ranks": [["Disable Device", 4], ["Escape Artist", 4], ["Knowledge (arcana)", 4]]},
+      {"k": "spells", "t": "Ability to cast mage hand and at least one arcane spell of 2nd level or higher", "arcane": 2, "manual": true},
+      {"k": "special", "t": "Sneak attack +2d6", "sneak": 2}
+    ]
+  },
+  "Assassin": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 378",
+    "req": [
+      {"k": "alignment", "t": "Any evil", "any": ["LE", "NE", "CE"]},
+      {"k": "skills", "t": "Disguise 2 ranks, Stealth 5 ranks", "ranks": [["Disguise", 2], ["Stealth", 5]]},
+      {"k": "special", "t": "The character must kill someone for no other reason than to become an assassin", "manual": true}
+    ]
+  },
+  "Dragon Disciple": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 380",
+    "req": [
+      {"k": "race", "t": "Any nondragon", "exclude": ["dragon"]},
+      {"k": "skills", "t": "Knowledge (arcana) 5 ranks", "ranks": [["Knowledge (arcana)", 5]]},
+      {"k": "language", "t": "Draconic", "langs": ["Draconic"]},
+      {"k": "spells", "t": "Ability to cast 1st-level arcane spells without preparation. If the character has sorcerer levels, he must have the draconic bloodline. If the character gains levels of sorcerer after taking this class, he must take the draconic bloodline", "arcane": 1, "manual": true}
+    ]
+  },
+  "Duelist": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 382",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +6", "n": 6},
+      {"k": "skills", "t": "Acrobatics 2 ranks, Perform 2 ranks", "ranks": [["Acrobatics", 2], ["Perform", 2]]},
+      {"k": "feats", "t": "Dodge, Mobility, Weapon Finesse", "feats": ["Dodge", "Mobility", "Weapon Finesse"]}
+    ]
+  },
+  "Eldritch Knight": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 384",
+    "req": [
+      {"k": "special", "t": "Weapon Proficiency: Must be proficient with all martial weapons", "manual": true},
+      {"k": "spells", "t": "Able to cast 3rd-level arcane spells", "arcane": 3}
+    ]
+  },
+  "Loremaster": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 385",
+    "req": [
+      {"k": "skills", "t": "Knowledge (any two) 7 ranks in each", "manual": true},
+      {"k": "feats", "t": "Any three metamagic or item creation feats, plus Skill Focus (Knowledge [any individual Knowledge skill])", "manual": true},
+      {"k": "spells", "t": "Able to cast seven different divination spells, one of which must be 3rd level or higher", "any": 3, "manual": true}
+    ]
+  },
+  "Mystic Theurge": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 387",
+    "req": [
+      {"k": "skills", "t": "Knowledge (arcana) 3 ranks, Knowledge (religion) 3 ranks", "ranks": [["Knowledge (arcana)", 3], ["Knowledge (religion)", 3]]},
+      {"k": "spells", "t": "Able to cast 2nd-level divine spells and 2nd-level arcane spells", "both": [2, 2]}
+    ]
+  },
+  "Pathfinder Chronicler": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 388, Pathfinder Campaign Setting pg. 228",
+    "req": [
+      {"k": "skills", "t": "Linguistics 3 ranks, Perform (oratory) 5 ranks, Profession (scribe) 5 ranks", "ranks": [["Linguistics", 3], ["Perform (oratory)", 5], ["Profession (scribe)", 5]]},
+      {"k": "special", "t": "Must have authored or scribed something (other than a magical scroll or other device) for which another person (not a PC) paid at least 50 gp", "manual": true}
+    ]
+  },
+  "Shadowdancer": {
+    "s": "CRB", "src": "PRPG Core Rulebook pg. 391",
+    "req": [
+      {"k": "skills", "t": "Stealth 5 ranks, Perform (dance) 2 ranks", "ranks": [["Stealth", 5], ["Perform (dance)", 2]]},
+      {"k": "feats", "t": "Combat Reflexes, Dodge, Mobility", "feats": ["Combat Reflexes", "Dodge", "Mobility"]}
+    ]
+  },
+  "Battle Herald": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 260",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +4", "n": 4},
+      {"k": "special", "t": "Challenge and inspire courage class features", "manual": true},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Intimidate 5 ranks, Perform (oratory) 5 ranks, Profession (soldier) 2 ranks", "ranks": [["Diplomacy", 5], ["Intimidate", 5], ["Perform (oratory)", 5], ["Profession (soldier)", 2]]}
+    ]
+  },
+  "Holy Vindicator": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 263",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "special", "t": "Channel energy class feature", "channel": true},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks", "ranks": [["Knowledge (religion)", 5]]},
+      {"k": "feats", "t": "Alignment Channel or Elemental Channel", "feats": ["Alignment Channel or Elemental Channel"]},
+      {"k": "spells", "t": "Able to cast 1st-level divine spells", "divine": 1}
+    ]
+  },
+  "Horizon Walker": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 265",
+    "req": [
+      {"k": "skills", "t": "Knowledge (geography) 6 ranks", "ranks": [["Knowledge (geography)", 6]]},
+      {"k": "feats", "t": "Endurance", "feats": ["Endurance"]}
+    ]
+  },
+  "Master Chymist": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 267",
+    "req": [
+      {"k": "spells", "t": "Ability to create 3rd-level extracts", "extract": 3},
+      {"k": "special", "t": "Mutagen class feature, feral mutagen or infuse mutagen discovery", "manual": true}
+    ]
+  },
+  "Master Spy": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 270",
+    "req": [
+      {"k": "feats", "t": "Deceitful, Iron Will", "feats": ["Deceitful", "Iron Will"]},
+      {"k": "skills", "t": "Bluff 7 ranks, Disguise 7 ranks, Perception 5 ranks, Sense Motive 5 ranks", "ranks": [["Bluff", 7], ["Disguise", 7], ["Perception", 5], ["Sense Motive", 5]]}
+    ]
+  },
+  "Nature Warden": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 272",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +4", "n": 4},
+      {"k": "special", "t": "Animal companion class feature*, favored terrain class feature, wild empathy class feature", "note": "* An oracle of nature's bonded mount ability counts as an animal companion class ability for the purpose of this prestige class.", "manual": true},
+      {"k": "skills", "t": "Handle Animal 5 ranks, Knowledge (geography) 5 ranks, Knowledge (nature) 5 ranks, Survival 5 ranks", "ranks": [["Handle Animal", 5], ["Knowledge (geography)", 5], ["Knowledge (nature)", 5], ["Survival", 5]]},
+      {"k": "spells", "t": "Able to cast 2nd-level divine spells", "divine": 2}
+    ]
+  },
+  "Rage Prophet": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 275",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "special", "t": "Oracle's curse class feature, moment of clarity rage power", "manual": true},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks", "ranks": [["Knowledge (religion)", 5]]},
+      {"k": "spells", "t": "Able to cast 1st-level divine spells", "divine": 1}
+    ]
+  },
+  "Stalwart Defender": {
+    "s": "APG", "src": "Advanced Player's Guide pg. 277",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +7", "n": 7},
+      {"k": "feats", "t": "Dodge, Endurance, Toughness", "feats": ["Dodge", "Endurance", "Toughness"]},
+      {"k": "special", "t": "Proficiency with light and medium armor", "manual": true}
+    ]
+  },
+  "Agent of the Grave": {
+    "s": "AP45", "src": "Pathfinder #45: Broken Moon pg. 67",
+    "req": [
+      {"k": "alignment", "t": "Any evil", "any": ["LE", "NE", "CE"]},
+      {"k": "skills", "t": "Knowledge (arcana) 5 ranks, Knowledge (religion) 5 ranks", "ranks": [["Knowledge (arcana)", 5], ["Knowledge (religion)", 5]]},
+      {"k": "spells", "t": "Must be able to cast animate dead", "manual": true},
+      {"k": "special", "t": "Must be a member of the Whispering Way for 1 year", "manual": true}
+    ]
+  },
+  "Aldori Swordlord": {
+    "s": "AG", "src": "Adventurer's Guide pg. 20, Paths of Prestige pg. 4",
+    "req": [
+      {"k": "feats", "t": "Dazzling Display, Exotic Weapon Proficiency (Aldori dueling sword), Weapon Finesse, Weapon Focus (Aldori dueling sword)", "feats": ["Dazzling Display", "Exotic Weapon Proficiency (Aldori dueling sword)", "Weapon Finesse", "Weapon Focus (Aldori dueling sword)"]},
+      {"k": "skills", "t": "Acrobatics 3 ranks, Intimidate 5 ranks, Knowledge (nobility) 3 ranks, Sense Motive 3 ranks", "ranks": [["Acrobatics", 3], ["Intimidate", 5], ["Knowledge (nobility)", 3], ["Sense Motive", 3]]}
+    ]
+  },
+  "Arclord of Nex": {
+    "s": "PoP", "src": "Paths of Prestige pg. 6",
+    "req": [
+      {"k": "feats", "t": "Craft Construct, Craft Wondrous Item, Eye of the Arclord (The Inner Sea World Guide 286)", "feats": ["Craft Construct", "Craft Wondrous Item", "Eye of the Arclord"]},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Knowledge (arcana) 5 ranks, Knowledge (engineering) 5 ranks, Spellcraft 5 ranks", "ranks": [["Diplomacy", 5], ["Knowledge (arcana)", 5], ["Knowledge (engineering)", 5], ["Spellcraft", 5]]},
+      {"k": "special", "t": "You must be able to cast arcane sight, and have at least two spells from every school of magic scribed in your spellbook", "manual": true},
+      {"k": "special", "t": "Arcane school class feature. You must have the ability to use hand of the apprentice or a different arcane school power that you can use a number of times per day equal to 3 + your Intelligence modifier. For Arclord of Nex abilities that require you to expend a number of uses of hand of the apprentice, if you can't use hand of the apprentice you can substitute an equivalent arcane school power you can use a number of times per day equal to 3 + your Intelligence modifier. If you do, you must expend one additional use", "manual": true}
+    ]
+  },
+  "Argent Dramaturge": {
+    "s": "AG", "src": "Adventurer's Guide pg. 172",
+    "req": [
+      {"k": "feats", "t": "Skill Focus (Perform)", "feats": ["Skill Focus (Perform)"]},
+      {"k": "skills", "t": "Knowledge (arcana) 2 ranks, Knowledge (history) 2 ranks, Perform (sing) 6 ranks, Spellcraft 6 ranks", "ranks": [["Knowledge (arcana)", 2], ["Knowledge (history)", 2], ["Perform (sing)", 6], ["Spellcraft", 6]]},
+      {"k": "spells", "t": "Able to cast spells, including at least one 2nd-level spell with the language-dependent descriptor or the sonic descriptor", "any": 2, "manual": true}
+    ]
+  },
+  "Asavir": {
+    "s": "AG", "src": "Adventurer's Guide pg. 10",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +4", "n": 4},
+      {"k": "feats", "t": "Mounted Combat", "feats": ["Mounted Combat"]},
+      {"k": "skills", "t": "Handle Animal 5 ranks, Ride 5 ranks", "ranks": [["Handle Animal", 5], ["Ride", 5]]}
+    ]
+  },
+  "Ashavic Dancer": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 4",
+    "req": [
+      {"k": "alignment", "t": "Neutral good or chaotic good", "any": ["NG", "CG"]},
+      {"k": "special", "t": "Deity: Must worship Ashava", "deity": "Ashava"},
+      {"k": "skills", "t": "Knowledge (religion) 3 ranks, Perform (dance) 6 ranks", "ranks": [["Knowledge (religion)", 3], ["Perform (dance)", 6]]},
+      {"k": "feats", "t": "Ghost Whisperer", "feats": ["Ghost Whisperer"]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells", "any": 2}
+    ]
+  },
+  "Aspis Agent": {
+    "s": "AG", "src": "Adventurer's Guide pg. 30, Paths of Prestige pg. 8",
+    "req": [
+      {"k": "skills", "t": "Appraise 5 ranks, Bluff 5 ranks, Craft (traps) 5 ranks, Disable Device 5 ranks, Intimidate 5 ranks, Knowledge (history) 5 ranks, Perception 5 ranks", "ranks": [["Appraise", 5], ["Bluff", 5], ["Craft (traps)", 5], ["Disable Device", 5], ["Intimidate", 5], ["Knowledge (history)", 5], ["Perception", 5]]},
+      {"k": "special", "t": "Proficiency with the whip, as well as either the trap sense class feature or the ability to cast detect secret doors", "manual": true}
+    ]
+  },
+  "Balanced Scale of Abadar": {
+    "s": "DM", "src": "Dark Markets - A Guide to Katapesh pg. 54",
+    "req": [
+      {"k": "special", "t": "Deity: Abadar", "deity": "Abadar"},
+      {"k": "skills", "t": "Appraise 4 ranks, Open Lock 4 ranks", "ranks": [["Appraise", 4], ["Open Lock", 4]]},
+      {"k": "spells", "t": "Ability to cast 3rdlevel divine spells", "divine": 3}
+    ]
+  },
+  "Bellflower Tiller": {
+    "s": "AG", "src": "Adventurer's Guide pg. 40, Paths of Prestige pg. 10",
+    "req": [
+      {"k": "alignment", "t": "Chaotic good", "any": ["CG"]},
+      {"k": "feats", "t": "Any two teamwork feats (Pathfinder RPG Advanced Player's Guide 150)", "manual": true},
+      {"k": "skills", "t": "Disguise 5 ranks, Knowledge (local) 3 ranks, Stealth 5 ranks, Survival 5 ranks", "ranks": [["Disguise", 5], ["Knowledge (local)", 3], ["Stealth", 5], ["Survival", 5]]},
+      {"k": "special", "t": "Sneak attack +2d6 or any 2 vigilante talents", "manual": true}
+    ]
+  },
+  "Blackfire Adept": {
+    "s": "PoP", "src": "Paths of Prestige pg. 12",
+    "req": [
+      {"k": "alignment", "t": "Any non-good", "any": ["LN", "N", "CN", "LE", "NE", "CE"]},
+      {"k": "feats", "t": "Augment Summoning, Spell Focus (conjuration)", "feats": ["Augment Summoning", "Spell Focus (conjuration)"]},
+      {"k": "skills", "t": "Knowledge (planes) 5 ranks, Spellcraft 5 ranks", "ranks": [["Knowledge (planes)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Able to cast summon monster III as a spell or spell-like ability", "manual": true},
+      {"k": "language", "t": "Able to speak Abyssal and Infernal", "langs": ["Abyssal", "Infernal"]}
+    ]
+  },
+  "Bloatmage": {
+    "s": "CoS", "src": "City of Strangers pg. 60",
+    "req": [
+      {"k": "feats", "t": "Bloatmage Initiate, Spell Focus (any school)", "feats": ["Bloatmage Initiate", "Spell Focus (any school)"], "manual": true},
+      {"k": "spells", "t": "Able to cast 3rd-level arcane spells", "arcane": 3}
+    ]
+  },
+  "Brewkeeper": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 6",
+    "req": [
+      {"k": "alignment", "t": "Neutral good or chaotic good", "any": ["NG", "CG"]},
+      {"k": "special", "t": "Deity: Must worship Cayden Cailean", "deity": "Cayden Cailean"},
+      {"k": "skills", "t": "Craft (alchemy) 5 ranks or Profession (brewer) 5 ranks", "anyOf": [[["Craft (alchemy)", 5], ["Profession (brewer)", 5]]]},
+      {"k": "feats", "t": "Brew Potion", "feats": ["Brew Potion"]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells or prepare 2nd-level extracts", "manual": true}
+    ]
+  },
+  "Brightness Seeker": {
+    "s": "EoG", "src": "Elves of Golarion pg. 28",
+    "req": [
+      {"k": "feats", "t": "Iron Will", "feats": ["Iron Will"]},
+      {"k": "race", "t": "Elf", "races": ["Elf"]},
+      {"k": "skills", "t": "Spot 4 ranks, Survival 4 ranks, Knowledge (nature) 4 ranks and Knowledge (religion) 8 ranks (or vice versa)", "ranks": [["Spot", 4], ["Survival", 4]], "manual": true}
+    ]
+  },
+  "Brother of the Seal": {
+    "s": "PoP", "src": "Paths of Prestige pg. 14",
+    "req": [
+      {"k": "alignment", "t": "Any lawful", "any": ["LG", "LN", "LE"]},
+      {"k": "feats", "t": "Improved Unarmed Strike, Stunning Fist", "feats": ["Improved Unarmed Strike", "Stunning Fist"]},
+      {"k": "skills", "t": "Knowledge (arcana) 5 ranks", "ranks": [["Knowledge (arcana)", 5]]},
+      {"k": "special", "t": "Flurry of blows class feature", "manual": true}
+    ]
+  },
+  "Champion of Irori": {
+    "s": "PoP", "src": "Paths of Prestige pg. 16",
+    "req": [
+      {"k": "alignment", "t": "Lawful good", "any": ["LG"]},
+      {"k": "special", "t": "Deity: Must worship Irori", "deity": "Irori"},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks, 5 ranks total in Linguistics or other Knowledge skills", "ranks": [["Knowledge (religion)", 5]], "manual": true},
+      {"k": "special", "t": "Smite evil class feature, still mind class feature", "manual": true}
+    ]
+  },
+  "Chernasardo Warden": {
+    "s": "AP116", "src": "Pathfinder #116: Fangs of War pg. 68",
+    "req": [
+      {"k": "alignment", "t": "Any nonevil and nonlawful", "any": ["NG", "CG", "N", "CN"]},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "Stealth 5 ranks, Survival 5 ranks", "ranks": [["Stealth", 5], ["Survival", 5]]},
+      {"k": "special", "t": "You must defeat an evil enemy of a CR 5 levels higher than your character level. This victory must be witnessed by a Chernasardo Ranger", "manual": true}
+    ]
+  },
+  "Chevalier": {
+    "s": "AP14", "src": "Pathfinder #14: Children of the Void pg. 62",
+    "req": [
+      {"k": "alignment", "t": "Good. Most are neutral good or chaotic good, with a rare few lawful good", "any": ["LG", "NG", "CG"]},
+      {"k": "bab", "t": "Base attack bonus +6", "n": 6},
+      {"k": "skills", "t": "Gather Information 4 ranks, Knowledge (local) 4 ranks", "ranks": [["Gather Information", 4], ["Knowledge (local)", 4]]},
+      {"k": "special", "t": "A would-be chevalier must have succeeded at a challenge requiring great heroism; for example, they must participate in an encounter with an EL at least 3 levels greater than their level. (Being carried through an encounter by a group of more experienced heroes is not courageous.)", "manual": true}
+    ]
+  },
+  "Crimson Templar": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 8",
+    "req": [
+      {"k": "alignment", "t": "Lawful good", "any": ["LG"]},
+      {"k": "special", "t": "Deity: Must worship Ragathiel", "deity": "Ragathiel"},
+      {"k": "bab", "t": "Base attack bonus +6", "n": 6},
+      {"k": "feats", "t": "Exotic Weapon Proficiency (bastard sword), Power Attack, Vital Strike", "feats": ["Exotic Weapon Proficiency (bastard sword)", "Power Attack", "Vital Strike"]}
+    ]
+  },
+  "Cyphermage": {
+    "s": "AG", "src": "Adventurer's Guide pg. 57, Inner Sea Magic pg. 44",
+    "req": [
+      {"k": "feats", "t": "Cypher Magic, Scribe Scroll", "feats": ["Cypher Magic", "Scribe Scroll"]},
+      {"k": "language", "t": "Know two languages associated with Thassilon or Varisia (such as the ancient language of Thassilonian, regional languages like Varisian or Shoanti, or ancient languages like Aklo, Draconic, or Giant)", "manual": true},
+      {"k": "skills", "t": "Knowledge (arcana) 5 ranks, Knowledge (history) 5 ranks, Linguistics 5 ranks", "ranks": [["Knowledge (arcana)", 5], ["Knowledge (history)", 5], ["Linguistics", 5]]},
+      {"k": "spells", "t": "Able to cast arcane spells", "arcane": 0}
+    ]
+  },
+  "Daggermark Poisoner": {
+    "s": "PoP", "src": "Paths of Prestige pg. 18",
+    "req": [
+      {"k": "skills", "t": "Craft (alchemy) 5 ranks, Craft (traps) 5 ranks, Heal 5 ranks, Sleight of Hand 5 ranks", "ranks": [["Craft (alchemy)", 5], ["Craft (traps)", 5], ["Heal", 5], ["Sleight of Hand", 5]]},
+      {"k": "special", "t": "Poison use class ability. The character must craft at least 1,000 gp worth of poisons and donate them to the Daggermark Poisoners' Guild", "manual": true}
+    ]
+  },
+  "Daivrat": {
+    "s": "QGE", "src": "Qadira, Gateway to the East pg. 20",
+    "req": [
+      {"k": "skills", "t": "Knowledge (arcana) 7 ranks, Knowledge (planes) 7 ranks, Spellcraft 5 ranks", "ranks": [["Knowledge (arcana)", 7], ["Knowledge (planes)", 7], ["Spellcraft", 5]]},
+      {"k": "feats", "t": "Spell Focus (conjuration)", "feats": ["Spell Focus (conjuration)"]},
+      {"k": "spells", "t": "Ability to cast 3rd-level spells", "any": 3},
+      {"k": "language", "t": "Aquan, Auran, Ignan or Terran", "langsAny": ["Aquan", "Auran", "Ignan", "Terran"]},
+      {"k": "special", "t": "The character must have had peaceful contact with a true genie (djinni, efreeti, marid, or shaitan)", "manual": true}
+    ]
+  },
+  "Darechaser": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 10",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "alignment", "t": "Lawful good, neutral good, or chaotic good", "any": ["LG", "NG", "CG"]},
+      {"k": "special", "t": "Deity: Must worship Kurgess", "deity": "Kurgess"},
+      {"k": "feats", "t": "Athletic", "feats": ["Athletic"]},
+      {"k": "skills", "t": "Acrobatics 5 ranks, Climb 5 ranks, Swim 5 ranks", "ranks": [["Acrobatics", 5], ["Climb", 5], ["Swim", 5]]}
+    ]
+  },
+  "Dawnflower Anchorite": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 12",
+    "req": [
+      {"k": "alignment", "t": "Neutral good", "any": ["NG"]},
+      {"k": "special", "t": "Deity: Must be a worshiper of Sarenrae", "deity": "Sarenrae"},
+      {"k": "skills", "t": "Knowledge (nature) 5 ranks or Knowledge (religion) 5 ranks", "anyOf": [[["Knowledge (nature)", 5], ["Knowledge (religion)", 5]]]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells", "any": 2}
+    ]
+  },
+  "Dawnflower Dissident": {
+    "s": "PoP", "src": "Paths of Prestige pg. 20",
+    "req": [
+      {"k": "special", "t": "Deity: Must worship Sarenrae", "deity": "Sarenrae"},
+      {"k": "feats", "t": "Dervish Dance (The Inner Sea World Guide 286), Weapon Finesse", "feats": ["Dervish Dance", "Weapon Finesse"]},
+      {"k": "skills", "t": "Bluff 5 ranks, Disguise 5 ranks, Knowledge (religion) 5 ranks, Sleight of Hand 5 ranks", "ranks": [["Bluff", 5], ["Disguise", 5], ["Knowledge (religion)", 5], ["Sleight of Hand", 5]]},
+      {"k": "spells", "t": "Able to cast daylight as a divine spell", "manual": true}
+    ]
+  },
+  "Death Slayer": {
+    "s": "AG", "src": "Adventurer's Guide pg. 152",
+    "req": [
+      {"k": "feats", "t": "Exotic Weapon Proficiency (sawtooth sabre), Great Fortitude, Weapon Focus (sawtooth sabre)", "feats": ["Exotic Weapon Proficiency (sawtooth sabre)", "Great Fortitude", "Weapon Focus (sawtooth sabre)"]},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks, Perception 5 ranks, Stealth 5 ranks", "ranks": [["Knowledge (religion)", 5], ["Perception", 5], ["Stealth", 5]]},
+      {"k": "spells", "t": "Ability to cast 3rd-level divine spells", "divine": 3}
+    ]
+  },
+  "Demoniac": {
+    "s": "BotD", "src": "Book of the Damned pg. 208, Pathfinder #15: The Armageddon Echo pg. 62, Book of the Damned - Volume 2: Lords of Chaos pg. 46",
+    "req": [
+      {"k": "alignment", "t": "Chaotic evil", "any": ["CE"]},
+      {"k": "feats", "t": "Fiendish Obedience, Iron Will", "feats": ["Fiendish Obedience", "Iron Will"]},
+      {"k": "skills", "t": "Intimidate 7 ranks, Knowledge (planes) 7 ranks, Spellcraft 7 ranks", "ranks": [["Intimidate", 7], ["Knowledge (planes)", 7], ["Spellcraft", 7]]},
+      {"k": "language", "t": "Abyssal", "langs": ["Abyssal"]},
+      {"k": "spells", "t": "Ability to cast at least two enchantment spells of two different spell levels", "manual": true},
+      {"k": "special", "t": "Must worship a demon lord or nascent demon lord; must have been mentally, physically, or spiritually traumatized by a demon—either being reduced to negative hit points by a demon's physical attacks, taking a total of 10 or more points of ability damage or drain from a demon's special attack (this total damage can be from multiple attacks as long as the total is 10 or more in all), or spending at least 1 day under a demon's control (either via charm or compulsion effects or via demonic possession)", "manual": true}
+    ]
+  },
+  "Devoted Muse": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 14",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "alignment", "t": "Lawful good, neutral good, or chaotic good", "any": ["LG", "NG", "CG"]},
+      {"k": "special", "t": "Deity: Must worship Shelyn", "deity": "Shelyn"},
+      {"k": "skills", "t": "Bluff 3 ranks, Knowledge (history) 3 ranks, Perform (dance) 5 ranks", "ranks": [["Bluff", 3], ["Knowledge (history)", 3], ["Perform (dance)", 5]]},
+      {"k": "feats", "t": "Combat Expertise, Improved Feint, and Weapon Finesse", "feats": ["Combat Expertise", "Improved Feint", "Weapon Finesse"]}
+    ]
+  },
+  "Diabolist": {
+    "s": "BotD", "src": "Book of the Damned pg. 210, Book of the Damned - Volume 1: Princes of Darkness pg. 44",
+    "req": [
+      {"k": "alignment", "t": "Lawful evil", "any": ["LE"]},
+      {"k": "feats", "t": "Fiendish Obedience", "feats": ["Fiendish Obedience"]},
+      {"k": "skills", "t": "Knowledge (planes) 7 ranks, Knowledge (religion) 7 ranks, Spellcraft 7 ranks", "ranks": [["Knowledge (planes)", 7], ["Knowledge (religion)", 7], ["Spellcraft", 7]]},
+      {"k": "language", "t": "Infernal", "langs": ["Infernal"]},
+      {"k": "spells", "t": "Ability to cast at least two conjuration spells of two different spell levels", "manual": true},
+      {"k": "special", "t": "Must worship an archdevil, infernal duke, or malebranche; must have conjured a devil using lesser planar ally or lesser planar binding (or a similar spell) to successfully command the devil to perform a task that takes a minimum of 1 day to complete", "manual": true}
+    ]
+  },
+  "Divine Scion": {
+    "s": "ISM", "src": "Inner Sea Magic pg. 46",
+    "req": [
+      {"k": "feats", "t": "Iron Will, Weapon Focus (deity's favored weapon)", "feats": ["Iron Will", "Weapon Focus (deity's favored weapon)"], "manual": true},
+      {"k": "skills", "t": "Knowledge (planes) 5 ranks, Knowledge (religion) 5 ranks, Spellcraft 5 ranks", "ranks": [["Knowledge (planes)", 5], ["Knowledge (religion)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Able to cast divine spells", "divine": 0},
+      {"k": "special", "t": "Deity: Must have a patron deity", "manual": true},
+      {"k": "alignment", "t": "Must be identical to patron deity's", "manual": true}
+    ]
+  },
+  "Enchanting Courtesan": {
+    "s": "ISI", "src": "Inner Sea Intrigue pg. 34",
+    "req": [
+      {"k": "feats", "t": "Either Spell Focus (divination) or Spell Focus (enchantment)", "feats": ["Spell Focus (divination) or Spell Focus (enchantment)"]},
+      {"k": "skills", "t": "Bluff 5 ranks; Knowledge (arcana) 2 ranks; Sense Motive 5 ranks; Perform (act) or Perform (dance) 2 ranks", "ranks": [["Bluff", 5], ["Knowledge (arcana)", 2], ["Sense Motive", 5]], "anyOf": [[["Perform (act)", 2], ["Perform (dance)", 2]]]},
+      {"k": "spells", "t": "Ability to cast two different divination spells and two different enchantment spells. One of each must be 2nd level or higher", "any": 2, "manual": true}
+    ]
+  },
+  "Envoy of Balance": {
+    "s": "CoB", "src": "Champions of Balance pg. 30",
+    "req": [
+      {"k": "alignment", "t": "Neutral", "any": ["N"]},
+      {"k": "feats", "t": "Augment Summoning, Improved Counterspell, or Versatile Channeler", "feats": ["Augment Summoning, Improved Counterspell, or Versatile Channeler"]},
+      {"k": "skills", "t": "Knowledge (planes) 5 ranks, Spellcraft 5 ranks", "ranks": [["Knowledge (planes)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Able to cast 3rd-level spells", "any": 3},
+      {"k": "special", "t": "If the character gains spells from a deity, this deity's alignment must be neutral and it must be able to grant followers the ability to channel both positive and negative energy", "manual": true}
+    ]
+  },
+  "Esoteric Knight": {
+    "s": "CoL", "src": "Chronicle of Legends pg. 10",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "special", "t": "Kinetic blast class feature or ability to cast 1st-level psychic spells", "manual": true}
+    ]
+  },
+  "Evangelist": {
+    "s": "ISG", "src": "Inner Sea Gods pg. 198",
+    "req": [
+      {"k": "alignment", "t": "Within one step of chosen deity", "manual": true},
+      {"k": "special", "t": "Deity: Must worship a single, specific deity", "manual": true},
+      {"k": "feats", "t": "Deific Obedience", "feats": ["Deific Obedience"]},
+      {"k": "special", "t": "Any one of the following: base attack bonus +5, 5 ranks in any skill other than Knowledge (religion), or ability to cast 3rd-level spells", "manual": true}
+    ]
+  },
+  "Exalted": {
+    "s": "ISG", "src": "Inner Sea Gods pg. 200",
+    "req": [
+      {"k": "alignment", "t": "Same as chosen deity", "manual": true},
+      {"k": "special", "t": "Deity: Must worship a single, specific deity", "manual": true},
+      {"k": "feats", "t": "Deific Obedience, Skill Focus (Knowledge [religion])", "feats": ["Deific Obedience", "Skill Focus (Knowledge [religion])"]},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Knowledge (religion) 5 ranks", "ranks": [["Diplomacy", 5], ["Knowledge (religion)", 5]]},
+      {"k": "spells", "t": "Ability to cast 3rd-level divine spells", "divine": 3}
+    ]
+  },
+  "Feysworn": {
+    "s": "FW", "src": "The First World, Realm of the Fey pg. 8",
+    "req": [
+      {"k": "feats", "t": "Fey Obedience", "feats": ["Fey Obedience"]},
+      {"k": "language", "t": "Aklo, First Speech, or Sylvan", "langsAny": ["Aklo", "First Speech", "Sylvan"]},
+      {"k": "skills", "t": "Knowledge (planes) 5 ranks", "ranks": [["Knowledge (planes)", 5]]},
+      {"k": "special", "t": "Must worship one of the Eldest", "manual": true}
+    ]
+  },
+  "Genie Binder": {
+    "s": "EMH", "src": "Elemental Master's Handbook pg. 26, Pathfinder #22: The End of Eternity pg. 52",
+    "req": [
+      {"k": "alignment", "t": "Any nongood", "any": ["LN", "N", "CN", "LE", "NE", "CE"]},
+      {"k": "feats", "t": "Persuasive, Spell Focus (conjuration)", "feats": ["Persuasive", "Spell Focus (conjuration)"]},
+      {"k": "skills", "t": "Diplomacy 4 ranks, Knowledge (nobility) 4 ranks, Knowledge (planes) 11 ranks", "ranks": [["Diplomacy", 4], ["Knowledge (nobility)", 4], ["Knowledge (planes)", 11]]},
+      {"k": "special", "t": "Able to cast either planar ally or planar binding, or able to cast summon monster VI as a spell-like ability", "manual": true}
+    ]
+  },
+  "Golden Legionnaire": {
+    "s": "AG", "src": "Adventurer's Guide pg. 66, Paths of Prestige pg. 22",
+    "req": [
+      {"k": "alignment", "t": "Any good", "any": ["LG", "NG", "CG"]},
+      {"k": "special", "t": "Armor Proficiency: Must be proficient with heavy armor", "manual": true},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Intimidate 5 ranks", "ranks": [["Diplomacy", 5], ["Intimidate", 5]]},
+      {"k": "special", "t": "A senior Eagle Knight must invite the character into the organization", "manual": true}
+    ]
+  },
+  "Gray Corsair": {
+    "s": "AG", "src": "Adventurer's Guide pg. 68",
+    "req": [
+      {"k": "alignment", "t": "Any nonevil", "any": ["LG", "NG", "CG", "LN", "N", "CN"]},
+      {"k": "feats", "t": "Sea Legs", "feats": ["Sea Legs"]},
+      {"k": "skills", "t": "Acrobatics 5 ranks, Profession (sailor) 5 ranks, Stealth 5 ranks", "ranks": [["Acrobatics", 5], ["Profession (sailor)", 5], ["Stealth", 5]]},
+      {"k": "special", "t": "A senior Eagle Knight must invite the character into the organization", "manual": true}
+    ]
+  },
+  "Gray Gardener": {
+    "s": "PoP", "src": "Paths of Prestige pg. 24",
+    "req": [
+      {"k": "feats", "t": "Combat Reflexes", "feats": ["Combat Reflexes"]},
+      {"k": "skills", "t": "Bluff 2 ranks, Diplomacy 2 ranks, Disguise 2 ranks, Intimidate 5 ranks, Perception 2 ranks, Sense Motive 5 ranks", "ranks": [["Bluff", 2], ["Diplomacy", 2], ["Disguise", 2], ["Intimidate", 5], ["Perception", 2], ["Sense Motive", 5]]},
+      {"k": "spells", "t": "Able to cast 2nd-level divine spells", "divine": 2},
+      {"k": "special", "t": "The character must publicly execute a tried and sentenced individual. Whether the victim is actually guilty or innocent is irrelevant", "manual": true}
+    ]
+  },
+  "Green Faith Acolyte": {
+    "s": "PoP", "src": "Paths of Prestige pg. 26",
+    "req": [
+      {"k": "alignment", "t": "Any neutral", "any": ["NG", "LN", "N", "CN", "NE"]},
+      {"k": "feats", "t": "Green Faith Acolyte (The Inner Sea World Guide 287)", "feats": ["Green Faith Acolyte"]},
+      {"k": "skills", "t": "Handle Animal 5 ranks, Knowledge (nature) 5 ranks, Survival 5 ranks", "ranks": [["Handle Animal", 5], ["Knowledge (nature)", 5], ["Survival", 5]]},
+      {"k": "spells", "t": "Able to cast 3rd-level divine spells", "divine": 3}
+    ]
+  },
+  "Halfling Opportunist": {
+    "s": "HoG", "src": "Halflings of Golarion pg. 28",
+    "req": [
+      {"k": "race", "t": "Halfling", "races": ["Halfling"]},
+      {"k": "skills", "t": "Perception 5 ranks, Stealth 5 ranks", "ranks": [["Perception", 5], ["Stealth", 5]]},
+      {"k": "feats", "t": "Defensive Combat Training", "feats": ["Defensive Combat Training"]}
+    ]
+  },
+  "Harrower": {
+    "s": "ISWG", "src": "Inner Sea World Guide pg. 276, Pathfinder Campaign Setting pg. 224",
+    "req": [
+      {"k": "alignment", "t": "Must be chaotic, evil, good, or lawful (cannot be true neutral). Most harrowers represent alignment extremes: lawful good, chaotic good, lawful evil, or chaotic evil", "any": ["LG", "NG", "CG", "LN", "CN", "LE", "NE", "CE"]},
+      {"k": "feats", "t": "Harrowed", "feats": ["Harrowed"]},
+      {"k": "skills", "t": "Knowledge (arcana or religion) 5 ranks, Perform (any) 5 ranks", "anyOf": [[["Knowledge (arcana)", 5], ["Knowledge (religion)", 5]]], "manual": true},
+      {"k": "spells", "t": "Ability to cast 3rd-level spells. Must be able to cast at least three divination spells", "any": 3, "manual": true},
+      {"k": "special", "t": "Must own a Harrow deck", "manual": true}
+    ]
+  },
+  "Hellknight": {
+    "s": "AG", "src": "Adventurer's Guide pg. 90, Inner Sea World Guide pg. 278",
+    "req": [
+      {"k": "alignment", "t": "Any lawful", "any": ["LG", "LN", "LE"]},
+      {"k": "special", "t": "Armor Proficiency: Must be proficient with heavy armor", "manual": true},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "Intimidate 5 ranks, Knowledge (planes) 2 ranks", "ranks": [["Intimidate", 5], ["Knowledge (planes)", 2]]},
+      {"k": "special", "t": "The character must slay a devil with Hit Dice greater than his character level. This victory must be witnessed by a Hellknight", "manual": true}
+    ]
+  },
+  "Hellknight Signifer": {
+    "s": "AG", "src": "Adventurer's Guide pg. 92, Paths of Prestige pg. 28",
+    "req": [
+      {"k": "alignment", "t": "Any lawful", "any": ["LG", "LN", "LE"]},
+      {"k": "special", "t": "Armor Proficiency: Proficient with medium armor", "manual": true},
+      {"k": "feats", "t": "Arcane Armor Training or Warrior Priest", "feats": ["Arcane Armor Training or Warrior Priest"]},
+      {"k": "skills", "t": "Intimidate 2 ranks, Knowledge (planes) 5 ranks, Spellcraft 5 ranks", "ranks": [["Intimidate", 2], ["Knowledge (planes)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Able to cast 3rd-level spells", "any": 3},
+      {"k": "special", "t": "The character must slay a devil with Hit Dice greater than his character level. This victory must be witnessed by a Hellknight", "manual": true}
+    ]
+  },
+  "Heritor Knight": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 16",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "alignment", "t": "Lawful good, lawful neutral, or neutral good", "any": ["LG", "LN", "NG"]},
+      {"k": "special", "t": "Deity: Must worship Iomedae", "deity": "Iomedae"},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks", "ranks": [["Knowledge (religion)", 5]]},
+      {"k": "feats", "t": "Iron Will, Skill Focus (Knowledge [religion]), Weapon Focus (longsword)", "feats": ["Iron Will", "Skill Focus (Knowledge [religion])", "Weapon Focus (longsword)"]}
+    ]
+  },
+  "Hinterlander": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 18",
+    "req": [
+      {"k": "alignment", "t": "Lawful good or neutral good", "any": ["LG", "NG"]},
+      {"k": "special", "t": "Deity: Must worship Erastil", "deity": "Erastil"},
+      {"k": "skills", "t": "Knowledge (nature) 5 ranks, Survival 5 ranks", "ranks": [["Knowledge (nature)", 5], ["Survival", 5]]},
+      {"k": "feats", "t": "Endurance, Weapon Focus (longbow)", "feats": ["Endurance", "Weapon Focus (longbow)"]},
+      {"k": "spells", "t": "Able to cast 1st-level spells", "any": 1}
+    ]
+  },
+  "Inheritor's Crusader": {
+    "s": "AP26", "src": "Pathfinder #26: The Sixfold Trial pg. 71",
+    "req": [
+      {"k": "alignment", "t": "Lawful good", "any": ["LG"]},
+      {"k": "special", "t": "Deity: Iomedae", "deity": "Iomedae"},
+      {"k": "feats", "t": "Iron Will", "feats": ["Iron Will"]},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks, Sense Motive 5 ranks", "ranks": [["Knowledge (religion)", 5], ["Sense Motive", 5]]},
+      {"k": "special", "t": "Proficient in longsword, channel positive energy", "channel": true, "manual": true}
+    ]
+  },
+  "Inner Sea Pirate": {
+    "s": "PIS", "src": "Pirates of the Inner Sea pg. 24",
+    "req": [
+      {"k": "alignment", "t": "Any nonlawful", "any": ["NG", "CG", "N", "CN", "NE", "CE"]},
+      {"k": "skills", "t": "Appraise 5 ranks, Profession (sailor) 5 ranks, Swim 5 ranks", "ranks": [["Appraise", 5], ["Profession (sailor)", 5], ["Swim", 5]]}
+    ]
+  },
+  "Justicar": {
+    "s": "AP8", "src": "Pathfinder #8: Seven Days to the Grave pg. 69",
+    "req": [
+      {"k": "alignment", "t": "Any lawful", "any": ["LG", "LN", "LE"]},
+      {"k": "skills", "t": "Diplomacy 4 ranks, Knowledge (local) 8 ranks, and 6 ranks total in Craft, Knowledge (arcana, architecture and engineering, history, nobility and royalty, or religion), or Profession skills in any combination", "ranks": [["Diplomacy", 4], ["Knowledge (local)", 8]], "manual": true},
+      {"k": "feats", "t": "Investigator or Negotiator, prof iciency with any crossbow", "feats": ["Investigator or Negotiator"], "manual": true},
+      {"k": "special", "t": "A justiciar must be appointed by a lawful religious or secular authority, typically a governing official of higher rank than the character", "manual": true}
+    ]
+  },
+  "Knight of Ozem": {
+    "s": "PoP", "src": "Paths of Prestige pg. 30",
+    "req": [
+      {"k": "special", "t": "Armor Proficiency: Must be proficient with heavy armor and shields (not including tower shields)", "manual": true},
+      {"k": "special", "t": "Deity: Must worship Iomedae", "deity": "Iomedae"},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks", "ranks": [["Knowledge (religion)", 5]]},
+      {"k": "special", "t": "Weapon Proficiency: Must be proficient with the longsword", "manual": true}
+    ]
+  },
+  "Lantern Bearer": {
+    "s": "AG", "src": "Adventurer's Guide pg. 110, Paths of Prestige pg. 32",
+    "req": [
+      {"k": "alignment", "t": "Any good", "any": ["LG", "NG", "CG"]},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "Knowledge (dungeoneering) 5 ranks, Knowledge (nature) 2 ranks, Survival 5 ranks", "ranks": [["Knowledge (dungeoneering)", 5], ["Knowledge (nature)", 2], ["Survival", 5]]},
+      {"k": "special", "t": "Weapon Proficiency: Must be proficient with the longbow (or composite longbow) and one martial melee weapon", "manual": true}
+    ]
+  },
+  "Liberator": {
+    "s": "SDPG", "src": "Second Darkness Player's Guide pg. 22",
+    "req": [
+      {"k": "alignment", "t": "Any nonlawful", "any": ["NG", "CG", "N", "CN", "NE", "CE"]},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "Escape Artist 6 ranks, Open Lock 6 ranks", "ranks": [["Escape Artist", 6], ["Open Lock", 6]]},
+      {"k": "feats", "t": "Improved Sunder, Power Attack, Stealthy", "feats": ["Improved Sunder", "Power Attack", "Stealthy"]}
+    ]
+  },
+  "Lion Blade": {
+    "s": "ISI", "src": "Inner Sea Intrigue pg. 36, Taldor, Echoes of Glory pg. 22",
+    "req": [
+      {"k": "alignment", "t": "Any neutral", "any": ["NG", "LN", "N", "CN", "NE"]},
+      {"k": "feats", "t": "Deceitful, Improved Initiative, Skill Focus (Perform)", "feats": ["Deceitful", "Improved Initiative", "Skill Focus (Perform)"]},
+      {"k": "skills", "t": "Bluff 3 ranks, Disguise 5 ranks, Stealth 5 ranks, either Perform (sing) or Perform (act) 3 ranks", "ranks": [["Bluff", 3], ["Disguise", 5], ["Stealth", 5]], "anyOf": [[["Perform (sing)", 3], ["Perform (act)", 3]]]},
+      {"k": "special", "t": "Inspire competence bardic performance, servant of Taldor or the Sovereign Court affiliation, sneak attack +2d6", "sneak": 2, "manual": true}
+    ]
+  },
+  "Living Monolith": {
+    "s": "PotS", "src": "People of the Sands pg. 25, Osirion, Land of the Pharaohs pg. 22",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "feats", "t": "Endurance, Iron Will", "feats": ["Endurance", "Iron Will"]},
+      {"k": "language", "t": "Ancient Osiriani, Sphinx", "langs": ["Ancient Osiriani", "Sphinx"]},
+      {"k": "skills", "t": "Knowledge (engineering) 4 ranks, Knowledge (history) 4 ranks, Knowledge (religion) 2 ranks", "ranks": [["Knowledge (engineering)", 4], ["Knowledge (history)", 4], ["Knowledge (religion)", 2]]},
+      {"k": "special", "t": "Must have a handcrafted stone scarab worth at least 1,000 gp created and bound to his forehead in a sacred ritual with at least one sphinx or living monolith present", "manual": true}
+    ]
+  },
+  "Low Templar": {
+    "s": "ISWG", "src": "Inner Sea World Guide pg. 280, Pathfinder Campaign Setting pg. 226",
+    "req": [
+      {"k": "feats", "t": "Mounted Combat, Weapon Focus (any martial weapon)", "feats": ["Mounted Combat", "Weapon Focus (any martial weapon)"], "manual": true},
+      {"k": "skills", "t": "Bluff 5 ranks, Knowledge (nobility or planes) 2 ranks, Ride 5 ranks", "ranks": [["Bluff", 5], ["Ride", 5]], "anyOf": [[["Knowledge (nobility)", 2], ["Knowledge (planes)", 2]]]}
+    ]
+  },
+  "Magaambyan Arcanist": {
+    "s": "AG", "src": "Adventurer's Guide pg. 118, Paths of Prestige pg. 34",
+    "req": [
+      {"k": "alignment", "t": "Any good", "any": ["LG", "NG", "CG"]},
+      {"k": "feats", "t": "Scholar, Spell Mastery", "feats": ["Scholar", "Spell Mastery"]},
+      {"k": "skills", "t": "Spellcraft 5 ranks, Knowledge (arcana) 5 ranks, Knowledge (nature) 5 ranks", "ranks": [["Spellcraft", 5], ["Knowledge (arcana)", 5], ["Knowledge (nature)", 5]]},
+      {"k": "spells", "t": "Ability to prepare 3rd-level arcane spells", "arcane": 3, "manual": true}
+    ]
+  },
+  "Mammoth Rider": {
+    "s": "AG", "src": "Adventurer's Guide pg. 128, Paths of Prestige pg. 36",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +6", "n": 6},
+      {"k": "skills", "t": "Handle Animal 9 ranks, Ride 9 ranks, Survival 5 ranks", "ranks": [["Handle Animal", 9], ["Ride", 9], ["Survival", 5]]},
+      {"k": "special", "t": "Animal companion (or mount from a class feature that progresses as an animal companion) with at least 6 Hit Dice", "manual": true}
+    ]
+  },
+  "Mortal Usher": {
+    "s": "AP144", "src": "Pathfinder #144: Midwives to Death pg. 76",
+    "req": [
+      {"k": "alignment", "t": "Any neutral", "any": ["NG", "LN", "N", "CN", "NE"]},
+      {"k": "skills", "t": "Knowledge (planes) 6 ranks, Knowledge (religion) 6 ranks", "ranks": [["Knowledge (planes)", 6], ["Knowledge (religion)", 6]]},
+      {"k": "special", "t": "A mortal usher must befriend a psychopomp or perform a deed of great significance in defense of the natural order of life and death. Undead creatures can never become mortal ushers, and a mortal usher who becomes undead immediately loses the benefits of all class features granted by this class except for mortal talents", "manual": true}
+    ]
+  },
+  "Mystery Cultist": {
+    "s": "CotR", "src": "Chronicle of the Righteous pg. 48",
+    "req": [
+      {"k": "alignment", "t": "Any good", "any": ["LG", "NG", "CG"]},
+      {"k": "feats", "t": "Celestial Obedience (see page 5)", "feats": ["Celestial Obedience"]},
+      {"k": "language", "t": "Celestial", "langs": ["Celestial"]},
+      {"k": "skills", "t": "Knowledge (religion) 7 ranks", "ranks": [["Knowledge (religion)", 7]]},
+      {"k": "special", "t": "Must worship an empyreal lord", "manual": true},
+      {"k": "special", "t": "Must have been spiritually awakened by the presence of a celestial being—either by being rescued from the brink of death by a willing good outsider of CR 5 or greater or by being the recipient of a beneficial spell or effect from a celestial being of CR 10 or greater", "manual": true}
+    ]
+  },
+  "Noble Scion": {
+    "s": "PoP", "src": "Paths of Prestige pg. 38",
+    "req": [
+      {"k": "feats", "t": "Noble Scion (The Inner Sea World Guide 288) or Skill Focus (any skill that's a class skill for this prestige class)", "feats": ["Noble Scion or Skill Focus (any skill that's a class skill for this prestige class)"], "manual": true},
+      {"k": "skills", "t": "Bluff 2 ranks, Diplomacy 2 ranks, Knowledge (nobility) 5 ranks, Sense Motive 2 ranks", "ranks": [["Bluff", 2], ["Diplomacy", 2], ["Knowledge (nobility)", 5], ["Sense Motive", 2]]},
+      {"k": "special", "t": "Must have been granted noble rights, be part of the aristocracy, or have been born, married, or adopted into a noble family", "manual": true}
+    ]
+  },
+  "Pain Taster": {
+    "s": "OM", "src": "Occult Mysteries pg. 46, Pathfinder #15: The Armageddon Echo pg. 60",
+    "req": [
+      {"k": "feats", "t": "Diehard, Endurance, Great Fortitude", "feats": ["Diehard", "Endurance", "Great Fortitude"]},
+      {"k": "skills", "t": "Heal 5 ranks, Intimidate 5 ranks", "ranks": [["Heal", 5], ["Intimidate", 5]]},
+      {"k": "alignment", "t": "Any nongood", "any": ["LN", "N", "CN", "LE", "NE", "CE"]},
+      {"k": "special", "t": "The candidate must survive a special ritual designed to inure her to pain", "manual": true}
+    ]
+  },
+  "Pathfinder Delver": {
+    "s": "AG", "src": "Adventurer's Guide pg. 138, Seekers of Secrets pg. 58",
+    "req": [
+      {"k": "skills", "t": "Acrobatics 5 ranks, Disable Device 4 ranks, Knowledge (history) 4 ranks, Perception 5 ranks", "ranks": [["Acrobatics", 5], ["Disable Device", 4], ["Knowledge (history)", 4], ["Perception", 5]]},
+      {"k": "special", "t": "Must have recovered an object of historical significance from an ancient ruin or similar historic location. The nature of this object can vary, but it must be presented to a Pathfinder Lodge and be verified by an agent there. The object need not be handed over to the Society— in most cases, these objects are ancient magical items discovered in the course of adventuring and remain in the possession of the Pathfinder delver. Ioun stones are some of the more commonly presented items for this purpose", "manual": true}
+    ]
+  },
+  "Pathfinder Field Agent": {
+    "s": "PSP", "src": "Pathfinder Society Primer pg. 18",
+    "req": [
+      {"k": "feats", "t": "Skill Focus (any)", "feats": ["Skill Focus (any)"], "manual": true},
+      {"k": "skills", "t": "Knowledge (any) 5 ranks, Linguistics 1 rank, Perception 1 rank", "ranks": [["Linguistics", 1], ["Perception", 1]], "manual": true},
+      {"k": "special", "t": "Must be an active member of the Pathfinder Society and own a wayfinder", "manual": true}
+    ]
+  },
+  "Pathfinder Savant": {
+    "s": "AG", "src": "Adventurer's Guide pg. 140, Seekers of Secrets pg. 60",
+    "req": [
+      {"k": "feats", "t": "Magical Aptitude, any one item crafting feat", "feats": ["Magical Aptitude"], "manual": true},
+      {"k": "skills", "t": "Knowledge (arcana) 5 ranks, Spellcraft 5 ranks, Use Magic Device 5 ranks", "ranks": [["Knowledge (arcana)", 5], ["Spellcraft", 5], ["Use Magic Device", 5]]},
+      {"k": "spells", "t": "Ability to cast 2nd-level spells", "any": 2}
+    ]
+  },
+  "Pit Fighter": {
+    "s": "PoP", "src": "Paths of Prestige pg. 40",
+    "req": [
+      {"k": "alignment", "t": "Any nonlawful", "any": ["NG", "CG", "N", "CN", "NE", "CE"]},
+      {"k": "feats", "t": "Dazzling Display", "feats": ["Dazzling Display"]},
+      {"k": "skills", "t": "Intimidate 5 ranks; Perform (act), Perform (comedy), or Perform (dance) 3 ranks", "ranks": [["Intimidate", 5]], "anyOf": [[["Perform (act)", 3], ["Perform (comedy)", 3], ["Perform (dance)", 3]]]},
+      {"k": "special", "t": "Orc ferocity racial trait or the rage class feature", "manual": true}
+    ]
+  },
+  "Proctor": {
+    "s": "CoR", "src": "Concordance of Rivals pg. 44",
+    "req": [
+      {"k": "alignment", "t": "Any neutral", "any": ["NG", "LN", "N", "CN", "NE"]},
+      {"k": "feats", "t": "Alertness, Monitor Obedience", "feats": ["Alertness", "Monitor Obedience"]},
+      {"k": "skills", "t": "Knowledge (planes) 7 ranks, Knowledge (religion) 7 ranks", "ranks": [["Knowledge (planes)", 7], ["Knowledge (religion)", 7]]},
+      {"k": "spells", "t": "Ability to cast at least two abjuration spells of two different spell levels", "manual": true},
+      {"k": "special", "t": "Must worship a monitor demigod; must have met with a monitor of CR 5 or greater and declined an offer of assistance or power from a celestial or fiendish being of CR 10 or greater", "manual": true}
+    ]
+  },
+  "Prophet of Kalistrade": {
+    "s": "PoP", "src": "Paths of Prestige pg. 42",
+    "req": [
+      {"k": "alignment", "t": "Lawful neutral", "any": ["LN"]},
+      {"k": "skills", "t": "Knowledge (local) 5 ranks, Profession (merchant) 5 ranks, Sense Motive 2 ranks", "ranks": [["Knowledge (local)", 5], ["Profession (merchant)", 5], ["Sense Motive", 2]]},
+      {"k": "special", "t": "Must follow the Prophecies of Kalistrade", "manual": true}
+    ]
+  },
+  "Pure Legion Enforcer": {
+    "s": "ISC", "src": "Inner Sea Combat pg. 32",
+    "req": [
+      {"k": "alignment", "t": "Any lawful", "any": ["LG", "LN", "LE"]},
+      {"k": "special", "t": "Deity: Cannot worship a deity", "manual": true},
+      {"k": "feats", "t": "Godless Healing", "feats": ["Godless Healing"]},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks, Sense Motive 4 ranks", "ranks": [["Knowledge (religion)", 5], ["Sense Motive", 4]]},
+      {"k": "special", "t": "Cannot cast divine spells", "manual": true}
+    ]
+  },
+  "Razmiran Priest": {
+    "s": "PoP", "src": "Paths of Prestige pg. 44",
+    "req": [
+      {"k": "alignment", "t": "Any nongood", "any": ["LN", "N", "CN", "LE", "NE", "CE"]},
+      {"k": "feats", "t": "False Casting (Inner Sea Magic 10)", "feats": ["False Casting"]},
+      {"k": "skills", "t": "Bluff 5 ranks, Use Magic Device 5 ranks", "ranks": [["Bluff", 5], ["Use Magic Device", 5]]},
+      {"k": "spells", "t": "Able to cast 3rd-level arcane spells", "arcane": 3},
+      {"k": "special", "t": "Must travel to Thronestep to undergo a special ritual whereby the character's faith in Razmir will be tested", "manual": true}
+    ]
+  },
+  "Red Mantis Assassin": {
+    "s": "AG", "src": "Adventurer's Guide pg. 154, Pathfinder #9: Escape from Old Korvosa pg. 69, Pathfinder Campaign Setting pg. 230, Inner Sea World Guide pg. 282",
+    "req": [
+      {"k": "alignment", "t": "Lawful evil", "any": ["LE"]},
+      {"k": "feats", "t": "Alertness, Exotic Weapon Proficiency (sawtooth sabre), Two-Weapon Fighting, Weapon Focus (sawtooth sabre)", "feats": ["Alertness", "Exotic Weapon Proficiency (sawtooth sabre)", "Two-Weapon Fighting", "Weapon Focus (sawtooth sabre)"]},
+      {"k": "skills", "t": "Intimidate 5 ranks, Perception 5 ranks, Stealth 5 ranks", "ranks": [["Intimidate", 5], ["Perception", 5], ["Stealth", 5]]}
+    ]
+  },
+  "Riftwarden": {
+    "s": "PoP", "src": "Paths of Prestige pg. 46",
+    "req": [
+      {"k": "alignment", "t": "Any nonevil", "any": ["LG", "NG", "CG", "LN", "N", "CN"]},
+      {"k": "feats", "t": "Spell Focus (abjuration), Spell Penetration", "feats": ["Spell Focus (abjuration)", "Spell Penetration"]},
+      {"k": "skills", "t": "Knowledge (planes) 5 ranks", "ranks": [["Knowledge (planes)", 5]]},
+      {"k": "language", "t": "Able to speak Abyssal and Infernal", "langs": ["Abyssal", "Infernal"]},
+      {"k": "spells", "t": "Able to cast magic circle against evil as a spell or spell-like ability", "manual": true}
+    ]
+  },
+  "Ritualist": {
+    "s": "CoL", "src": "Chronicle of Legends pg. 12",
+    "req": [
+      {"k": "skills", "t": "Knowledge (arcana or history) 8 ranks", "anyOf": [[["Knowledge (arcana)", 8], ["Knowledge (history)", 8]]]},
+      {"k": "spells", "t": "Ability to cast 3rd-level spells", "any": 3},
+      {"k": "special", "t": "The character must be a member of a group that regularly deals with the occult, such as the Esoteric Order of the Palatine Eye or the Night Heralds. The character must have successfully cast at least one occult ritual as the primary caster", "manual": true}
+    ]
+  },
+  "Rivethun Emissary": {
+    "s": "AG", "src": "Adventurer's Guide pg. 164",
+    "req": [
+      {"k": "feats", "t": "Iron Will, Spirit Beacon", "feats": ["Iron Will", "Spirit Beacon"]},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Knowledge (religion) 5 ranks", "ranks": [["Diplomacy", 5], ["Knowledge (religion)", 5]]},
+      {"k": "special", "t": "Must have a familiar or spirit animal", "manual": true}
+    ]
+  },
+  "Rose Warden": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 20",
+    "req": [
+      {"k": "alignment", "t": "Chaotic good", "any": ["CG"]},
+      {"k": "special", "t": "Deity: Must worship Milani", "deity": "Milani"},
+      {"k": "skills", "t": "Disguise 5 ranks, Stealth 5 ranks", "ranks": [["Disguise", 5], ["Stealth", 5]]},
+      {"k": "feats", "t": "Iron Will", "feats": ["Iron Will"]}
+    ]
+  },
+  "Runeguard": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 22",
+    "req": [
+      {"k": "alignment", "t": "Lawful good, neutral good, or chaotic good", "any": ["LG", "NG", "CG"]},
+      {"k": "special", "t": "Deity: Must worship Soralyon", "deity": "Soralyon"},
+      {"k": "skills", "t": "Linguistics 5 ranks, Spellcraft 5 ranks", "ranks": [["Linguistics", 5], ["Spellcraft", 5]]},
+      {"k": "feats", "t": "Scribe Scroll", "feats": ["Scribe Scroll"]},
+      {"k": "language", "t": "Thassilonian", "langs": ["Thassilonian"]},
+      {"k": "spells", "t": "Able to cast 3rd-level spells", "any": 3}
+    ]
+  },
+  "Sacred Sentinel": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 24",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +6", "n": 6},
+      {"k": "alignment", "t": "Lawful good", "any": ["LG"]},
+      {"k": "special", "t": "Deity: Must worship Torag", "deity": "Torag"},
+      {"k": "feats", "t": "Endurance, Toughness", "feats": ["Endurance", "Toughness"]},
+      {"k": "special", "t": "Proficiency with light, medium, and heavy armor and all shields (other than tower shields)", "manual": true}
+    ]
+  },
+  "Sanguine Angel": {
+    "s": "AG", "src": "Adventurer's Guide pg. 80",
+    "req": [
+      {"k": "alignment", "t": "Lawful evil, lawful neutral, or neutral evil", "any": ["LE", "LN", "NE"]},
+      {"k": "special", "t": "Armor Proficiency: Proficient with heavy armor", "manual": true},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "feats", "t": "Improved Shield Bash, Iron Will, Weapon Focus (longsword)", "feats": ["Improved Shield Bash", "Iron Will", "Weapon Focus (longsword)"]},
+      {"k": "special", "t": "Gender: Female", "gender": "Female"},
+      {"k": "language", "t": "Infernal", "langs": ["Infernal"]}
+    ]
+  },
+  "Scar Seeker": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 26",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "alignment", "t": "Lawful good or neutral good", "any": ["LG", "NG"]},
+      {"k": "special", "t": "Deity: Must worship Vildeis", "deity": "Vildeis"},
+      {"k": "skills", "t": "Heal 3 ranks, Intimidate 3 ranks, Knowledge (religion) 3 ranks", "ranks": [["Heal", 3], ["Intimidate", 3], ["Knowledge (religion)", 3]]},
+      {"k": "feats", "t": "Toughness", "feats": ["Toughness"]}
+    ]
+  },
+  "Sentinel": {
+    "s": "ISG", "src": "Inner Sea Gods pg. 202",
+    "req": [
+      {"k": "alignment", "t": "Within one step of chosen deity", "manual": true},
+      {"k": "special", "t": "Deity: Must worship a single, specific deity", "manual": true},
+      {"k": "feats", "t": "Deific Obedience, Weapon Focus (deity's favored weapon)", "feats": ["Deific Obedience", "Weapon Focus (deity's favored weapon)"], "manual": true},
+      {"k": "bab", "t": "Base attack bonus +5 or higher", "n": 5}
+    ]
+  },
+  "Shackles Pirate": {
+    "s": "PCS", "src": "Pathfinder Campaign Setting pg. 232",
+    "req": [
+      {"k": "alignment", "t": "Any nonlawful", "any": ["NG", "CG", "N", "CN", "NE", "CE"]},
+      {"k": "bab", "t": "Base attack bonus +3", "n": 3},
+      {"k": "skills", "t": "Appraise 8 ranks, Profession (boater or sailor) 8 ranks, Swim 8 ranks, Use Rope 8 ranks", "ranks": [["Appraise", 8], ["Swim", 8], ["Use Rope", 8]], "anyOf": [[["Profession (boater)", 8], ["Profession (sailor)", 8]]]},
+      {"k": "special", "t": "+2d6 sneak attack", "sneak": 2}
+    ]
+  },
+  "Shieldmarshal": {
+    "s": "PoP", "src": "Paths of Prestige pg. 48",
+    "req": [
+      {"k": "feats", "t": "Gunsmithing, Quick Draw", "feats": ["Gunsmithing", "Quick Draw"]},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Intimidate 5 ranks, Knowledge (local) 5 ranks, Perception 5 ranks, Sense Motive 5 ranks", "ranks": [["Diplomacy", 5], ["Intimidate", 5], ["Knowledge (local)", 5], ["Perception", 5], ["Sense Motive", 5]]},
+      {"k": "special", "t": "Must have a grit pool of at least 1 grit point and proficiency with at least two firearms", "manual": true}
+    ]
+  },
+  "Skyseeker": {
+    "s": "PoP", "src": "Paths of Prestige pg. 50",
+    "req": [
+      {"k": "skills", "t": "Knowledge (dungeoneering) 5 ranks, Knowledge (history) 5 ranks", "ranks": [["Knowledge (dungeoneering)", 5], ["Knowledge (history)", 5]]},
+      {"k": "special", "t": "Favored enemy (giant, goblin, or orc) class feature", "manual": true},
+      {"k": "spells", "t": "Able to cast 2nd-level divine spells", "divine": 2},
+      {"k": "special", "t": "Traits: Any dwarf racial trait or the adopted social trait (see the Advanced Player's Guide, pages 331 and 329 respectively)", "manual": true}
+    ]
+  },
+  "Sleepless Detective": {
+    "s": "PoP", "src": "Paths of Prestige pg. 52",
+    "req": [
+      {"k": "feats", "t": "Alertness", "feats": ["Alertness"]},
+      {"k": "skills", "t": "Craft (alchemy) 5 ranks, Knowledge (local) 2 ranks, Perception 5 ranks, Sense Motive 5 ranks", "ranks": [["Craft (alchemy)", 5], ["Knowledge (local)", 2], ["Perception", 5], ["Sense Motive", 5]]}
+    ]
+  },
+  "Soul Warden": {
+    "s": "USH", "src": "Undead Slayer's Handbook pg. 30",
+    "req": [
+      {"k": "alignment", "t": "Any nonevil", "any": ["LG", "NG", "CG", "LN", "N", "CN"]},
+      {"k": "skills", "t": "Knowledge (religion) 5 ranks", "ranks": [["Knowledge (religion)", 5]]},
+      {"k": "spells", "t": "Ability to cast command undead or consecrate", "manual": true}
+    ]
+  },
+  "Souldrinker": {
+    "s": "BotD", "src": "Book of the Damned pg. 212, Book of the Damned - Volume 3: Horsemen of the Apocalypse pg. 34",
+    "req": [
+      {"k": "alignment", "t": "Neutral evil", "any": ["NE"]},
+      {"k": "feats", "t": "Fiendish Obedience, Great Fortitude", "feats": ["Fiendish Obedience", "Great Fortitude"]},
+      {"k": "skills", "t": "Knowledge (arcana) 7 ranks, Knowledge (planes) 7 ranks, Spellcraft 7 ranks", "ranks": [["Knowledge (arcana)", 7], ["Knowledge (planes)", 7], ["Spellcraft", 7]]},
+      {"k": "language", "t": "Abyssal or Infernal", "langsAny": ["Abyssal", "Infernal"]},
+      {"k": "spells", "t": "Ability to cast at least two necromancy spells of two different spell levels", "manual": true},
+      {"k": "special", "t": "Must worship one of the Four Horsemen or a daemon harbinger; must have died or experienced her soul leaving her body (such as via casting magic jar)", "manual": true}
+    ]
+  },
+  "Sphere Singer": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 28",
+    "req": [
+      {"k": "alignment", "t": "Neutral good, chaotic good, or chaotic neutral", "any": ["NG", "CG", "CN"]},
+      {"k": "special", "t": "Deity: Must worship Desna", "deity": "Desna"},
+      {"k": "skills", "t": "Knowledge (geography) 3 ranks, Perform (sing) 6 ranks", "ranks": [["Knowledge (geography)", 3], ["Perform (sing)", 6]]},
+      {"k": "feats", "t": "Weapon Finesse", "feats": ["Weapon Finesse"]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells", "any": 2},
+      {"k": "special", "t": "Must be proficient with the starknife", "manual": true}
+    ]
+  },
+  "Spherewalker": {
+    "s": "AP2", "src": "Pathfinder #2: The Skinsaw Murders pg. 73",
+    "req": [
+      {"k": "special", "t": "Deity: Desna", "deity": "Desna"},
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "5 ranks in any two of the following skills: Climb, Knowledge (geography), Knowledge (nature), Knowledge (religion), Perform, Ride, Survival, or Swim", "manual": true},
+      {"k": "feats", "t": "Martial Weapon Proficentcy (starknife), one survivor feat (Great Fortitude, Iron Will, or Lightning Reflexes), one explorer feat (Acrobatic, Agile, Athletic, Endurance, Run, or Self-Sufficient)", "manual": true},
+      {"k": "special", "t": "A spherewalker-to-be must have journeyed far in his lifetime, visiting two locations sacred to Desna that are at least 200 miles apart", "manual": true}
+    ]
+  },
+  "Stargazer": {
+    "s": "PotR", "src": "Paths of the Righteous pg. 30",
+    "req": [
+      {"k": "alignment", "t": "Neutral good, chaotic good, or chaotic neutral", "any": ["NG", "CG", "CN"]},
+      {"k": "special", "t": "Deity: Must worship Pulura", "deity": "Pulura"},
+      {"k": "skills", "t": "Knowledge (geography) 5 ranks, Knowledge (planes) 5 ranks, Survival 3 ranks", "ranks": [["Knowledge (geography)", 5], ["Knowledge (planes)", 5], ["Survival", 3]]},
+      {"k": "spells", "t": "Able to cast 3rd-level spells", "any": 3}
+    ]
+  },
+  "Steel Falcon": {
+    "s": "AG", "src": "Adventurer's Guide pg. 70, Andoran, Spirit of Liberty pg. 22",
+    "req": [
+      {"k": "alignment", "t": "Any good", "any": ["LG", "NG", "CG"]},
+      {"k": "feats", "t": "Iron Will", "feats": ["Iron Will"]},
+      {"k": "skills", "t": "Diplomacy 5 ranks, Knowledge (history) 2 ranks, Knowledge (local) 2 ranks, Sense Motive 5 ranks", "ranks": [["Diplomacy", 5], ["Knowledge (history)", 2], ["Knowledge (local)", 2], ["Sense Motive", 5]]},
+      {"k": "special", "t": "A senior Eagle Knight must invite the character into the organization", "manual": true}
+    ]
+  },
+  "Storm Kindler": {
+    "s": "AG", "src": "Adventurer's Guide pg. 180, Paths of Prestige pg. 54",
+    "req": [
+      {"k": "alignment", "t": "Any neutral", "any": ["NG", "LN", "N", "CN", "NE"]},
+      {"k": "special", "t": "Deity: Must worship Gozreh", "deity": "Gozreh"},
+      {"k": "feats", "t": "Storm-Lashed (see page 184)", "feats": ["Storm-Lashed"]},
+      {"k": "skills", "t": "Fly 3 ranks, Knowledge (history) 6 ranks, Knowledge (nature) 6 ranks, Swim 3 ranks", "ranks": [["Fly", 3], ["Knowledge (history)", 6], ["Knowledge (nature)", 6], ["Swim", 3]]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells", "any": 2}
+    ]
+  },
+  "Student of Perfection": {
+    "s": "AG", "src": "Adventurer's Guide pg. 102",
+    "req": [
+      {"k": "alignment", "t": "Any lawful", "any": ["LG", "LN", "LE"]},
+      {"k": "feats", "t": "Improved Unarmed Strike, Perfect Style", "feats": ["Improved Unarmed Strike", "Perfect Style"]},
+      {"k": "skills", "t": "5 ranks in Acrobatics, Climb, Escape Artist, Stealth, or Swim; 5 ranks in Craft, Knowledge (any), Perception, Perform, or Sense Motive", "manual": true},
+      {"k": "special", "t": "Must be a member of one of the Houses of Perfection", "manual": true}
+    ]
+  },
+  "Student of War": {
+    "s": "AG", "src": "Adventurer's Guide pg. 142, Seekers of Secrets pg. 62",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "feats", "t": "Combat Expertise, Dodge, Skill Focus (any one Knowledge skill)", "feats": ["Combat Expertise", "Dodge", "Skill Focus (any one Knowledge skill)"], "manual": true},
+      {"k": "special", "t": "Proficiency: Must be proficient with two martial weapons", "manual": true},
+      {"k": "skills", "t": "Knowledge (any two) 4 ranks in each", "manual": true},
+      {"k": "special", "t": "Must have succeeded at Knowledge checks against five distinct creatures prior to defeating them", "manual": true}
+    ]
+  },
+  "Tattooed Mystic": {
+    "s": "PoP", "src": "Paths of Prestige pg. 56",
+    "req": [
+      {"k": "feats", "t": "Varisian Tattoo (The Inner Sea World Guide 289)", "feats": ["Varisian Tattoo"]},
+      {"k": "skills", "t": "Craft (tattoo) 5 ranks, Spellcraft 5 ranks", "ranks": [["Craft (tattoo)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells", "any": 2},
+      {"k": "language", "t": "Able to speak Thassilonian", "langs": ["Thassilonian"]}
+    ]
+  },
+  "Technomancer": {
+    "s": "TG", "src": "Technology Guide pg. 14",
+    "req": [
+      {"k": "feats", "t": "Skill Focus (Knowledge [engineering]), Technologist", "feats": ["Skill Focus (Knowledge [engineering])", "Technologist"]},
+      {"k": "skills", "t": "Disable Device 6 ranks, Knowledge (engineering) 6 ranks, Spellcraft 6 ranks", "ranks": [["Disable Device", 6], ["Knowledge (engineering)", 6], ["Spellcraft", 6]]},
+      {"k": "spells", "t": "Ability to cast 3rd-level arcane spells", "arcane": 3}
+    ]
+  },
+  "Thuvian Alchemist": {
+    "s": "PotS", "src": "People of the Sands pg. 26",
+    "req": [
+      {"k": "feats", "t": "Brew Potion", "feats": ["Brew Potion"]},
+      {"k": "skills", "t": "Craft (alchemy) 5 ranks, Knowledge (nature) 5 ranks, Profession (herbalist) 5 ranks, Spellcraft 5 ranks", "ranks": [["Craft (alchemy)", 5], ["Knowledge (nature)", 5], ["Profession (herbalist)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Ability to cast 2nd-level arcane spells or create 2nd-level extracts", "manual": true}
+    ]
+  },
+  "Twilight Talon": {
+    "s": "AG", "src": "Adventurer's Guide pg. 72",
+    "req": [
+      {"k": "alignment", "t": "Any nonevil", "any": ["LG", "NG", "CG", "LN", "N", "CN"]},
+      {"k": "feats", "t": "Catch Off-Guard, Twilight Tattoo", "feats": ["Catch Off-Guard", "Twilight Tattoo"]},
+      {"k": "skills", "t": "Bluff 5 ranks, Disguise 5 ranks, Knowledge (local) 2 ranks, Linguistics 2 ranks, Stealth 5 ranks", "ranks": [["Bluff", 5], ["Disguise", 5], ["Knowledge (local)", 2], ["Linguistics", 2], ["Stealth", 5]]},
+      {"k": "special", "t": "A senior Eagle Knight must invite the character into the organization", "manual": true}
+    ]
+  },
+  "Ulfen Guard": {
+    "s": "ISC", "src": "Inner Sea Combat pg. 34",
+    "req": [
+      {"k": "bab", "t": "Base attack bonus +5", "n": 5},
+      {"k": "skills", "t": "Knowledge (nobility) 2 ranks, Perception 5 ranks, Sense Motive 3 ranks", "ranks": [["Knowledge (nobility)", 2], ["Perception", 5], ["Sense Motive", 3]]},
+      {"k": "special", "t": "Ulfen descent", "manual": true}
+    ]
+  },
+  "Umbral Court Agent": {
+    "s": "PoP", "src": "Paths of Prestige pg. 58",
+    "req": [
+      {"k": "alignment", "t": "Lawful evil", "any": ["LE"]},
+      {"k": "special", "t": "Deity: Must worship Zon-Kuthon", "deity": "Zon-Kuthon"},
+      {"k": "feats", "t": "Deceitful", "feats": ["Deceitful"]},
+      {"k": "skills", "t": "Bluff 5 ranks, Knowledge (nobility) 7 ranks, Knowledge (religion) 7 ranks", "ranks": [["Bluff", 5], ["Knowledge (nobility)", 7], ["Knowledge (religion)", 7]]},
+      {"k": "spells", "t": "Able to cast 2nd-level spells", "any": 2}
+    ]
+  },
+  "Veiled Illusionist": {
+    "s": "PoP", "src": "Paths of Prestige pg. 60",
+    "req": [
+      {"k": "feats", "t": "Spell Focus (illusion)", "feats": ["Spell Focus (illusion)"]},
+      {"k": "skills", "t": "Bluff 5 ranks, Disguise 5 ranks, Knowledge (arcana) 2 ranks", "ranks": [["Bluff", 5], ["Disguise", 5], ["Knowledge (arcana)", 2]]},
+      {"k": "spells", "t": "Able to cast three different illusion spells, one of which must be of 2nd level or higher", "any": 2, "manual": true}
+    ]
+  },
+  "Westcrown Devil": {
+    "s": "AG", "src": "Adventurer's Guide pg. 48",
+    "req": [
+      {"k": "alignment", "t": "Any nonlawful", "any": ["NG", "CG", "N", "CN", "NE", "CE"]},
+      {"k": "feats", "t": "Weapon Finesse plus any one of the following: Alertness, Athletic, Deceitful, Deft Hands, Magical Aptitude, Persuasive, or Stealthy", "feats": ["Weapon Finesse"], "manual": true},
+      {"k": "special", "t": "Religion: Cannot worship Norgorber", "manual": true},
+      {"k": "skills", "t": "Knowledge (local) 5 ranks, 5 ranks each in any three of the following skills: Acrobatics, Bluff, Climb, Disable Device, Knowledge (history), Knowledge (nobility), Sense Motive, Sleight of Hand, Stealth, or Use Magic Device", "ranks": [["Knowledge (local)", 5]], "manual": true}
+    ]
+  },
+  "Winter Witch": {
+    "s": "RoWPG", "src": "Reign of Winter Player's Guide pg. 12, Paths of Prestige pg. 62",
+    "req": [
+      {"k": "skills", "t": "Knowledge (arcana) 5 ranks, Spellcraft 5 ranks", "ranks": [["Knowledge (arcana)", 5], ["Spellcraft", 5]]},
+      {"k": "spells", "t": "Able to cast at least three different spells with the cold descriptor, one of which must be of 3rd level or higher", "any": 3, "manual": true},
+      {"k": "special", "t": "Must have a patron and the ice magic class feature (Inner Sea Magic 43)", "manual": true}
+    ]
+  }
+}

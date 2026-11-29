@@ -94,6 +94,7 @@
     if (!cls || !d.spells || !d.spells.data) return -1;
     const arc = ARCANE.test(cls);
     if (kind === 'arcane' && !arc) return -1;
+    if (kind === 'extract' && !/alchemist|investigator/i.test(cls)) return -1;
     if (kind === 'divine' && (arc || /alchemist|investigator/i.test(cls))) return -1;
     let mx = -1;
     d.spells.levels.forEach((l, L) => { if (l.perDay !== null && (L === 0 || l.perDay === '∞' || +l.perDay > 0)) mx = Math.max(mx, L); });
@@ -112,6 +113,12 @@
   }
   // One requirement: { ok: true | false | null (can't tell), t: text, miss: what's missing }
   function checkReq(r) {
+    const out = checkReqKeys(r);
+    // A line the data marks "manual" has more to it than the sheet can check: met keys only make it a "?"
+    if (r.manual && out.ok === true) out.ok = null;
+    return out;
+  }
+  function checkReqKeys(r) {
     const { App, featPrereqs } = U(), ch = App.ch, d = App.d;
     const res = (ok, miss) => ({ ok, t: r.t, miss: miss || '' });
     switch (r.k) {
@@ -123,14 +130,28 @@
       case 'race': {
         const race = norm(ch.info.race);
         if (!race) return res(null);
+        if ((r.exclude || []).some(x => race.includes(norm(x)))) return res(false, `you're ${ch.info.race}`);
+        if (!r.races && r.exclude) return res(true);
         const list = (r.races || [r.t]).map(norm);
         return res(list.some(x => race === x || race.startsWith(x + ' ') || race.includes(x)), `you're ${ch.info.race}`);
       }
       case 'skills': {
-        if (!Array.isArray(r.ranks)) return res(null);
-        const p = featPrereqs({ p: r.ranks.map(([n, k]) => `${n} ${k} ranks`).join(', ') });
-        if (!p.met.length && !p.unmet.length) return res(null);
-        return res(!p.unmet.length, p.unmet.join(', '));
+        if (!Array.isArray(r.ranks) && !Array.isArray(r.anyOf)) return res(null);
+        const miss = [];
+        let known = 0;
+        if (Array.isArray(r.ranks) && r.ranks.length) {
+          const p = featPrereqs({ p: r.ranks.map(([n, k]) => `${n} ${k} ranks`).join(', ') });
+          known += p.met.length + p.unmet.length;
+          miss.push(...p.unmet);
+        }
+        for (const grp of r.anyOf || []) {
+          const p = featPrereqs({ p: grp.map(([n, k]) => `${n} ${k} ranks`).join(', ') });
+          if (!p.met.length && !p.unmet.length) continue;
+          known++;
+          if (!p.met.length) miss.push(grp.map(([n, k]) => `${n} ${k}`).join(' or '));
+        }
+        if (!known) return res(null);
+        return res(!miss.length, miss.join(', '));
       }
       case 'feats': {
         if (!Array.isArray(r.feats)) return res(null);
@@ -140,7 +161,7 @@
       case 'bab': return typeof r.n === 'number' ? res(d.bab >= r.n, `yours is +${d.bab}`) : res(null);
       case 'spells': {
         if (r.both) return res(null);
-        const kind = r.arcane !== undefined ? 'arcane' : r.divine !== undefined ? 'divine' : r.any !== undefined ? 'any' : null;
+        const kind = r.arcane !== undefined ? 'arcane' : r.divine !== undefined ? 'divine' : r.extract !== undefined ? 'extract' : r.any !== undefined ? 'any' : null;
         if (!kind) return res(null);
         const need = r[kind], have = castable(kind);
         return res(have >= need, have < 0 ? `no ${kind === 'any' ? '' : kind + ' '}spells` : `you cast up to ${ord(have)}-level`);
@@ -150,7 +171,14 @@
         const lv = name => ch.classes.filter(c => norm(c.name).replace(/\s*\(.*$/, '') === norm(name)).reduce((t, c) => t + (+c.level || 0), 0);
         return res(r.class.some(([n, k]) => lv(n) >= k));
       }
-      case 'language': return res(null);
+      case 'language': {
+        const langs = norm(ch.languages);
+        if (!langs || (!r.langs && !r.langsAny)) return res(null);
+        const has = l => langs.includes(norm(l));
+        if (r.langs && !r.langs.every(has)) return res(false, r.langs.filter(l => !has(l)).join(', '));
+        if (r.langsAny && !r.langsAny.some(has)) return res(false);
+        return res(true);
+      }
       default: {
         if (r.sneak) {
           const best = Math.max(0, ...ch.classFeatures.map(f => { const m = /sneak attack\D*(\d+)d6/i.exec(f.name || ''); return m ? +m[1] : 0; }));
@@ -179,7 +207,8 @@
     const mine = names.filter(n => ch.classes.some(c => c.name === n && +c.level > 0));
     const pick = App.prereqPick && PRESTIGE[App.prereqPick] ? App.prereqPick : '';
     const show = [...new Set(mine.concat(pick ? [pick] : []))];
-    const qualify = names.filter(n => { const r = checkPrestige(n); return r && r.ok; });
+    const qualify = names.filter(n => { const r = checkPrestige(n); return r && r.sure; });
+    const maybe = names.filter(n => { const r = checkPrestige(n); return r && r.ok && !r.sure; });
     const mark = x => (x.ok === true ? '<span class="ok-text">✓</span>' : x.ok === false ? '<span class="warn-text">⚠</span>' : '<span class="muted" title="The sheet can\'t check this one: check it yourself">?</span>');
     const block = n => {
       const r = checkPrestige(n);
@@ -189,7 +218,8 @@
     };
     return card('Prestige Classes', `<div class="inline"><select class="prereq-pick" aria-label="Check a prestige class" style="width:auto"><option value="">Check a prestige class…</option>${names.map(n => `<option value="${esc(n)}"${n === pick ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></div>
       ${show.map(block).join('')}
-      <p class="small" style="margin:8px 0 0"><strong>You qualify now${qualify.some(n => !checkPrestige(n).sure) ? ' (or may: some need checking by hand)' : ''}:</strong> ${qualify.length ? qualify.map(esc).join(', ') : '<span class="muted">none yet</span>'}</p>
+      <p class="small" style="margin:8px 0 0"><strong>You qualify now:</strong> ${qualify.length ? qualify.map(esc).join(', ') : '<span class="muted">none the sheet can confirm</span>'}</p>
+      ${maybe.length ? `<p class="small" style="margin:4px 0 0"><strong>Maybe</strong> (nothing missing the sheet can see, but some lines need checking by hand): ${maybe.map(esc).join(', ')}</p>` : ''}
       <p class="small muted" style="margin:4px 0 0">Requirements from the rules: ✓ met, ⚠ missing, ? the sheet can't check (check it yourself).</p>`, { fold: 'char:prestige' });
   }
 
