@@ -501,3 +501,11 @@ tr.effect-bonuses .effect-bonus-box { position: sticky; left: 8px; width: min(88
 /* Mythic abilities; rules-source checkboxes */
 .feature-head.mythic { grid-template-columns: 1fr 28px; }
 .source-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 2px 12px; }
+
+/* Combat card: timers, concentration */
+.timed-list { display: grid; gap: 4px; }
+.timed-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
+.timed-row:last-child { border-bottom: 0; }
+.dur-input { width: 7.5em; flex: none; text-align: right; }
+.conc-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.conc-row select { max-width: 13em; }

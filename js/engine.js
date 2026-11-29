@@ -344,6 +344,15 @@
       rows.push({ src: 'condition', name: 'Negative Levels', type: 'Untyped (stacks)',
         v: { fort: -nl, ref: -nl, will: -nl, mAtk: -nl, rAtk: -nl, skills: -nl, cl: -nl }, text: '' });
     }
+    // Attack options ticked on the Play tab's Combat card
+    const sit = (ch.combat && ch.combat.sit) || {};
+    const acroRanks = n(ch.skills && ch.skills.Acrobatics && ch.skills.Acrobatics.ranks);
+    for (const S of window.PF_MODEL.SITUATIONS || []) {
+      if (!sit[S.key]) continue;
+      if (S.skip && (ch.feats || []).some(f => S.skip.test(String(f.name || '').trim()))) continue;
+      if (Object.keys(S.v).length) rows.push({ src: 'situation', name: S.name, type: 'Untyped (stacks)', v: Object.assign({}, S.v), text: S.text });
+      if (S.dodge) rows.push({ src: 'situation', name: S.name, type: 'Dodge (stacks)', v: { ac: acroRanks >= 3 ? S.dodge[1] : S.dodge[0] }, text: S.text });
+    }
     if (ch.settings.woundThresholds && ctx.hpMax > 0) {
       const ratio = ctx.hpCurrent / ctx.hpMax;
       const p = ratio < 0.25 ? -3 : ratio < 0.5 ? -2 : ratio < 0.75 ? -1 : 0;

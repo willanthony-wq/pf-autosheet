@@ -314,7 +314,7 @@
       <div class="hp-bar" id="hp-bar"><span></span></div>
       <div class="inline" style="margin-bottom:8px">
         <input type="number" id="hp-amount" class="n-wide" placeholder="amt" aria-label="Amount">
-        <button class="btn small" data-action="hp" data-mode="damage">Damage</button>
+        <button class="btn small" data-action="hp" data-mode="damage">Damage</button>${damageTypeControls('', myDefenseText())}
         <button class="btn small" data-action="hp" data-mode="heal">Heal</button>
         <button class="btn small" data-action="hp" data-mode="nonlethal">Nonlethal</button>
         <button class="btn small" data-action="hp" data-mode="temp">Temp HP</button>
@@ -837,7 +837,7 @@
           ${ch.hp.temp ? `<span class="sub">incl. ${esc(ch.hp.temp)} temp</span>` : ''}${ch.hp.nonlethal ? `<span class="sub">${esc(ch.hp.nonlethal)} nonlethal</span>` : ''}
           <div class="hp-bar" id="hp-bar"><span></span></div>
           <div class="inline"><input type="number" id="hp-amount" class="n-wide" placeholder="amt" aria-label="Amount">
-            <button class="btn small" data-action="hp" data-mode="damage">Damage</button><button class="btn small" data-action="hp" data-mode="heal">Heal</button>
+            <button class="btn small" data-action="hp" data-mode="damage">Damage</button>${damageTypeControls('', myDefenseText())}<button class="btn small" data-action="hp" data-mode="heal">Heal</button>
             <button class="btn small" data-action="hp" data-mode="temp">Temp</button><button class="btn small" data-action="hp" data-mode="nonlethal">Nonlethal</button></div>
           ${ch.settings.woundThresholds ? `<div class="small">${out('woundState', '', '')}</div>` : ''}
           ${ch.hp.dr || ch.hp.resist || (d.magicDefenses || []).length ? `<div class="small muted">${esc([ch.hp.dr, ch.hp.resist].concat(d.magicDefenses || []).filter(Boolean).join(' · '))}</div>` : ''}
@@ -901,7 +901,8 @@
       const slaItems = ch.spellcasting.sla.flatMap((g, gi) => g.items.filter(x => x.name).map(x => ({ g, gi, x, xi: g.items.indexOf(x) })));
       const slas = slaItems.filter(o => o.x.fav).concat(slaItems.filter(o => !o.x.fav)).map(({ g, gi, x, xi }) => spellChip(`spellcasting/sla/${gi}/items/${xi}`, x,
         `<button class="btn small spell-btn" data-action="cast-sla" data-g="${gi}" data-i="${xi}">${esc(x.name)} <span class="sub">${esc(g.label)}${x.uses !== '' && x.uses !== undefined ? ' · ' + esc(x.uses) + ' left' : ''}${spellSummary(x) ? ' · ' + esc(spellSummary(x)) : ''}</span></button>`)).join('');
-      spells = card(`Spells${d.spells.className ? ' · ' + d.spells.className : ''}`, blocks + (slas ? `<h3 style="margin:8px 0 4px">Spell-like abilities</h3><div class="spell-names">${slas}</div>` : ''),
+      const asf = spellFailure();
+      spells = card(`Spells${d.spells.className ? ' · ' + d.spells.className : ''}`, (asf ? `<p class="small warn-text" style="margin:0 0 6px">Arcane spell failure ${asf}%: casting rolls for it (Still Spell avoids it).</p>` : '') + blocks + (d.spells.data ? concentrationRow() : '') + (slas ? `<h3 style="margin:8px 0 4px">Spell-like abilities</h3><div class="spell-names">${slas}</div>` : ''),
         { tools: `<button class="btn small ghost" data-action="rest">Rest</button><button class="btn small ghost" data-action="tab" data-tab="spells">Edit</button>` });
     }
 
@@ -924,9 +925,210 @@
       <div class="play-res"><span><strong>Hero points</strong></span><span class="counter"><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="-1">−</button><strong>${esc(ch.heroPoints.current)}</strong><span class="muted">/ ${esc(ch.heroPoints.max)}</span><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="1">+</button></span></div>`);
 
     // The cards are placed by the character's layout (Edit layout). (Active Bonuses is in the sidebar under Dice, on every tab.)
-    const cards = { header, checks, attacks, buffs, skills, spells, mythic: playMythicCard(), resources: res, features: playFeaturesCard() };
+    const cards = { header, checks, combat: combatCard(), attacks, buffs, skills, spells, mythic: playMythicCard(), resources: res, features: playFeaturesCard() };
     playCompanionCards().forEach((h, i) => { cards[`comp:${i}`] = h; });
     return playLayoutHtml(cards);
+  }
+
+  // ----- Play tab: Combat card (turn tracker, attack options, timed effects)
+  // Durations are kept in rounds: 10 rounds = 1 minute, 600 = 1 hour
+  const UNIT_ROUNDS = { '': 1, r: 1, rd: 1, rds: 1, round: 1, rounds: 1, m: 10, min: 10, mins: 10, minute: 10, minutes: 10, h: 600, hr: 600, hrs: 600, hour: 600, hours: 600 };
+  function parseRounds(txt) {
+    const m = /^\s*(\d+(?:\.\d+)?)\s*([a-z]*)\.?\s*$/i.exec(String(txt || ''));
+    if (!m) return null;
+    const mult = UNIT_ROUNDS[m[2].toLowerCase()];
+    return mult ? Math.max(0, Math.round(+m[1] * mult)) : null;
+  }
+  function roundsText(r) {
+    if (!(r > 0)) return '';
+    if (r >= 600 && r % 600 === 0) return `${r / 600} hr`;
+    if (r >= 10 && r % 10 === 0) return `${r / 10} min`;
+    return `${r} rd`;
+  }
+  // A spell's duration in rounds at caster level cl ("1 round/level", "10 min./level (D)", "1 hour/level", "3 rounds");
+  // null for instantaneous, permanent, concentration and the like
+  function spellRounds(du, cl) {
+    const t = String(du || '').toLowerCase().trim();
+    if (!t || /^(instantaneous|permanent|concentration|see text)/.test(t)) return null;
+    const m = /(\d+)\s*(rounds?|rds?|min(?:utes?)?|hours?|hrs?|days?)\.?(\s*\/\s*(?:level|lvl|(?:two|2) levels))?/.exec(t);
+    if (!m) return null;
+    const unit = m[2].replace(/s$/, '');
+    const per = { round: 1, rd: 1, min: 10, minute: 10, hour: 600, hr: 600, day: 14400 }[unit];
+    if (!per) return null;
+    let r = +m[1] * per;
+    if (m[3]) r *= /2|two/.test(m[3]) ? Math.max(1, Math.floor(cl / 2)) : Math.max(1, cl);
+    return r;
+  }
+  // The counter a rage effect spends each round: the class feature that switches it on (its resource or rules counter)
+  function rageCounter(ei) {
+    for (const f of App.ch.classFeatures || []) {
+      if (featureEffect(f) !== ei) continue;
+      const fc = featureCounter(f, 'classFeatures');
+      if (fc && fc.res && /^\d+$/.test(String(fc.res.uses))) return { left: +fc.res.uses, spend: () => { fc.res.uses = Math.max(0, +fc.res.uses - 1); return +fc.res.uses; } };
+      if (fc && fc.rr && fc.max !== undefined) return { left: fc.left, spend: () => { ruleSpend(fc.rr, 1); return Math.max(0, ruleMax(fc.rr) - ruleUsed(fc.rr)); } };
+    }
+    const ri = App.ch.resources.findIndex(r => /\brage\b/i.test(r.name || '') && !/power/i.test(r.name || '') && /^\d+$/.test(String(r.uses)));
+    if (ri >= 0) { const r = App.ch.resources[ri]; return { left: +r.uses, spend: () => { r.uses = Math.max(0, +r.uses - 1); return +r.uses; } }; }
+    return null;
+  }
+  const rageEffects = () => App.ch.effects.map((e, i) => ({ e, i })).filter(({ e }) => e.active && RAGE_NAME.test(String(e.name || '').trim()));
+  // Time passes: count every timer down by n rounds; what runs out switches off. Rage spends a round per round.
+  function tickRounds(n, label) {
+    const ch = App.ch, ended = [], notes = [];
+    const tick = (obj, name, off) => {
+      if (!(typeof obj.rounds === 'number' && obj.rounds > 0)) return;
+      obj.rounds = Math.max(0, obj.rounds - n);
+      if (obj.rounds === 0) { delete obj.rounds; off(); ended.push(name); }
+    };
+    // Rage first: a round of rage for each round that passed while it was on
+    for (const { e, i } of rageEffects()) {
+      const rc = rageCounter(i);
+      if (!rc) continue;
+      const had = rc.left;
+      let left = had;
+      for (let k = 0; k < n && left > 0; k++) left = rc.spend();
+      e.ragedRounds = (e.ragedRounds || 0) + Math.min(n, had);
+      if (left <= 0) { const nm = e.name; endRage(i, true); ended.push(`${nm} (out of rounds)`); } else notes.push(`${e.name}: ${left} round${left === 1 ? '' : 's'} left today`);
+    }
+    ch.effects.forEach(e => { if (e.active) tick(e, e.name || 'Effect', () => { e.active = false; }); });
+    const cr = ch.condRounds || {};
+    for (const nm of Object.keys(cr)) {
+      if (!ch.conditions.includes(nm)) { delete cr[nm]; continue; }
+      const o = { rounds: cr[nm] };
+      tick(o, nm, () => { ch.conditions = ch.conditions.filter(x => x !== nm); });
+      if (o.rounds) cr[nm] = o.rounds; else delete cr[nm];
+    }
+    ch.companions.forEach(c => (c.buffs || []).forEach(b => { if (b.active) tick(b, `${b.name || 'Buff'} (${c.name || c.species || 'companion'})`, () => { b.active = false; }); }));
+    const lines = [];
+    if (ended.length) lines.push('Ended: ' + ended.join(', '));
+    lines.push(...notes);
+    emit({ title: `${who()}: ${label}`, total: null, kind: 'info', lines: lines.length ? lines : ['Nothing ran out.'] }, true);
+    if (ended.length) toast('Ended: ' + ended.join(', '));
+  }
+  // Rage ends: switch it off; a barbarian is fatigued for twice the rounds raged (not with tireless rage)
+  function endRage(i, auto) {
+    const e = App.ch.effects[i];
+    if (!e) return;
+    const raged = e.ragedRounds || 0;
+    e.active = false; delete e.ragedRounds;
+    const tireless = (App.ch.classFeatures || []).some(f => /tireless rage/i.test(f.name || ''));
+    if (raged > 0 && !tireless && /^(?:(?:greater|mighty|unchained) )?rage$/i.test(String(e.name || '').trim())) {
+      if (!App.ch.conditions.includes('Fatigued')) App.ch.conditions.push('Fatigued');
+      App.ch.condRounds = App.ch.condRounds || {};
+      App.ch.condRounds.Fatigued = Math.max(App.ch.condRounds.Fatigued || 0, raged * 2);
+      if (!auto) toast(`${e.name} ended after ${raged} round${raged === 1 ? '' : 's'}: fatigued for ${raged * 2} rounds.`);
+    }
+  }
+  function combatCard() {
+    const ch = App.ch, cb = ch.combat || {}, sit = cb.sit || {}, round = +cb.round || 0;
+    const buttons = round
+      ? `<button class="btn small primary" data-action="combat-next" title="Count every timer down one round">Next round ▶</button><button class="btn small" data-action="combat-end">End combat</button>`
+      : `<button class="btn small primary" data-action="combat-start" title="Rolls initiative and starts at round 1 (Shift-click: private roll)">Start combat</button><button class="btn small" data-action="combat-pass" data-r="10" title="Count every timer down 1 minute (10 rounds)">Pass 1 min</button><button class="btn small" data-action="combat-pass" data-r="100" title="Count every timer down 10 minutes">Pass 10 min</button>`;
+    const sitChips = M.SITUATIONS.map(S => `<label class="chip${sit[S.key] ? ' on' : ''}" title="${esc(S.text)}"><input type="checkbox" data-bind="combat/sit/${S.key}" data-type="bool" data-rerender${sit[S.key] ? ' checked' : ''}>${esc(S.name)}</label>`).join('');
+    const rows = [];
+    const durInput = (attr, r, name) => `<input type="text" class="dur-input" ${attr} value="${esc(roundsText(r))}" placeholder="no timer" aria-label="${esc(name)}: how long it lasts" title="How long it lasts: 5 (rounds), 3 min or 1 hour. Next round counts it down; at 0 it switches off. Blank = no timer.">`;
+    ch.effects.forEach((e, i) => { if (e.active) rows.push(`<div class="timed-row"><span>${esc(e.name || 'Effect')}</span>${durInput(`data-dur-path="effects/${i}"`, e.rounds, e.name)}</div>`); });
+    ch.conditions.forEach(nm => rows.push(`<div class="timed-row"><span>${esc(nm)} <span class="sub">condition</span></span>${durInput(`data-dur-cond="${esc(nm)}"`, (ch.condRounds || {})[nm], nm)}</div>`));
+    ch.companions.forEach((c, ci) => (c.buffs || []).forEach((b, bi) => { if (b.active) rows.push(`<div class="timed-row"><span>${esc(b.name || 'Buff')} <span class="sub">${esc(c.name || c.species || 'companion')}</span></span>${durInput(`data-dur-path="companions/${ci}/buffs/${bi}"`, b.rounds, b.name)}</div>`); }));
+    const rage = rageEffects().map(({ e, i }) => { const rc = rageCounter(i); return `<div class="inline small" style="margin-top:6px"><strong>${esc(e.name)}</strong>${rc ? ` ${rc.left} round${rc.left === 1 ? '' : 's'} left today` : ''}<button class="btn small" data-action="rage-end" data-i="${i}">End ${esc(e.name)}</button></div>`; }).join('');
+    return card(round ? `Combat · Round ${round}` : 'Combat', `<div class="inline">${buttons}</div>
+      ${rage}
+      <h3 style="margin:10px 0 6px">Attack options</h3><div class="chips">${sitChips}</div>
+      ${sit.charge ? '<p class="small muted" style="margin:4px 0 0">Charging: Full rolls a single attack.</p>' : ''}
+      <h3 style="margin:10px 0 6px">Timers</h3>
+      ${rows.length ? `<div class="timed-list">${rows.join('')}</div>` : '<p class="small muted">Nothing is switched on. Buff spells you cast get a timer from their duration.</p>'}`);
+  }
+
+  // ----- Damage by type: DR against physical damage, energy resistance, immunity and vulnerability
+  const DMG_TYPES = [{ v: 'physical', l: 'Physical' }, { v: 'fire', l: 'Fire' }, { v: 'cold', l: 'Cold' }, { v: 'acid', l: 'Acid' }, { v: 'electricity', l: 'Electricity' },
+    { v: 'sonic', l: 'Sonic' }, { v: 'force', l: 'Force' }, { v: 'untyped', l: 'Other / untyped' }];
+  function parseDefenses(txt) {
+    const t = String(txt || '').toLowerCase().replace(/[–—]/g, '-');
+    const dr = [];
+    for (const m of t.matchAll(/(\d+)\s*\/\s*([a-z\- ]*[a-z\-])/g)) { const by = m[2].trim(); dr.push({ amt: +m[1], by: /^-+$/.test(by) ? '-' : by }); }
+    const res = {}, immune = new Set(), vuln = new Set();
+    for (const e of ['fire', 'cold', 'acid', 'electricity', 'sonic']) {
+      if (new RegExp(`immun\\w*(?:(?!resist|vulnerab|\\bdr\\b|\\bsr\\b)[^;.])*\\b${e}\\b`).test(t)) immune.add(e);
+      if (new RegExp(`vulnerab\\w*(?:(?!resist|immun|\\bdr\\b|\\bsr\\b)[^;.])*\\b${e}\\b`).test(t)) vuln.add(e);
+      for (const m of t.matchAll(new RegExp(`\\b${e}\\b[^0-9;,/]*?(\\d+)(?!\\s*/)`, 'g'))) res[e] = Math.max(res[e] || 0, +m[1]);
+    }
+    return { dr, res, immune, vuln };
+  }
+  // How much of `amt` gets through. bypass: the attack beats DR that has something after the slash (magic, silver…)
+  function reduceDamage(amt, type, defText, bypass) {
+    const P = parseDefenses(defText);
+    if (type === 'physical') {
+      const best = P.dr.filter(x => x.by === '-' || !bypass).sort((a, b) => b.amt - a.amt)[0];
+      if (!best) return { amt, why: '' };
+      const left = Math.max(0, amt - best.amt);
+      return { amt: left, why: `DR ${best.amt}/${best.by === '-' ? '—' : best.by} stops ${amt - left}` };
+    }
+    if (P.immune.has(type)) return { amt: 0, why: `immune to ${type}` };
+    let left = amt;
+    const why = [];
+    if (P.res[type]) { left = Math.max(0, left - P.res[type]); why.push(`resist ${type} ${P.res[type]} stops ${amt - left}`); }
+    if (P.vuln.has(type)) { const before = left; left = Math.floor(left * 1.5); why.push(`vulnerable to ${type}: +${left - before}`); }
+    return { amt: left, why: why.join(', ') };
+  }
+  function compDefenseText(ci) { const c = App.ch.companions[ci] || {}; return [c.dr, c.resist, c.sq, c.defenses].filter(x => typeof x === 'string' && x).join('; '); }
+  function myDefenseText() { return [App.ch.hp.dr, App.ch.hp.resist].concat(App.d.magicDefenses || []).filter(Boolean).join('; '); }
+  function damageTypeControls(idSuffix, defText) {
+    const hasDr = parseDefenses(defText).dr.some(x => x.by !== '-');
+    return `<select id="hp-type${idSuffix}" aria-label="Damage type" title="Damage type: your DR, resistances, immunities and vulnerabilities are applied when you click Damage" style="width:auto">${DMG_TYPES.map(o => `<option value="${o.v}">${o.l}</option>`).join('')}</select>` +
+      (hasDr ? `<label class="inline small" title="Tick when the attack overcomes your DR (magic, silver, adamantine… whatever your DR needs)"><input type="checkbox" id="hp-bypass${idSuffix}"> beats DR</label>` : '');
+  }
+  // The amount after DR and resistances, with a log line saying what stopped what
+  function typedDamage(amt, idSuffix, defText, whoName) {
+    const type = ($('#hp-type' + idSuffix) || {}).value || 'untyped', bypass = !!($('#hp-bypass' + idSuffix) || {}).checked;
+    const r = reduceDamage(amt, type, defText, bypass);
+    if (r.why) {
+      const tn = (DMG_TYPES.find(o => o.v === type) || {}).l || type;
+      emit({ title: `${whoName}: takes ${r.amt} damage`, total: r.amt, kind: 'info', lines: [`${amt} ${tn.toLowerCase()}: ${r.why}`] }, true);
+      toast(`${amt} ${type === 'physical' ? 'physical' : type} damage: ${r.why}. ${r.amt} taken.`);
+    }
+    return r.amt;
+  }
+
+  // ----- Concentration: the usual DCs (Core Rulebook)
+  const CONC_SITS = [
+    { v: 'defensive', l: 'Casting defensively', dc: sl => 15 + 2 * sl },
+    { v: 'hurt', l: 'Hurt while casting', dc: (sl, x) => 10 + x + sl, x: 'damage taken' },
+    { v: 'ongoing', l: 'Continuous damage', dc: (sl, x) => 10 + Math.floor(x / 2) + sl, x: 'damage this round' },
+    { v: 'grappled', l: 'Grappled or pinned', dc: (sl, x) => 10 + x + sl, x: "grappler's CMB" },
+    { v: 'entangled', l: 'Entangled', dc: sl => 15 + sl },
+    { v: 'vigorous', l: 'Vigorous motion', dc: sl => 10 + sl },
+    { v: 'violent', l: 'Violent motion', dc: sl => 15 + sl },
+    { v: 'veryViolent', l: 'Extremely violent motion', dc: sl => 20 + sl },
+    { v: 'weather', l: 'Violent weather', dc: sl => 5 + sl },
+    { v: 'spell', l: 'Hit by a spell while casting', dc: (sl, x) => x + sl, x: "that spell's DC" },
+  ];
+  function concentrationRow() {
+    return `<div class="conc-row inline small"><strong>Concentration</strong>
+      <select id="conc-sit" aria-label="Situation" style="width:auto">${CONC_SITS.map(s => `<option value="${s.v}">${s.l}</option>`).join('')}</select>
+      <input type="number" id="conc-sl" class="n" min="0" max="9" placeholder="lvl" aria-label="Spell level" title="Spell level">
+      <input type="number" id="conc-x" class="n-wide" placeholder="amount" aria-label="Damage, CMB or DC" title="Damage taken, the grappler's CMB or the spell's DC, when the situation needs one">
+      <button class="btn small" data-action="conc-roll" title="Roll concentration against the DC (Shift-click: private)">Roll</button></div>`;
+  }
+  function rollConcentration(priv) {
+    const S = CONC_SITS.find(s => s.v === ($('#conc-sit') || {}).value) || CONC_SITS[0];
+    const sl = Math.max(0, Math.floor(+(($('#conc-sl') || {}).value) || 0)), x = Math.max(0, Math.floor(+(($('#conc-x') || {}).value) || 0));
+    const mod = App.d.spells.concentration;
+    if (mod === null || mod === undefined) { toast('No spellcasting set up.'); return; }
+    const dc = S.dc(sl, x), r = DICE.check(mod), ok = r.total >= dc;
+    emit({ title: `${who()}: Concentration (${S.l.toLowerCase()})`, total: r.total, lines: [`1d20 (${r.nat}) ${DICE.signed(mod)} vs DC ${dc}${S.x ? ` (${S.x} ${x}, spell level ${sl})` : ` (spell level ${sl})`}`, ok ? '**Success.**' : '**Failed:** the spell is lost.'], crit: r.nat === 20, fumble: !ok }, priv);
+  }
+  // Arcane spell failure: classes that cast their own spells in some armor without it
+  const ASF_FREE = { Bard: { armor: 1, shield: true }, Summoner: { armor: 1 }, 'Summoner (Unchained)': { armor: 1 }, Bloodrager: { armor: 2 }, Skald: { armor: 2, shield: true },
+    Magus: { armor: lv => (lv >= 13 ? 3 : lv >= 7 ? 2 : 1) } };
+  const ARCANE = /^(Wizard|Sorcerer|Witch|Arcanist|Magus|Bard|Summoner|Summoner \(Unchained\)|Bloodrager|Skald)$/;
+  // The spell failure chance for casting your class's spells (0 when none applies)
+  function spellFailure() {
+    const d = App.d, cls = App.ch.spellcasting.className;
+    if (!ARCANE.test(cls || '') || !d.armor) return 0;
+    const c = d.classes.find(x => x.name === cls), lv = c ? c.level : 0;
+    const free = ASF_FREE[cls] || {}, cat = { Unarmored: 0, Light: 1, Medium: 2, Heavy: 3 }[d.armor.armorCat] || 0;
+    const allow = typeof free.armor === 'function' ? free.armor(lv) : (free.armor || 0);
+    return (cat > allow ? (d.armor.armor.asf || 0) : 0) + (free.shield ? 0 : (d.armor.shield.asf || 0));
   }
 
   // ----- Play tab layout: rows of cards, each row full width or split into columns. Saved with the character
@@ -934,7 +1136,7 @@
   // hiding and showing cards and changing rows. A hidden card keeps its place, so showing it puts it back there.
   const LAYOUT_SPLITS = { full: 'Full width', '2-1': '⅔ + ⅓', '1-2': '⅓ + ⅔', '1-1': '½ + ½', '1-1-1': '⅓ + ⅓ + ⅓' };
   const splitCols = s => (s === 'full' ? 1 : s.split('-').length);
-  const CARD_NAMES = { header: 'Name, HP and defenses', checks: 'Saves & Checks', attacks: 'Attacks', buffs: 'Buffs & Conditions', skills: 'Skills', spells: 'Spells', mythic: 'Mythic', resources: 'Resources', features: 'Classes & Features' };
+  const CARD_NAMES = { header: 'Name, HP and defenses', checks: 'Saves & Checks', combat: 'Combat', attacks: 'Attacks', buffs: 'Buffs & Conditions', skills: 'Skills', spells: 'Spells', mythic: 'Mythic', resources: 'Resources', features: 'Classes & Features' };
   function cardName(id) {
     if (!id.startsWith('comp:')) return CARD_NAMES[id] || id;
     const c = App.ch.companions[+id.slice(5)];
@@ -943,7 +1145,7 @@
   function defaultPlayLayout(compIds) {
     return { rows: [
       { split: 'full', cols: [['header']] },
-      { split: '1-2', cols: [['checks'], ['attacks']] },
+      { split: '1-2', cols: [['checks', 'combat'], ['attacks']] },
       ...compIds.map(id => ({ split: 'full', cols: [[id]] })),
       { split: '2-1', cols: [['buffs', 'skills', 'spells'], ['mythic', 'resources', 'features']] },
     ], hidden: [] };
@@ -963,7 +1165,7 @@
     });
     // Cards the saved layout doesn't have yet (a new companion, spells, mythic) go after the card before them in the usual order;
     // a companion gets its own full-width row
-    const order = ['header', 'checks', 'attacks', ...compIds, 'buffs', 'skills', 'spells', 'mythic', 'resources', 'features'];
+    const order = ['header', 'checks', 'combat', 'attacks', ...compIds, 'buffs', 'skills', 'spells', 'mythic', 'resources', 'features'];
     const find = id => { for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].cols.length; c++) { const k = rows[r].cols[c].indexOf(id); if (k >= 0) return { r, c, k }; } return null; };
     for (const id of ids) {
       if (seen.has(id)) continue;
@@ -1346,7 +1548,7 @@
   }
 
   // ----- What makes a number: hover or click a Play tile (AC, Touch, CMD, saves...) to see its parts and sources
-  const SRC_NAMES = { mythic: 'mythic', race: 'race', trait: 'trait', feat: 'feat', feature: 'class feature', worn: 'worn item', misc: 'magic item', effect: 'effect', toggle: 'toggle', item: 'magic item', condition: 'condition' };
+  const SRC_NAMES = { mythic: 'mythic', race: 'race', trait: 'trait', feat: 'feat', feature: 'class feature', worn: 'worn item', misc: 'magic item', effect: 'effect', toggle: 'toggle', item: 'magic item', condition: 'condition', situation: 'attack option' };
   // The named bonuses behind one key (ac, nat, fort...), with the ones that don't stack marked
   function sourcesOf(key, typeFilter, rows) {
     const legacy = t => (t !== 'Deflect/Enhance/Resist' ? t : key === 'ac' ? 'Deflection' : ['fort', 'ref', 'will'].includes(key) ? 'Resistance' : 'Enhancement');
@@ -1580,7 +1782,7 @@
   function activeBonusesHtml() {
     const ch = App.ch, d = App.d;
     const groups = {};
-    const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Effects', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions' };
+    const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Effects', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions', situation: 'Attack options' };
     for (const r of d.rows) (groups[r.src] = groups[r.src] || new Set()).add(r.name);
     const notes = situationalNotes();
     const rages = rageSources(d);
@@ -1775,7 +1977,7 @@
     const defense = card('Defense', `
       <div class="inline"><span class="big"><span data-out="${dp}/hp/current">${dc.hp.current}</span> / <span data-out="${dp}/hp/max">${dc.hp.max}</span> HP</span></div>
       <div class="inline" style="margin:6px 0"><input type="number" id="comp-hp-amt-${ci}" class="n-wide" placeholder="amt" aria-label="Amount">
-        <button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="damage">Damage</button><button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="heal">Heal</button></div>
+        <button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="damage">Damage</button>${damageTypeControls('-c' + ci, compDefenseText(ci))}<button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="heal">Heal</button></div>
       <div class="fields">
         ${field('Damage taken', inp(`${p}/damage`, { type: 'num' }))}${field('Temp HP', inp(`${p}/temp`, { type: 'num' }))}
         ${field('Bonus HP', inp(`${p}/hpMisc`, { type: 'num', title: 'Toughness, construct size bonus, etc.' }))}${field('Max HP override', inp(`${p}/hpOverride`, { type: 'num', ph: 'auto', title: 'Replaces the calculated maximum, including HP bonuses from feats and buffs. Leave blank to calculate.' }))}
@@ -1905,7 +2107,7 @@
           <div><span class="big">${dc.hp.current} / ${dc.hp.max} HP</span>
             <div class="hp-bar${pct < 50 ? ' low' : ''}"><span style="width:${pct}%"></span></div>
             <div class="inline"><input type="number" id="comp-hp-amt-${ci}" class="n-wide" placeholder="amt" aria-label="Amount">
-              <button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="damage">Damage</button><button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="heal">Heal</button></div>
+              <button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="damage">Damage</button>${damageTypeControls('-c' + ci, compDefenseText(ci))}<button class="btn small" data-action="comp-hp" data-c="${ci}" data-mode="heal">Heal</button></div>
             <div class="tiles play-tiles" style="margin-top:8px">
               ${xTile('AC', dc.ac.total, 'ac')}${xTile('Touch', dc.ac.touch, 'touch')}
               ${xTile('Flat', dc.ac.flat, 'flat')}${xTile('CMD', dc.cmd, 'cmd')}</div>
@@ -2368,7 +2570,7 @@
 
 
     const where = { race: 'Race tab', trait: 'trait, Character tab', feat: 'feat, Feats tab', feature: 'class feature, Character tab',
-      worn: 'worn item, Gear tab', misc: 'magic item, Gear tab', item: 'magic item', condition: 'condition, Play or Combat tab' };
+      worn: 'worn item, Gear tab', misc: 'magic item, Gear tab', item: 'magic item', condition: 'condition, Play or Combat tab', situation: 'attack option, Play tab Combat card' };
     const seen = new Set();
     const active = App.d.rows.filter(r => where[r.src] && !seen.has(r.src + r.name) && seen.add(r.src + r.name));
     const applied = card('Also applied (from other tabs)', active.length ? `<ul>${active.map(r => `<li><strong>${esc(r.name)}</strong> <span class="muted small">(${esc(where[r.src])})</span></li>`).join('')}</ul>`
@@ -2675,6 +2877,19 @@
   });
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.classList && el.classList.contains('dur-input')) {
+      const txt = el.value.trim(), r = txt ? parseRounds(txt) : 0;
+      if (r === null) { toast('Type a number of rounds, or minutes or hours: 5, 3 min, 1 hour.'); el.value = ''; return; }
+      if (el.dataset.durCond) {
+        const cr = App.ch.condRounds = App.ch.condRounds || {};
+        if (r) cr[el.dataset.durCond] = r; else delete cr[el.dataset.durCond];
+      } else {
+        const o = get(el.dataset.durPath);
+        if (o) { if (r) o.rounds = r; else delete o.rounds; }
+      }
+      changed(true);
+      return;
+    }
     if (el.id === 'add-condition' && el.value) { App.ch.conditions.push(el.value); changed(true); return; }
     if (el.id === 'feat-type-filter') { App.featType = el.value || ''; render(); return; }
     if (el.classList && el.classList.contains('mythic-add') && el.value) { addMythicAbility(el.value); return; }
@@ -3056,9 +3271,9 @@
       },
       'comp-hp': () => {
         const ci = +el.dataset.c, c = App.ch.companions[ci];
-        const amt = Math.abs(parseFloat(($('#comp-hp-amt-' + ci) || {}).value) || 0);
+        let amt = Math.abs(parseFloat(($('#comp-hp-amt-' + ci) || {}).value) || 0);
         if (!amt) { toast('Enter an amount first.'); return; }
-        if (el.dataset.mode === 'damage') { const t = Math.min(c.temp || 0, amt); c.temp = (c.temp || 0) - t; c.damage = (Math.abs(c.damage) || 0) + amt - t; }
+        if (el.dataset.mode === 'damage') { amt = typedDamage(amt, '-c' + ci, compDefenseText(ci), compWho(ci)); const t = Math.min(c.temp || 0, amt); c.temp = (c.temp || 0) - t; c.damage = (Math.abs(c.damage) || 0) + amt - t; }
         else c.damage = Math.max(0, (Math.abs(c.damage) || 0) - amt);
         changed(true);
       },
@@ -3076,6 +3291,21 @@
         changed(true);
       },
       'attack': () => rollAttack(+el.dataset.i, el.dataset.mode, priv),
+      'combat-start': () => {
+        App.ch.combat = Object.assign(App.ch.combat || {}, { round: 1 });
+        rollCheck('Initiative', App.d.initiative.total, priv);
+        changed(true);
+      },
+      'combat-next': () => { const cb = App.ch.combat = App.ch.combat || {}; cb.round = (+cb.round || 0) + 1; tickRounds(1, `Round ${cb.round}`); changed(true); },
+      'combat-pass': () => { const r = +el.dataset.r || 10; tickRounds(r, `${roundsText(r)} pass`); changed(true); },
+      'combat-end': () => {
+        const cb = App.ch.combat = App.ch.combat || {};
+        cb.round = 0; cb.sit = {};
+        changed(true);
+        toast('Combat over. Timers keep running: use Pass 1 min for time that passes.');
+      },
+      'rage-end': () => { endRage(+el.dataset.i); changed(true); },
+      'conc-roll': () => rollConcentration(priv),
       'cast': () => castSpell(+el.dataset.l, +el.dataset.i, priv),
       'cast-sla': () => castSla(+el.dataset.g, +el.dataset.i, priv),
       'roll-expr': () => rollFree($('#dice-expr').value, priv),
@@ -3260,7 +3490,7 @@
     if (!amt) { toast('Enter an amount first.'); return; }
     const hp = App.ch.hp;
     if (mode === 'damage') {
-      let left = amt;
+      let left = typedDamage(amt, '', myDefenseText(), who());
       const t = Math.min(hp.temp || 0, left); hp.temp = (hp.temp || 0) - t; left -= t;
       hp.damage = (Math.abs(hp.damage) || 0) + left;
     } else if (mode === 'heal') {
@@ -3321,6 +3551,8 @@
       emit({ title: `${who()}: ${name} damage`, total: dm.total, lines: [dm.text + (w.type ? ` (${w.type})` : '') + vsText()] }, priv);
       return;
     }
+    const charging = mode === 'full' && !!(App.ch.combat && App.ch.combat.sit && App.ch.combat.sit.charge);
+    if (charging) mode = 'single';
     const bonuses = mode === 'single' ? d.attacks.slice(0, 1) : d.attacks;
     const lines = [];
     let anyCrit = false, anyFumble = false, dmgTotal = 0;
@@ -3348,6 +3580,7 @@
       lines.push(line);
     });
     if (w.type) lines.push(`Damage type: ${w.type}`);
+    if (charging) lines.push('Charging: one attack (+2 to hit included, -2 AC until your next turn)');
     (d.vs || []).filter(x => x.atk).forEach(x => lines.push(`${x.from}: +${x.atk} to hit vs ${x.foe} (not included above)`));
     emit({ title: `${who()}: ${name}${mode === 'full' && bonuses.length > 1 ? ' (full attack)' : ''}`, total: null, lines, crit: anyCrit, fumble: anyFumble && !anyCrit }, priv);
   }
@@ -3435,21 +3668,27 @@
     return key ? JSON.parse(JSON.stringify(P[key])) : null;
   }
   // Switch on (or create) the effect for a buff spell, on the caster or a companion.
-  function applySpellBuff(s, defaultTarget) {
+  function applySpellBuff(s, defaultTarget, ctx = {}) {
     const bonuses = JSON.parse(JSON.stringify((s.buff && s.buff.bonuses) || []));
     const t = (s.buff && s.buff.target) || defaultTarget || 'self';
+    // A timer from the spell's duration (the setup's, else the rules data's); Extend Spell doubles it
+    const sp = srdSpell(s), du = String(s.duration || '').trim() || (sp && sp.du) || '';
+    const rounds = ctx.cl ? spellRounds(du, ctx.cl) : null, timed = rounds ? rounds * (ctx.extend ? 2 : 1) : null;
+    const setTimer = o => { if (timed) o.rounds = timed; else delete o.rounds; };
     if (t === 'self') {
       let e = App.ch.effects.find(x => x.spellId === s.id);
       if (!e) { e = M.blankEffect(s.name, 'Untyped (stacks)'); e.spellId = s.id; App.ch.effects.push(e); }
       Object.assign(e, { name: s.name, active: true, bonuses });
-      return App.ch.info.name || 'self';
+      setTimer(e);
+      return (App.ch.info.name || 'self') + (timed ? ` for ${roundsText(timed)}` : '');
     }
     const c = App.ch.companions.find(x => 'c:' + x.id === t);
     if (!c) return null;
     let b = c.buffs.find(x => x.spellId === s.id);
     if (!b) { b = { name: s.name, active: true, bonuses, spellId: s.id }; c.buffs.push(b); }
     Object.assign(b, { name: s.name, active: true, bonuses });
-    return c.name || c.species || c.kind;
+    setTimer(b);
+    return (c.name || c.species || c.kind) + (timed ? ` for ${roundsText(timed)}` : '');
   }
   function castSpell(L, i, priv) {
     const s = App.ch.spellcasting.levels[L].spells[i];
@@ -3465,6 +3704,7 @@
   // Rolls a spell's or spell-like ability's configured attack and dice and switches on its buff.
   function resolveCast(s, cl, dcv, header, ctx = {}) {
     const d = App.d;
+    ctx.cl = cl;
     const V = Object.assign({}, ctx.vars || d.formulaVars, { cl });
     const lines = [header];
     let total = null, crit = false, fumble = false, threat = false;
@@ -3534,7 +3774,7 @@
     if (s.save) lines.push(`Save: ${s.save}${dcv !== null && dcv !== undefined ? ', DC ' + dcv : ''}`);
     if (s.duration) lines.push(`Duration: ${s.duration}`);
     if (s.buff && s.buff.on) {
-      const tn = applySpellBuff(s, ctx.defaultTarget);
+      const tn = applySpellBuff(s, ctx.defaultTarget, ctx);
       lines.push(tn ? `Buff on: ${tn}` : 'Buff target companion not found; pick a target in the spell setup.');
     }
     if (s.notes) lines.push(s.notes);

@@ -146,6 +146,19 @@
     }
     return null;
   }
+  // Attack options for this swing (Play tab, Combat card). Each adds effect rows while it's ticked.
+  // dodge: AC bonus (more with 3 or more Acrobatics ranks); skip: a feat that cancels it
+  const SITUATIONS = [
+    { key: 'flank', name: 'Flanking', v: { mAtk: 2 }, text: '+2 on melee attacks against a foe you flank' },
+    { key: 'charge', name: 'Charging', v: { mAtk: 2, ac: -2 }, text: '+2 on the attack, -2 AC until your next turn; a single attack only' },
+    { key: 'higher', name: 'Higher ground', v: { mAtk: 1 }, text: '+1 on melee attacks from higher ground' },
+    { key: 'prone', name: 'Target prone', v: { mAtk: 4, rAtk: -4 }, text: '+4 on melee attacks, -4 on ranged attacks against a prone target' },
+    { key: 'invisible', name: 'Unseen attacker', v: { mAtk: 2, rAtk: 2 }, text: '+2 on attacks while the target can’t see you (it loses its Dex bonus to AC)' },
+    { key: 'intoMelee', name: 'Shooting into melee', v: { rAtk: -4 }, skip: /^precise shot$/i, text: '-4 on ranged attacks against a foe engaged in melee (Precise Shot removes it)' },
+    { key: 'defensive', name: 'Fighting defensively', v: { mAtk: -4, rAtk: -4 }, dodge: [2, 3], text: '-4 on attacks this round, +2 dodge AC (+3 with 3 or more Acrobatics ranks)' },
+    { key: 'totalDefense', name: 'Total defense', v: {}, dodge: [4, 6], text: '+4 dodge AC (+6 with 3 or more Acrobatics ranks); no attacks this round' },
+  ];
+
   // Pre-merge saves kept these in ch.toggles; normalize() turns them into effects.
   function defaultToggles() {
     return [
@@ -359,7 +372,7 @@
     boosts: t => Math.floor(Math.max(0, t) / 2),      // +2 to an ability score at tiers 2, 4, 6, 8, 10
   };
   window.PF_MODEL = {
-    MYTHIC, ABILITIES, ABILITY_NAMES, ABBR_TO_KEY, EFFECT_COLS, BONUS_TYPES, BONUS_TARGETS, STACKING_TYPES, SIZES, AGE, XP,
+    MYTHIC, SITUATIONS, ABILITIES, ABILITY_NAMES, ABBR_TO_KEY, EFFECT_COLS, BONUS_TYPES, BONUS_TARGETS, STACKING_TYPES, SIZES, AGE, XP,
     HP_FORMULAS, SKILL_SYSTEMS, SPECIALTY_SKILLS, ITEM_SLOTS, BACKGROUND_QUESTIONS,
     blankCharacter, blankEffect, COMMON_EFFECTS, commonEffect, classEffect, blankWeapon, isBlankWeapon, defaultToggles, normalize, uid,
   };
