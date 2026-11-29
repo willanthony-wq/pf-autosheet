@@ -155,7 +155,7 @@
     ['Bestiaries', [['B1', 'Bestiary'], ['B2', 'Bestiary 2'], ['B3', 'Bestiary 3'], ['B4', 'Bestiary 4'], ['MC', 'Monster Codex'],
       ['Monstrous', 'Monster racial hit dice classes']]],
     ['Other and third-party', [['Eberron', 'Eberron prestige classes (3.5)'], ['DSP-Psi', 'Psionics (Dreamscarred Press)'], ['DSP-PoW', 'Path of War (Dreamscarred Press)'],
-      ['NeoExodus', 'Classes of NeoExodus: Machinesmith'], ['NeoExodus WoMD', 'NeoExodus: Weapons of Machinesmith Destruction'], ['Rite Publishing', 'Rite Publishing (Program Feat)']]],
+      ['NeoExodus', 'Classes of NeoExodus: Machinesmith'], ['NeoExodus WoMD', 'NeoExodus: Weapons of Machinesmith Destruction'], ['Rite Publishing', 'Rite Publishing (Program Feat)'], ['LG', 'Legendary Games (Extra Fervor feat)']]],
   ];
   // Where each class comes from: the rules data's book, else the spreadsheet's class category
   const CLASS_SRC = { 'Arcane Archer': 'CRB', 'Arcane Trickster': 'CRB', Assassin: 'CRB', Barbarian: 'CRB', Bard: 'CRB', Cleric: 'CRB', 'Dragon Disciple': 'CRB', Druid: 'CRB', Duelist: 'CRB',
@@ -1614,7 +1614,8 @@
         if (String(x.item || '').trim() || String(x.text || '').trim()) desc = area(`${p}/text`, { rows: 3, ph: 'Description' });
       } else {
         head = `${inp(`${p}/name`, { ph: 'Improved Natural Armor', list: 'srd-evolutions', title: 'Pick an evolution to fill in its cost, rules text, bonuses and attack. Name a choice in brackets: Skilled (Stealth), Ability Increase (Dex)' })}${inp(`${p}/cost`, { type: 'num', aria: 'Cost', title: 'Evolution points' })}`; kind = 'evolution';
-        const warn = evoWarnings(ci, x);
+        const warn = x.free ? '' : evoWarnings(ci, x);
+        if (x.free) head += `<span class="pill" title="Free with the ${esc(x.baseForm || '')} base form (its bonuses are in the starting statistics)">free</span>`;
         if (String(x.name || '').trim() || String(x.text || '').trim()) desc = (warn ? `<p class="small warn-text">${esc(warn)}</p>` : '') + area(`${p}/text`, { rows: 3, ph: 'Description' });
       }
       const hasBonuses = (x.bonuses || []).length > 0;
@@ -1651,6 +1652,12 @@
       if (o.skill === 'pick') { o.skill = skill; if (skill) o.text = ''; }
       return o;
     });
+  }
+  // Base form: starting scores, speed, natural armor, attacks and free evolutions (APG); evolutions' text from the data
+  function applyEidolonForm(c) {
+    const text = nm => { const e = evoEntry(nm); return e ? e.d : ''; };
+    if (SRD && !SRD.loaded('evolutions')) SRD.ensure(['evolutions']).then(() => { (c.evolutions || []).forEach(e => { if (e.free && !e.text) e.text = text(e.name); }); scheduleSave(); if (App.tab === 'companion') render(); });
+    return window.PF_COMPANION.applyBaseForm(c, text);
   }
   // Picking an evolution: cost, text, bonuses, its natural attack (sized), and Large sets the size
   function fillEvolution(o, it, f, path) {
@@ -1820,7 +1827,9 @@
     const feats = card(`Feats (${c.feats.length} / ${dc.featsAllowed})`, compFeatureList(ci, 'feats') + `<button class="btn small" data-action="comp-add-list" data-c="${ci}" data-list="feats">+ Feat</button>`);
     const gear = card('Gear', compFeatureList(ci, 'gear') + `<button class="btn small" data-action="comp-add-list" data-c="${ci}" data-list="gear">+ Item</button>
       <p class="small muted">Barding, collars, amulets… Give an item bonuses, or use <strong>Add standard bonuses</strong> for common ones (Amulet of Natural Armor, Cloak of Resistance, ability belts).</p>`);
-    const evolutions = c.kind === 'Eidolon' ? card(`Evolutions (${dc.evolutionsUsed} / ${dc.evolutionPool} points)`, compFeatureList(ci, 'evolutions') + `<button class="btn small" data-action="comp-add-list" data-c="${ci}" data-list="evolutions">+ Evolution</button>`, { cls: 'span-2' }) : '';
+    const formBtn = c.kind === 'Eidolon' && !c.baseFormApplied ? `<button class="btn small" data-action="comp-base-form" data-c="${ci}" title="Fill in the ${esc(c.baseForm || 'Biped')} base form's starting scores, speed, natural armor and attacks (only values you haven't changed) and list its free evolutions">Fill in base form</button>` : '';
+    const evolutions = c.kind === 'Eidolon' ? card(`Evolutions (${dc.evolutionsUsed} / ${dc.evolutionPool} points)`, compFeatureList(ci, 'evolutions') + `<button class="btn small" data-action="comp-add-list" data-c="${ci}" data-list="evolutions">+ Evolution</button> ${formBtn}`
+      + `<p class="small muted">Free evolutions come with the base form and cost nothing; changing the base form swaps them, with its scores, speed and attacks where you haven't changed them.</p>`, { cls: 'span-2' }) : '';
     const abilities = card('Tricks & Special Abilities', `
       ${c.kind === 'Animal Companion' || c.kind === 'Familiar' ? field('Tricks', area(`${p}/tricks`, { rows: 2, ph: 'Attack, Come, Defend, Down, Guard…' })) : ''}
       <div style="margin-top:8px">${field('Special abilities & upgrades', area(`${p}/special`, { rows: 3, ph: 'Scent, trip, gear upgrades…' }))}</div>`);
@@ -2689,6 +2698,7 @@
       return;
     }
     if (el.dataset && /^mythic\/(path|tier|feature)$/.test(el.dataset.bind || '')) setTimeout(() => syncMythic(true), 60);
+    { const bf = /^companions\/(\d+)\/baseForm$/.exec((el.dataset && el.dataset.bind) || ''); if (bf) setTimeout(() => { const c = App.ch.companions[+bf[1]]; if (c && c.baseFormApplied && applyEidolonForm(c)) changed(true); }, 0); }
     if (el.classList && el.classList.contains('choice-add') && el.value) {
       const c = App.ch.classes[+el.dataset.i];
       const [g, n, parent] = el.value.split('::');
@@ -3008,8 +3018,10 @@
         const kind = $('#comp-kind').value;
         const c = window.PF_COMPANION.blankCompanion(kind);
         if (kind === 'Animal Companion') c.skills = [{ name: 'Perception', ranks: 0, misc: 0 }, { name: 'Stealth', ranks: 0, misc: 0 }];
+        if (kind === 'Eidolon') applyEidolonForm(c);
         App.ch.companions.push(c); App.compIdx = App.ch.companions.length - 1; changed(true);
       },
+      'comp-base-form': () => { const c = App.ch.companions[+el.dataset.c]; if (c && applyEidolonForm(c)) { changed(true); toast(`${c.baseForm} base form filled in.`); } },
       'comp-remove': () => {
         const c = App.ch.companions[+el.dataset.c];
         if (!confirm(`Remove ${c.name || 'this companion'}? This can't be undone (export the character first if you want a copy).`)) return;

@@ -11,7 +11,10 @@ const key = n => String(n || '').toLowerCase().replace(/[’`]/g, "'").replace(/
 const names = new Set(items.map(x => key(x.name)));
 const featsDir = process.argv[2] || path.join(ROOT, 'data', 'srd');
 const feats = JSON.parse(fs.readFileSync(path.join(featsDir, 'feats.json'), 'utf8'));
-const featList = Array.isArray(feats) ? feats : (feats.list || Object.values(feats));
+// Third-party feats (data/3pp/feats.json: Extra Fervor) count too
+let extraFeats = [];
+try { extraFeats = JSON.parse(fs.readFileSync(path.join(ROOT, 'data', '3pp', 'feats.json'), 'utf8')); } catch (e) { /* none */ }
+const featList = (Array.isArray(feats) ? feats : (feats.list || Object.values(feats))).concat(extraFeats);
 const featBy = new Map(featList.map(f => [String(f.n).toLowerCase(), f]));
 let bad = 0;
 console.log('== cost.from that matches no ability name');

@@ -32,6 +32,41 @@
   };
   // Eidolon base forms set which two saves are good.
   const BASE_FORMS = { Biped: { fort: true, ref: false, will: true }, Quadruped: { fort: true, ref: true, will: false }, Serpentine: { fort: false, ref: true, will: true } };
+  // APG base forms: starting statistics and free evolutions (their bonuses are already in the starting statistics)
+  // attacks: [name, count, primary, Medium dice]
+  const BASE_FORM_STATS = {
+    Biped: { speed: '30 ft.', natural: 2, abilities: { str: 16, dex: 12, con: 13, int: 7, wis: 10, cha: 11 },
+      attacks: [['Claw', 2, true, '1d4']], free: ['Claws', 'Limbs (arms)', 'Limbs (legs)'] },
+    Quadruped: { speed: '40 ft.', natural: 2, abilities: { str: 14, dex: 14, con: 13, int: 7, wis: 10, cha: 11 },
+      attacks: [['Bite', 1, true, '1d6']], free: ['Bite', 'Limbs (legs)', 'Limbs (legs)'] },
+    Serpentine: { speed: '20 ft., climb 20 ft.', natural: 2, abilities: { str: 12, dex: 16, con: 13, int: 7, wis: 10, cha: 11 },
+      attacks: [['Bite', 1, true, '1d6'], ['Tail slap', 1, false, '1d6']], free: ['Bite', 'Climb', 'Reach (bite)', 'Tail', 'Tail Slap'] },
+  };
+  // Give an eidolon its base form: what you haven't changed from the previous form's (or the blank sheet's) values is
+  // replaced; free evolutions and the form's attacks are swapped. text(name) gives an evolution's rules text.
+  function applyBaseForm(c, text) {
+    const form = BASE_FORM_STATS[c.baseForm] ? c.baseForm : 'Biped', F = BASE_FORM_STATS[form];
+    const prev = BASE_FORM_STATS[c.baseFormApplied] || null;
+    if (c.baseFormApplied === form) return false;
+    const blankAb = { str: 16, dex: 12, con: 13, int: 7, wis: 10, cha: 11 };   // a new eidolon's scores (the biped's)
+    for (const a of Object.keys(F.abilities)) {
+      const ab = c.abilities[a] || (c.abilities[a] = { base: 10, adj: 0 });
+      const was = n(ab.base);
+      if (was === (prev ? prev.abilities[a] : blankAb[a])) ab.base = F.abilities[a];
+    }
+    if (!String(c.speed || '').trim() || (prev && c.speed === prev.speed)) c.speed = F.speed;
+    if (!n(c.natural) || (prev && n(c.natural) === prev.natural)) c.natural = F.natural;
+    c.evolutions = (c.evolutions || []).filter(e => !(e.free && e.baseForm));
+    c.evolutions.unshift(...F.free.map(nm => ({ name: nm, cost: 0, bonuses: [], text: (text && text(nm)) || '', free: true, baseForm: form })));
+    const untouched = a => a.baseForm && prev && prev.attacks.some(([nm, cnt, , d]) => a.name === nm && n(a.count) === cnt && a.dice === d);
+    c.attacks = (c.attacks || []).filter(a => !untouched(a));
+    for (const [nm, cnt, primary, dice] of F.attacks) {
+      if (c.attacks.some(a => String(a.name || '').toLowerCase().startsWith(nm.toLowerCase()))) continue;
+      c.attacks.push({ name: nm, count: cnt, secondary: primary ? 'false' : 'true', ability: 'str', dmgMult: '', dice, crit: '20', mult: 'x2', misc: 0, dmgMisc: 0, iterative: false, ranged: false, notes: `${form} base form`, baseForm: form });
+    }
+    c.baseFormApplied = form;
+    return true;
+  }
 
   const KINDS = ['Animal Companion', 'Eidolon', 'Familiar', 'Other'];
 
@@ -345,5 +380,5 @@
     return rows;
   }
 
-  window.PF_COMPANION = { KINDS, AC_SKILLS, BASE_FORMS, BUFF_PRESETS, blankCompanion, normalize, compute, abilityText };
+  window.PF_COMPANION = { KINDS, AC_SKILLS, BASE_FORMS, BASE_FORM_STATS, BUFF_PRESETS, blankCompanion, normalize, compute, abilityText, applyBaseForm };
 })();

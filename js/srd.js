@@ -18,7 +18,7 @@
 
   const CUSTOM = '(Custom)', USE_SRD = '(Use SRD list)';
   const key = s => String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-  const THIRD_PARTY = ['classes', 'archetypes', 'choices', 'spells'];
+  const THIRD_PARTY = ['classes', 'archetypes', 'choices', 'spells', 'feats'];
   // Other spellings of a class name (spreadsheets often write "Machine Smith")
   const CLASS_ALIAS = { 'machine smith': 'machinesmith', 'machine-smith': 'machinesmith' };
   const alias = k => CLASS_ALIAS[k] || k;
