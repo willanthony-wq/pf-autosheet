@@ -18,6 +18,10 @@
     <button class="btn small" data-action="new-char">New</button>
     <button class="btn small" data-action="import">Import</button>
     <button class="btn small" data-action="export">Export</button>
+    <button class="btn small ghost" id="undo-btn" data-action="undo" disabled title="Nothing to undo" aria-label="Undo">↶ Undo</button>
+    <button class="btn small ghost" id="redo-btn" data-action="redo" disabled title="Nothing to redo" aria-label="Redo">↷</button>
+    <button class="btn small ghost" data-action="party" title="Everyone in this browser's character list at a glance (for the GM)">Party</button>
+    <button class="btn small ghost" data-action="print" title="A printable character sheet (print it or save it as a PDF)">Print</button>
     <span class="spacer"></span>
     <span id="discord-state" class="discord-state"></span>
     <span id="save-state" class="save-state" aria-live="polite"></span>
@@ -76,6 +80,7 @@
   <script src="js/discord.js?v=20261128231919"></script>
   <script src="js/srd.js?v=20261128231919"></script>
   <script src="js/build.js?v=20261128231919"></script>
+  <script src="js/party.js?v=20261128231919"></script>
   <script src="js/app.js?v=20261128231919"></script>
 </body>
 </html>

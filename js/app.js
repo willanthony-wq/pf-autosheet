@@ -17,8 +17,42 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(saveNow, 400);
   }
+  // Undo history: the character as it was at each save (up to 60 steps), per character, in memory only
+  const HIST = { past: [], future: [], last: null };
+  function histReset() { HIST.past = []; HIST.future = []; HIST.last = App.ch ? JSON.stringify(App.ch) : null; histButtons(); }
+  function histRecord() {
+    const j = JSON.stringify(App.ch);
+    if (j === HIST.last) return;
+    if (HIST.last) { HIST.past.push(HIST.last); if (HIST.past.length > 60) HIST.past.shift(); }
+    HIST.future = [];
+    HIST.last = j;
+    histButtons();
+  }
+  function histButtons() {
+    const u = $('#undo-btn'), r = $('#redo-btn');
+    if (u) { u.disabled = !HIST.past.length; u.title = HIST.past.length ? `Undo the last change (Ctrl+Z) · ${HIST.past.length} step${HIST.past.length === 1 ? '' : 's'} back` : 'Nothing to undo'; }
+    if (r) { r.disabled = !HIST.future.length; r.title = HIST.future.length ? 'Redo (Ctrl+Y)' : 'Nothing to redo'; }
+  }
+  function histStep(back) {
+    if (!App.ch) return;
+    if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; saveNow(); }
+    const from = back ? HIST.past : HIST.future, to = back ? HIST.future : HIST.past;
+    if (!from.length) { toast(back ? 'Nothing to undo.' : 'Nothing to redo.'); return; }
+    to.push(HIST.last);
+    HIST.last = from.pop();
+    const id = App.ch.id;
+    App.ch = M.normalize(JSON.parse(HIST.last));
+    App.ch.id = id;
+    recompute(); render();
+    HIST.last = JSON.stringify(App.ch);   // drawing can tidy the character (completed texts): not a new step
+    saveNow();
+    histButtons();
+    toast(back ? 'Undone.' : 'Redone.');
+  }
   function saveNow() {
     if (!App.ch) return;
+    saveTimer = null;
+    histRecord();
     const ok = lsSet(LS.char(App.ch.id), App.ch);
     if (!App.roster.ids.includes(App.ch.id)) App.roster.ids.push(App.ch.id);
     App.roster.current = App.ch.id;
@@ -36,12 +70,15 @@
     lsSet(LS.roster, App.roster);
     recompute();
     render();
+    histReset();
     return true;
   }
   function adoptCharacter(ch) {
     App.ch = M.normalize(ch);
     if (!App.ch.id) App.ch.id = M.uid();
+    histReset();
     saveNow();
+    setTimeout(histReset, 0);   // once it's drawn
     recompute();
     render();
   }
@@ -223,7 +260,7 @@
     const y = window.scrollY;
     if (window.PF_SRD && window.PF_SRD.setDisabled) window.PF_SRD.setDisabled(App.ch.settings.disabledSources || []);
     const fn = { play: renderPlay, character: renderOverview, overview: renderOverview, race: renderRace, skills: renderSkills, combat: renderCombat, companion: renderCompanion, spells: renderSpells, effects: renderEffects,
-      features: renderFeatures, feats: renderFeats, notes: renderNotes, settings: renderSettings }[App.tab] || renderOverview;
+      features: renderFeatures, feats: renderFeats, notes: renderNotes, settings: renderSettings, party: () => ext('PF_PARTY', 'render') }[App.tab] || renderOverview;
     const wnames = App.ch.weapons.map(w => w.name).concat(...(App.ch.companions || []).map(c => (c.attacks || []).map(a => a.name))).filter(Boolean);
     upgradeCutTexts();
     const focusBind = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.bind : null;
@@ -1999,6 +2036,11 @@
     if (!(e.target.closest && e.target.closest('#explain-pop'))) hideExplain(true);
   });
   document.addEventListener('keydown', e => {
+    // Undo / redo, except while typing in a field (the field's own undo works there)
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key) && !(e.target.closest && e.target.closest('input, textarea, select, [contenteditable]'))) {
+      const back = e.key.toLowerCase() === 'z' && !e.shiftKey;
+      e.preventDefault(); histStep(back); return;
+    }
     const el = e.target.closest && e.target.closest('[data-explain]');
     if (e.key === 'Escape') hideExplain(true);
     else if (el && e.target === el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); showExplain(el, true); }
@@ -3052,7 +3094,10 @@
       ${SOURCES.map(([g, list]) => `<h3 style="margin:10px 0 4px">${esc(g)}</h3><div class="source-grid">${list.map(([k, n]) => `<label class="inline small"><input type="checkbox" data-action="toggle-source" data-src="${esc(k)}"${off.has(k) ? '' : ' checked'}> ${esc(n)}</label>`).join('')}</div>`).join('')}
       <p class="inline" style="margin-top:10px"><button class="btn small" data-action="sources-all" data-on="1">All on</button><button class="btn small" data-action="sources-all" data-on="">All off</button>
         <span class="small muted">${off.size ? `${off.size} off` : 'All sources on'}</span></p>`, { cls: 'span-2' });
-    return `<div class="grid two">${discord}${rules}${sources}${data}</div>`;
+    const resync = card('Hero Lab re-sync', `<p class="small" style="margin-top:0">Choose a newer Hero Lab portfolio (.por) with this character in it (same name). Its numbers, gear, feats, class features and spells replace this character's.</p>
+      <p class="small">Kept from here: notes, background, settings and Play layout, stars, spell setups, effects you added, weapon boosts, companion buffs and notes. You'll see what changed, and Undo goes back.</p>
+      <p><button class="btn" data-action="resync-herolab">Re-sync from a Hero Lab portfolio…</button></p>`);
+    return `<div class="grid two">${discord}${rules}${sources}${data}${resync}</div>`;
   }
 
   // ---------- Events ----------
@@ -3566,6 +3611,11 @@
       },
       'rage-end': () => { endRage(+el.dataset.i); changed(true); },
       'conc-roll': () => rollConcentration(priv),
+      'undo': () => histStep(true),
+      'redo': () => histStep(false),
+      'party': () => { App.tab = 'party'; render(); window.scrollTo(0, 0); },
+      'print': () => ext('PF_PARTY', 'printSheet'),
+      'resync-herolab': () => { if (!App.ch) return; App.resyncId = App.ch.id; $('#file-input').accept = '.por,.xml'; $('#file-input').click(); setTimeout(() => { $('#file-input').accept = '.xlsx,.json,.por,.xml,application/json'; }, 1000); },
       'staff-cast': () => castFromStaff(+el.dataset.i, +el.dataset.k, priv),
       'pack-toggle': () => { App.ch.carry.packDropped = !App.ch.carry.packDropped; changed(true); toast(App.ch.carry.packDropped ? 'Pack dropped: its items no longer count toward your load.' : 'Pack picked up.'); },
       'prepare-spells': () => prepareDialog(),
@@ -3697,6 +3747,23 @@
         const lookupItem = name => { const hit = S && S.findAny(['weapons', 'armor', 'gear', 'items'], name); if (!hit) return null; const it = hit.item; return { w: it.w, cost: S.priceOf(it, name), k: it.k, ty: it.ty, rg: it.rg }; };
         const lookupText = (kind, name) => { const it = S && S.find(kind, name); return it ? (kind === 'feats' ? (it.b || it.d) : it.d) : ''; };
         const results = window.PF_HEROLAB.importHeroLab(await file.arrayBuffer(), file.name, { lookupItem, lookupText, lookupRace, enrich });
+        // Re-sync: the newer portfolio replaces this character's numbers, keeping what you set up here
+        if (App.resyncId && App.ch && App.ch.id === App.resyncId) {
+          App.resyncId = null;
+          const old = App.ch, key = x => String(x || '').trim().toLowerCase();
+          const r = results.find(x => key(x.character.info.name) === key(old.info.name)) || (results.length === 1 ? results[0] : null);
+          if (!r) { alert(`The portfolio has ${results.map(x => x.character.info.name).join(', ')}, none named ${old.info.name}. Rename one to match, or import it as a new character.`); return; }
+          saveNow();
+          const report = resyncMerge(old, r.character);
+          App.ch = M.normalize(r.character);
+          App.ch.id = old.id;
+          recompute(); saveNow(); render();
+          const n = await fillSpellsFromSrd();
+          if (n) { changed(false); saveNow(); }
+          showImportResult(App.ch, [`Re-synced ${App.ch.info.name} from ${file.name}. Undo (top bar) goes back to before the re-sync.`].concat(report, r.warnings), 'Hero Lab');
+          return;
+        }
+        App.resyncId = null;
         if (App.ch) saveNow();
         App.tab = 'play';
         for (const r of results) {
@@ -3747,6 +3814,64 @@
         ? `\n\nPart of the sheet didn't load (${missing.join(', ')}), usually because the browser kept old files after an update. Press Ctrl+Shift+R (Cmd+Shift+R on a Mac) to reload, then import again.`
         : '\n\nIf the sheet was updated while this tab was open, press Ctrl+Shift+R (Cmd+Shift+R on a Mac) to reload, then try again.'));
     }
+  }
+  // Re-sync from Hero Lab: copy what you set up in the sheet from the old character onto the newly imported one.
+  // Kept: notes, background, settings and Play layout, stars and Play switches, spell setups, effects you added (and which
+  // are switched on), weapon boosts and ammunition, companion buffs and notes, combat state, point buy, uses spent today.
+  function resyncMerge(old, nw) {
+    const key = x => String(x || '').trim().toLowerCase(), kept = [], gone = [];
+    for (const k of ['notes', 'background', 'settings', 'combat', 'condRounds', 'build', 'featureUses']) if (old[k] !== undefined) nw[k] = JSON.parse(JSON.stringify(old[k]));
+    nw.heroPoints = Object.assign({}, nw.heroPoints || {}, { current: (old.heroPoints || {}).current });
+    if (old.info.player) nw.info.player = old.info.player;
+    const byName = (list, nm) => (list || []).find(x => key(x.name) === key(nm));
+    const copyFlags = (oldList, newList, flags) => { let c = 0; for (const x of newList || []) { const o = byName(oldList, x.name); if (!o) continue; for (const f of flags) if (o[f] !== undefined) { x[f] = o[f]; c++; } } return c; };
+    let flags = 0;
+    for (const k of ['resources', 'miscItems', 'classFeatures', 'feats', 'traits', 'racialFeatures']) flags += copyFlags(old[k], nw[k], ['fav', 'play', 'recharge']);
+    if (flags) kept.push('stars and Play tab switches');
+    // Spell setups (dice, saves, buffs), by spell name
+    const SETUP = ['attack', 'dmgCount', 'dmgDie', 'dmgBonus', 'dmgType', 'rays', 'save', 'duration', 'healing', 'tempHp', 'buff', 'notes', 'fav', 'cl', 'dc'];
+    const oldSpells = [].concat(...old.spellcasting.levels.map(l => l.spells), ...(old.spellcasting.sla || []).map(g => g.items));
+    let spells = 0;
+    for (const s of [].concat(...nw.spellcasting.levels.map(l => l.spells), ...(nw.spellcasting.sla || []).map(g => g.items))) {
+      const o = byName(oldSpells, s.name);
+      if (!o) continue;
+      for (const f of SETUP) if (o[f] !== undefined && o[f] !== '' && (s[f] === undefined || s[f] === '' || s[f] === null)) { s[f] = JSON.parse(JSON.stringify(o[f])); spells++; }
+      if (o.id) s.id = o.id;
+    }
+    if (spells) kept.push('spell setups');
+    if (old.spellcasting.className && !nw.spellcasting.className) nw.spellcasting.className = old.spellcasting.className;
+    // Effects: yours stay; ones in both keep whether they're switched on
+    const imported = new Set((nw.effects || []).map(e => key(e.name)));
+    let eff = 0;
+    for (const e of nw.effects || []) { const o = byName(old.effects, e.name); if (o && !/^import adjustments/i.test(e.name || '')) { e.active = o.active; if (o.rounds) e.rounds = o.rounds; } }
+    for (const e of old.effects || []) if (!imported.has(key(e.name)) && !/^import adjustments/i.test(e.name || '')) { nw.effects.push(e); eff++; }
+    if (eff) kept.push(`${eff} effect${eff === 1 ? '' : 's'} you added`);
+    // Weapons: temporary boosts and ammunition
+    for (const w of nw.weapons || []) { const o = byName(old.weapons, w.name); if (o) { if (o.boost) w.boost = o.boost; if (o.ammo !== undefined) w.ammo = o.ammo; if (o.baneVs) w.baneVs = o.baneVs; } }
+    // Companions: buffs, notes and stars, by name
+    for (const c of nw.companions || []) {
+      const o = (old.companions || []).find(x => key(x.name) === key(c.name) && key(x.kind) === key(c.kind));
+      if (!o) continue;
+      if (o.notes) c.notes = o.notes;
+      c.buffs = (c.buffs || []).concat((o.buffs || []).filter(b => !(c.buffs || []).some(x => key(x.name) === key(b.name))));
+      if (o.fav) c.fav = o.fav;
+      if (o.autoStr) c.autoStr = o.autoStr;
+      copyFlags(o.resources, c.resources, ['fav']);
+    }
+    if ((old.companions || []).length) kept.push('companion buffs and notes');
+    kept.unshift('notes, background, settings and Play layout');
+    // What the new file no longer has
+    // (anything still somewhere in the new character, under any list, isn't gone)
+    const base = x => key(x).replace(/\s*\(.*$/, '').replace(/\s+[+-]?\d.*$/, '');
+    const everywhere = new Set([].concat(...['feats', 'classFeatures', 'weapons', 'resources', 'miscItems', 'inventory', 'traits', 'racialFeatures'].map(k => (nw[k] || []).map(x => base(x.name))),
+      (nw.slots || []).map(x => base(x.item)), (nw.companions || []).map(c => base(c.name))));
+    for (const [k, label] of [['feats', 'feat'], ['classFeatures', 'class feature'], ['weapons', 'weapon'], ['resources', 'resource'], ['miscItems', 'magic item'], ['inventory', 'item']]) {
+      const lost = (old[k] || []).filter(x => String(x.name || '').trim() && !everywhere.has(base(x.name))).map(x => x.name);
+      if (lost.length) gone.push(`${label}${lost.length === 1 ? '' : 's'}: ${lost.join(', ')}`);
+    }
+    const out = [`Kept from the sheet: ${kept.join('; ')}.`];
+    if (gone.length) out.push(`No longer in the portfolio (removed): ${gone.join('. ')}. Undo if you want them back.`);
+    return out;
   }
   function showImportResult(ch, warnings, from) {
     const dlg = $('#import-dialog');
