@@ -202,7 +202,8 @@
     loadPrestige();
     const { App, esc, card } = U(), ch = App.ch;
     if (!PRESTIGE) return card('Prestige Classes', '<p class="small muted">Loading requirements…</p>');
-    const names = Object.keys(PRESTIGE).sort();
+    // Core Rulebook and APG prestige classes always; the Campaign Setting ones follow that rules source (Settings tab)
+    const names = Object.keys(PRESTIGE).filter(n => ['CRB', 'APG'].includes(PRESTIGE[n].s) || U().srcOn('CS')).sort();
     if (!names.length) return '';
     const mine = names.filter(n => ch.classes.some(c => c.name === n && +c.level > 0));
     const pick = App.prereqPick && PRESTIGE[App.prereqPick] ? App.prereqPick : '';

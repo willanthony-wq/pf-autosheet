@@ -87,6 +87,45 @@ The webhook URL is stored only in this browser. It is never written into exporte
 - **Race, Skills, Combat, Spells, Effects, Notes, Settings:** the detailed editors. Every **+** button (+ Weapon, + Feat, + Resource, + Bonus…) puts the cursor in the new row's first field, usually its name, and scrolls it into view. **Settings → Rules sources** lists every book with a checkbox, all on by default. Untick one and what it adds leaves this character's lists: classes (APG classes leave the class list when the Advanced Player's Guide is off), archetypes, class choices, races, feats, traits, spells, magic items, gear, weapons and companion creatures. Classes and races already chosen stay, nothing already on the sheet is removed, and imports still use every book. The Mythic card hides with Mythic Adventures off, unless the character has a tier. The choice is saved with the character.
 - **Bonus types** include **Natural Armor** (natural armor bonuses don't stack with each other; an enhancement bonus to natural armor still adds), **Shield** (the higher of your shield and a shield bonus counts, and it isn't part of touch AC, like Armor for armor) and **Inherent** (the higher of the ability's Inherent column and an inherent bonus counts).
 
+## At the table
+
+- **Combat card** (Play tab): **Start combat** rolls initiative and starts round 1; **Next round** counts every timer down one round, and **Pass 1 min** / **Pass 10 min** do the same outside combat. Each effect, condition and companion buff that's switched on has a timer box: type `5`, `3 min` or `1 hour`, and it switches off when it runs out. Buff spells you cast get their timer from the spell's duration at your caster level (Haste at CL 11: 11 rounds; Extend Spell doubles it). While Rage is on, each round spends a round of rage from its counter; when the rounds run out, or you click **End Rage**, rage ends and you're fatigued for twice the rounds you raged (not with tireless rage).
+- **Attack options** (Combat card): flanking (+2 melee), charging (+2 to hit, −2 AC, Full rolls one attack), higher ground (+1 melee), target prone (+4 melee, −4 ranged), unseen attacker (+2), shooting into melee (−4 ranged unless you have Precise Shot), fighting defensively (−4 to hit, +2 dodge AC, +3 with 3 Acrobatics ranks) and total defense. They change the attack numbers shown and rolled, and appear in Active Bonuses.
+- **Damage by type:** pick the type next to **Damage** (physical, fire, cold, acid, electricity, sonic, force, other). Your DR, resistances, immunities and vulnerabilities (from DR / SR, Resistances and armor abilities) are applied, and the roll log says what stopped what ("12 physical: DR 5/silver stops 5"). Tick **beats DR** when the attack overcomes DR that has something after the slash. Companions have the same, from their DR field.
+- **Concentration** (Spells card): pick the situation (casting defensively, hurt while casting, grappled, entangled, vigorous motion, violent weather…), the spell level and the damage or CMB, and **Roll** checks it against the DC. **Arcane spell failure** is shown on the card and rolled when you cast an arcane spell in armor (a bard, magus, summoner, bloodrager or skald casts in the armor their class allows; Still Spell avoids it).
+
+## Spells
+
+- **Prepare for the day** (Spells tab, or **Prepare** on the Play tab's Spells card) for prepared casters: the spells listed at each level are your spellbook (or the spells you can prepare), and you choose how many of each you prepare, against your slots. The Play tab then shows only what's prepared, with how many are left (2/3); **All spells** shows the rest. Casting counts one off; a spell with none left can't be cast. An arcanist's prepared spells are cast spontaneously, so casting uses a slot but not the spell. **Rest** and preparing start the day fresh.
+- **Metamagic** on cast: the metamagic feats you have (Empower, Maximize, Quicken, Extend, Still, Silent, Enlarge, Widen, Intensified, Persistent, Dazing and about 25 more) and metamagic rods you carry appear as switches above your spells. Switch one on and your next cast uses the higher slot, rolls empowered (×1.5) or maximized dice, raises Intensified's dice cap, doubles Extend's timer, or skips spell failure for Still; a rod spends one of its daily uses instead of a higher slot (lesser rods up to 3rd-level spells, normal up to 6th). Spontaneous casters are reminded that metamagic makes the casting a full-round action.
+- **Scrolls and wands:** reading a scroll above your caster level rolls the caster level check (DC scroll CL + 1), and a DC 5 Wisdom check for a mishap if it fails. A scroll or wand whose spell isn't on your list rolls Use Magic Device instead (DC 20 + CL for a scroll, 20 for a wand); nothing is used up when it fails.
+
+## Building a character
+
+- **Level up** (Character tab, Classes card): pick the class (or a new one) and the wizard shows the hit points you gain (rolled ones have a **Roll** button), your favored class bonus (+1 HP, +1 skill rank or other), the feat at odd levels (with the rules list), the ability increase every fourth level, what changes (HP, BAB, saves, skill ranks, spells per day and known, caster level) and the class features you gain. **Apply** makes the changes, adds the feat with its standard bonuses and the new class features, and lists what's left to do (skill ranks, spells, companion), each with a button to its tab.
+- **Point Buy** (Character tab): choose a budget (10, 15, 20 or 25) to see what your starting scores cost and how many points are left, with racial modifiers alongside. The **ability increases** at 4th, 8th, 12th, 16th and 20th level are recorded there, and point buy counts your scores without them.
+- **Prerequisites:** the Classes card warns when your alignment doesn't fit a class (paladin, antipaladin, monk, barbarian, druid). The **Prestige Classes** card checks the requirements of the 18 Core Rulebook and APG prestige classes (and 101 more from the Campaign Setting books while that rules source is on, Settings tab) against your character: alignment, race, skill ranks, feats, BAB, spellcasting, sneak attack, channel energy and languages, each ✓ met, ⚠ missing (with what you have), or ? for the ones to check yourself. It lists the ones you qualify for, and the ones you may qualify for.
+- **Wealth by level** (Gear tab): your coins, gear and magic items, plus weapons, armor and worn items priced from the rules data, against the Core Rulebook's wealth for your level, as a percentage.
+
+## Gear
+
+- **Ammunition:** a weapon uses up an inventory row as it attacks: arrows for a bow, bolts for a crossbow, bullets for a sling or firearm, or the item itself for thrown things (javelins, alchemist's fire). It's picked automatically; **Uses up** on the weapon (Combat tab) picks another row or none. Each attack roll takes one, and the roll says how many are left.
+- **Recharging:** a misc magic item with charges has **Recharge**: daily (back to full on Rest), staff (+1 charge on Rest) or never. It's set automatically from the item (staves, wands, "3/day" items, metamagic rods). A staff's spells appear as buttons under its charges on the Play tab, each spending its charges and cast at the staff's caster level or yours if higher, with your casting ability for the DC.
+- **Drop pack:** tick **Pack** for the inventory items in your backpack; **Drop pack** (Gear tab, or the Load tile on the Play tab) takes them off your load until you pick it up again. Coins count toward the load as before (50 to the pound, switchable).
+
+## The party, printing and history
+
+- **Party** (top bar): everyone in this browser's character list at a glance, for the GM: HP, AC, touch, flat-footed, CMD, initiative, saves, Perception, Sense Motive, speed and what's switched on. **Roll for everyone** rolls initiative, Perception, Sense Motive, Stealth or a save for the ticked characters and lists them highest first. Import your players' exported files to fill it.
+- **Print** (top bar): a printable sheet (or save it as a PDF from the print dialog) with abilities, defenses, attacks, skills, feats, traits, class features, spells, gear, companions and notes.
+- **Undo** and **Redo** (top bar, or Ctrl+Z / Ctrl+Y outside a text box): step back through your last 60 changes to this character, including a level-up or a re-sync.
+- **Hero Lab re-sync** (Settings tab): choose a newer portfolio with the character in it (same name). Its numbers, gear, feats, class features and spells replace the old ones, and the sheet keeps your notes, background, settings and Play layout, stars, spell setups, effects you added, weapon boosts and ammunition, and companion buffs and notes. The result lists what was kept and what's no longer in the portfolio; Undo goes back.
+
+## Companions, more
+
+- **Archetypes:** an animal companion or familiar can take one of the 21 Paizo animal companion archetypes (bodyguard, charger, totem guide…) or 22 familiar archetypes (mascot, protector, valet…). The abilities it replaces leave its Special list and its own join as it reaches their levels; options for a bloodline, patron or school are listed under the archetype.
+- **Unchained eidolons:** set an eidolon's **Rules** to Pathfinder Unchained and pick its **subtype** (26: angel, archon, azata, demon, devil, elemental, protean, psychopomp, aeon, kami, shadow…). It uses the Unchained table (fewer Hit Dice, a smaller evolution pool), its subtype's free evolutions are added as it reaches them (an angel's slam, resistances and wings at 8th) with their attacks, and its named abilities join the Special list. It warns when the base form or your alignment doesn't fit the subtype.
+- **Level-up to-do:** an animal companion or eidolon shows what it still needs: feats, ability score increases, bonus tricks and unspent evolution points.
+
 ## Autofill from the Pathfinder Reference Document
 
 Name fields suggest entries as you type. Browsers show only about 500 suggestions at a time, so the list holds the names matching what you've typed, those starting with it first. Pick one (or type its exact name) and the sheet fills in the fields you left blank. Change the name later and it replaces what it filled in (text, bonuses, dice, weapon stats) with the new entry's, or clears it for a name it doesn't know. Anything you edited by hand is kept. The first entry in every list is **(Custom)**: pick it to type your own entry (homebrew, or a renamed version) with no autofill. To switch autofill back on for that row, clear the field and pick **(Use SRD list)**.
@@ -168,7 +207,12 @@ Not ported:
 | `js/dice.js` | Dice expressions, checks, crits |
 | `js/discord.js` | Webhook posting |
 | `js/srd.js` | Loads the rules data and looks up names for autofill |
-| `js/app.js` | Interface, saving, rolling |
+| `js/app.js` | Interface, saving, rolling, the Combat card, spells on cast, gear, undo and Hero Lab re-sync |
+| `js/build.js` | Level-up wizard, point buy and ability increases, class and prestige class prerequisites, wealth by level |
+| `js/party.js` | The Party view (with group rolls) and the printable sheet |
+| `data/srd/companion-archetypes.json` | Paizo animal companion and familiar archetypes (from Archives of Nethys) |
+| `data/srd/eidolons-unchained.json` | The Unchained summoner's eidolon table, base forms and 26 subtypes (from Archives of Nethys) |
+| `data/srd/prestige.json` | Requirements of 119 Paizo prestige classes: Core Rulebook, APG and Campaign Setting (from Archives of Nethys) |
 | `data/srd/*.json` | Rules data for autofill, with every description in full (features, archetype abilities, class choices, feats, traits and magic items show their whole rules text; texts saved earlier with a shortened "…" ending are completed automatically when they start with the same words, and text you edited is left alone), generated from the Pathfinder Reference Document (`monsters.json` and `companions.json` are creatures for the Companion tab; `mythic.json` has the mythic paths and abilities) |
 | `data/3pp/*.json` | Third-party rules data loaded with the SRD: Machinesmith features, greatworks, tricks, archetypes and prototypes |
 | `OGL.txt` | Open Game License for the rules data |
@@ -206,10 +250,12 @@ python tools/build_srd.py path\to\folder data/srd
 ## Possible next steps
 
 - **Discord bot:** slash commands like `/roll stealth` that read the character. This needs a small always-on host. The character JSON is ready for it.
-- **Shared party storage:** a GM can see everyone's sheets live. This needs a backend.
+- **Shared party storage:** a GM can see everyone's sheets live. The Party view covers characters in one browser; live sharing needs a backend.
 
 ## Credits
 
 Based on the Pathfinder Autosheet v6.2.1 by /u/darthmarth28. That sheet is free for non-commercial use and may not be rehosted as someone else's work, so keep this credit if you share the web version.
 
 The rules data in `data/srd/` is Open Game Content from the Pathfinder Roleplaying Game Reference Document by Paizo, used under the Open Game License 1.0a (see `OGL.txt`), including the Bestiaries, Technology Guide, Mythic Adventures and Monster Codex, converted from Devon Jones's [PSRD-Data](https://github.com/devonjones/PSRD-Data). The Machinesmith data in `data/3pp/` is Open Game Content from *Classes of NeoExodus: Machinesmith* and *NeoExodus Chronicles: Weapons of Machinesmith Destruction* (Louis Porter Jr. Design, Inc.), plus Program Feat from *101 2nd Level Spells* (Steven D. Russell), used under the same license; see `OGL.txt`. This project uses no Paizo trademarks or Product Identity and isn't published, endorsed or approved by Paizo.
+
+The companion archetypes, Unchained eidolon subtypes and prestige class requirements are Open Game Content from Paizo books (Animal Archive, Familiar Folio, Ultimate Wilderness, Pathfinder Unchained, Plane-Hopper's Handbook and others), copied from [Archives of Nethys](https://aonprd.com). Their section 15 copyright notices still need adding to `OGL.txt` before the site is shared more widely.
