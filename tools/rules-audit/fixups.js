@@ -126,7 +126,13 @@ module.exports = function fixups(out, items) {
   say('archetype', 'Roughrider', 'Relentless Steed', 'rerolls', 'Reroll a Ride check or one of the mount\'s saving throws (you must keep the second roll): once a day, +1 per 4 levels beyond 11th');
   say('archetype', 'Mysterious Stranger', "Stranger's Fortune", 'misfires ignored', 'Ignore a firearm misfire (free action), Charisma bonus times a day');
   for (const o of ['Guardian', 'Hierophant']) say('mythic', o, 'Mythic Companion', 'companion surges', 'Your chosen companion, cohort, eidolon, familiar or mount can surge this many times a day, with your surge die');
-  say('choice-power', 'Ancestor (Mystery)', 'Final Revelation', 'astral projections', 'Astral projection once a day (no material components); the Will bonus is always on; blindsense 60 ft. and +4 caster level for divinations are not counted');
+  say('choice-power', 'Ancestor (Mystery)', 'Final Revelation', 'astral projections', 'Astral projection once a day (no material components); the Will bonus is always on; +4 caster level is a switch for when you cast a divination');
+  // Owner's review: the +4 caster level for divination spells counts too, as a switch (the sheet has no per-school caster level)
+  const afr = find('choice-power', 'Ancestor (Mystery)', 'Final Revelation');
+  if (afr && !(afr.r.bonuses || []).some(b => b.target === 'cl')) {
+    afr.r.bonuses = (afr.r.bonuses || []).concat({ target: 'cl', value: 4, type: 'Untyped (stacks)', situational: true, text: 'Casting a divination spell' }, { target: 'note', value: '', type: 'Untyped (stacks)', text: 'Blindsense 60 ft.' });
+    log.push('Ancestor Final Revelation: +4 caster level for divinations (switch), blindsense');
+  }
   say('archetype', 'Animist', 'Spirit Shaman', 'astral projections', 'Astral projection once a day; ethereal jaunt is at will');
   say('choice', 'witch / Major hex', 'Speak in Dreams', 'creatures', 'Creatures a day you can contact (as dream) = Intelligence bonus; you can speak to them as often as you like that day. The text gives no minimum; the sheet allows at least 1');
   say('choice-power', 'Abjuration School (Arcane school)', 'Energy Absorption', 'points', 'Energy damage absorbed a day = 3 x wizard level, after immunity, vulnerability and resistance; type how many points are left after a hit');
