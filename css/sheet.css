@@ -548,3 +548,9 @@ dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 .book-acts { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
 .book-detail { grid-column: 1 / -1; background: var(--calc); border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
 .book-count { margin: 0 0 4px; }
+.book-filters { margin: 0 0 8px; }
+.book-filters summary { cursor: pointer; }
+.book-filter-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px 10px; margin-top: 6px; }
+.book-filter select { width: 100%; }
+.book-text { white-space: pre-wrap; margin-top: 6px; line-height: 1.45; max-height: 340px; overflow-y: auto; }
+.book-results mark { background: rgba(196, 140, 20, .35); color: inherit; border-radius: 2px; padding: 0 1px; }

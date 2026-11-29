@@ -96,7 +96,7 @@ The webhook URL is stored only in this browser. It is never written into exporte
 
 ## Spells
 
-- **Spellbook** (Spells tab): **Find spells** searches all the spells in the rules data by name or by what they do (fire, speed, invisible…), filtered by class list, level and school, with the casting time, range and duration on each line. Click a name for its full details (levels for every class, save, spell resistance, source). **+ 1st** adds it to your spells at its level for your casting class, set up from the rules data; a spell you already have shows ✓ and its level. **My spells** searches your own spells, with Cast and remove buttons.
+- **Spellbook** (Spells tab): **Find spells** searches every spell in the rules data: names, summaries and the **full rules text**, so a word like "blinded", "swift" or "incorporeal" finds every spell that mentions it (a match only in the text shows the passage, with the words marked). Filter by class list, level and school, and under **More filters** by subschool, type (descriptor: fire, mind-affecting, fear…), casting time, range, duration, saving throw, spell resistance, components (verbal, somatic, costly material…), what it does (deals damage, heals, ranged or melee touch, area, summons, a buff the sheet applies) and book. Filters can also be typed in the search box: `type:fire level:3`, `save:will range:touch`, `class:wizard`, `book:apg`. Click a name for its details: levels for every class, school, subschool and descriptors, components, casting time, range, target or area, duration, save, spell resistance, source, and the full text. **+ 1st** adds it to your spells at its level for your casting class, set up from the rules data; a spell you already have shows ✓ and its level. **My spells** searches and filters your own spells, with Cast and remove buttons.
 - **Buff spells the sheet knows:** casting a spell you haven't set up switches on its usual bonuses: expeditious retreat (+30 ft.), longstrider, shield, enlarge and reduce person, owl's wisdom, eagle's splendor, fox's cunning, greater heroism, good hope, divine power, plus reminders for blur, displacement, mirror image, stoneskin, invisibility, fly, resist energy, the protection spells and others.
 - **Prepare for the day** (Spells tab, or **Prepare** on the Play tab's Spells card) for prepared casters: the spells listed at each level are your spellbook (or the spells you can prepare), and you choose how many of each you prepare, against your slots. The Play tab then shows only what's prepared, with how many are left (2/3); **All spells** shows the rest. Casting counts one off; a spell with none left can't be cast. An arcanist's prepared spells are cast spontaneously, so casting uses a slot but not the spell. **Rest** and preparing start the day fresh.
 - **Metamagic** on cast: the metamagic feats you have (Empower, Maximize, Quicken, Extend, Still, Silent, Enlarge, Widen, Intensified, Persistent, Dazing and about 25 more) and metamagic rods you carry appear as switches above your spells. Switch one on and your next cast uses the higher slot, rolls empowered (×1.5) or maximized dice, raises Intensified's dice cap, doubles Extend's timer, or skips spell failure for Still; a rod spends one of its daily uses instead of a higher slot (lesser rods up to 3rd-level spells, normal up to 6th). Spontaneous casters are reminded that metamagic makes the casting a full-round action.
@@ -212,7 +212,9 @@ Not ported:
 | `js/app.js` | Interface, saving, rolling, the Combat card, spells on cast, gear, undo and Hero Lab re-sync |
 | `js/build.js` | Level-up wizard, point buy and ability increases, class and prestige class prerequisites, wealth by level |
 | `js/party.js` | The Party view (with group rolls) and the printable sheet |
-| `js/spellbook.js` | The Spellbook card: spell search and filters, details, adding and casting |
+| `js/spellbook.js` | The Spellbook card: spell search (full text) and filters, details, adding and casting |
+| `data/srd/spell-text.json` | Every spell's full rules text, for the Spellbook's search and details (loaded only by the Spellbook) |
+| `tools/build_spell_text.py` | Adds subschool, descriptors, components and target/area to `spells.json` and writes `spell-text.json`, from the same PSRD-Data books |
 | `data/srd/companion-archetypes.json` | Paizo animal companion and familiar archetypes (from Archives of Nethys) |
 | `data/srd/eidolons-unchained.json` | The Unchained summoner's eidolon table, base forms and 26 subtypes (from Archives of Nethys) |
 | `data/srd/prestige.json` | Requirements of 119 Paizo prestige classes: Core Rulebook, APG and Campaign Setting (from Archives of Nethys) |
@@ -248,6 +250,12 @@ To regenerate the rules data, download the `book-*.db` files from the `release` 
 
 ```powershell
 python tools/build_srd.py path\to\folder data/srd
+```
+
+Then add the spell details and full text again (`build_srd.py` doesn't write them):
+
+```powershell
+python tools/build_spell_text.py path\to\folder data/srd
 ```
 
 ## Possible next steps
