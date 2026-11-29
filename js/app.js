@@ -1668,13 +1668,32 @@
     if (it.atk && c) {
       const [nm, count, primary, med, lg, huge] = it.atk;
       if (!c.attacks.some(a => SRD.key(a.name).startsWith(SRD.key(nm)))) {
-        const dice = c.size === 'Huge' ? huge : c.size === 'Large' ? lg : med;
+        const dice = c.size === 'Huge' ? huge : c.size === 'Large' ? lg : c.size === 'Small' ? window.PF_COMPANION.stepDown(med) : med;
         c.attacks.push({ name: nm, count, secondary: primary ? 'false' : 'true', ability: 'str', dmgMult: '', dice, crit: '20', mult: 'x2', misc: 0, dmgMisc: 0, iterative: false, ranged: false, notes: 'Evolution' });
         toast(`Added the ${nm.toLowerCase()} attack (${count > 1 ? count + ' × ' : ''}${dice}, ${primary ? 'primary' : 'secondary'}).`);
       }
     }
     if (it.n === 'Large' && c && c.size === 'Medium') { c.size = 'Large'; toast('Size set to Large.'); }
+    if (it.use && c) addEvoAbility(ci, c, it, o.name);
     return n;
+  }
+  // An evolution used at the table (breath weapon, web, magic...): an entry on the eidolon's Spells & Abilities
+  function addEvoAbility(ci, c, it, typed) {
+    const u = it.use, pick = String((String(typed || '').match(/\(([^)]*)\)\s*$/) || [])[1] || '').trim();
+    const name = u.name === 'pick' ? (pick ? pick.charAt(0).toUpperCase() + pick.slice(1) : '') : u.name;
+    if (!name) { toast(`${it.n}: add the spell it gives on Spells & Abilities (or name it in brackets, e.g. ${it.n} (daze)).`); return; }
+    c.spells = c.spells || [];
+    if (c.spells.some(s => SRD.key(s.name) === SRD.key(name))) return;
+    const s = { id: M.uid(), name, uses: u.uses || '', cl: u.cl || '', dc: u.dc || '', save: u.save || '', attack: u.attack || '', notes: u.notes || '', evo: it.n };
+    if (u.dmgDie) {
+      const SIZE_DIE = { Small: [1, 4], Medium: [1, 6], Large: [1, 8], Huge: [2, 6] };
+      const [cnt, die] = String(u.dmgDie).startsWith('size:') ? (SIZE_DIE[c.size] || SIZE_DIE.Medium) : [u.dmgCount || '1', +u.dmgDie];
+      Object.assign(s, { dmgCount: String(cnt), dmgDie: die, dmgBonus: u.dmgBonus || '', dmgType: u.dmgType === 'pick' ? pick.toLowerCase() : (u.dmgType || '') });
+    }
+    c.spells.push(s);
+    toast(`Added ${name} to the eidolon's Spells & Abilities.`);
+    // A spell (basic magic...): fill in its details from the rules data, keeping the evolution's uses, caster level and DC
+    if (u.name === 'pick') setTimeout(() => srdAutofill(`companions/${ci}/spells/${c.spells.length - 1}/name`, true).then(k => { if (k) changed(true); }), 0);
   }
 
   // ----- Companions (animal companions, eidolons, familiars, others)
@@ -1726,7 +1745,7 @@
         ${field('Species / type', inp(`${p}/species`, { ph: 'Wolf, construct…', list: 'srd-creatures', title: 'Pick an animal or creature to fill in its size, speed, senses, natural armor, ability scores and attacks (only fields still at their defaults)' }))}
         ${field('Size', sel(`${p}/size`, M.SIZES.map(s => s.name), { blank: false }))}
         ${lvlLabel ? field(lvlLabel, inp(`${p}/level`, { type: 'num', ph: String(dc.effLevel), title: 'Leave blank to follow your level' })) : ''}
-        ${c.kind === 'Eidolon' ? field('Base form', sel(`${p}/baseForm`, Object.keys(CP().BASE_FORMS), { blank: false })) : ''}
+        ${c.kind === 'Eidolon' ? field('Base form', sel(`${p}/baseForm`, Object.keys(CP().BASE_FORMS), { blank: false })) + field('Small eidolon', `<label class="inline" title="APG: +2 Dex, -4 Str, -2 Con, Small size, damage one step smaller">${chk(`${p}/smallForm`)} Small</label>`) : ''}
         ${c.kind === 'Other' ? field('Hit dice', inp(`${p}/hd`, { type: 'num' })) + field('Hit die', sel(`${p}/hdSize`, [6, 8, 10, 12].map(x => ({ v: x, l: 'd' + x })), { blank: false, type: 'num' }))
           + field('BAB', sel(`${p}/babProg`, [{ v: 'full', l: 'Full (= HD)' }, { v: 'medium', l: '¾ HD' }, { v: 'poor', l: '½ HD' }], { blank: false })) : ''}
         ${field('Speed', inp(`${p}/speed`, { ph: '50 ft.' }))}${field('Senses', inp(`${p}/senses`, { ph: 'Low-light vision, scent' }))}
@@ -1801,7 +1820,7 @@
       <div class="inline small" style="margin-top:8px"><label class="inline">${chk(`${p}/multiattack`)} Multiattack (secondary attacks −2 instead of −5)</label>
         <label class="inline">${chk(`${p}/powerAttack`)} Power Attack${dc.powerAttack ? ` (−${dc.powerAttack} / +${dc.powerAttack * 2})` : ''}</label>
         <span class="inline">Attack misc (all) ${inp(`${p}/atkMisc`, { type: 'num' })}</span></div>
-      <p class="small muted">"Str to damage: auto" is ×1 for primary and ×½ for secondary attacks; use ×1.5 for a creature's only natural attack.</p>`,
+      <p class="small muted">"Str to damage: auto" is ×1 for primary and ×½ for secondary attacks. ${c.autoStr && c.kind !== 'Other' ? 'Its only natural attack gets ×1.5 automatically.' : "Set ×1.5 for a creature's only natural attack (imported companions and Other kinds keep what you set)."}</p>`,
       { cls: 'span-2', tools: `<button class="btn small primary" data-action="comp-attack" data-c="${ci}" data-i="all" data-mode="full">Full attack (all)</button><button class="btn small" data-action="comp-add-attack" data-c="${ci}">+ Attack</button>` });
 
     const skillNames = App.d.skills.map(s => s.name).concat(M.SPECIALTY_SKILLS);
@@ -2698,7 +2717,7 @@
       return;
     }
     if (el.dataset && /^mythic\/(path|tier|feature)$/.test(el.dataset.bind || '')) setTimeout(() => syncMythic(true), 60);
-    { const bf = /^companions\/(\d+)\/baseForm$/.exec((el.dataset && el.dataset.bind) || ''); if (bf) setTimeout(() => { const c = App.ch.companions[+bf[1]]; if (c && c.baseFormApplied && applyEidolonForm(c)) changed(true); }, 0); }
+    { const bf = /^companions\/(\d+)\/(?:baseForm|smallForm)$/.exec((el.dataset && el.dataset.bind) || ''); if (bf) setTimeout(() => { const c = App.ch.companions[+bf[1]]; if (c && c.baseFormApplied && applyEidolonForm(c)) changed(true); }, 0); }
     if (el.classList && el.classList.contains('choice-add') && el.value) {
       const c = App.ch.classes[+el.dataset.i];
       const [g, n, parent] = el.value.split('::');
@@ -3018,6 +3037,7 @@
         const kind = $('#comp-kind').value;
         const c = window.PF_COMPANION.blankCompanion(kind);
         if (kind === 'Animal Companion') c.skills = [{ name: 'Perception', ranks: 0, misc: 0 }, { name: 'Stealth', ranks: 0, misc: 0 }];
+        c.autoStr = true;   // added here, not imported: its only natural attack gets 1-1/2 x Str automatically
         if (kind === 'Eidolon') applyEidolonForm(c);
         App.ch.companions.push(c); App.compIdx = App.ch.companions.length - 1; changed(true);
       },
@@ -3362,7 +3382,7 @@
     const ct = spellCastTime(s);
     if (ct) bits.push(ct);
     if (s.attack) bits.push(s.attack === 'rtouch' ? 'ranged touch' : 'melee touch');
-    if (s.dmgDie) bits.push(`${String(s.dmgCount || '1').trim()}d${s.dmgDie}${s.dmgBonus ? ' + ' + s.dmgBonus : ''}${s.tempHp ? ' temp HP' : s.healing ? ' healing' : s.dmgType ? ' ' + s.dmgType : ''}${s.rays && String(s.rays).trim() && String(s.rays).trim() !== '1' ? ' per ray' : ''}`);
+    if (s.dmgDie) bits.push(`${(c => (/^\d+$/.test(c) ? c : `(${c})`))(String(s.dmgCount || '1').trim())}d${s.dmgDie}${s.dmgBonus ? ' + ' + s.dmgBonus : ''}${s.tempHp ? ' temp HP' : s.healing ? ' healing' : s.dmgType ? ' ' + s.dmgType : ''}${s.rays && String(s.rays).trim() && String(s.rays).trim() !== '1' ? ' per ray' : ''}`);
     if (s.save) bits.push(s.save);
     if (s.buff && s.buff.on) bits.push('buff' + (s.buff.target && s.buff.target !== 'self' ? ' → ' + targetName(s.buff.target) : ''));
     return bits.join(' · ');

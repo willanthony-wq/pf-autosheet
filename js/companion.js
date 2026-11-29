@@ -44,9 +44,21 @@
   };
   // Give an eidolon its base form: what you haven't changed from the previous form's (or the blank sheet's) values is
   // replaced; free evolutions and the form's attacks are swapped. text(name) gives an evolution's rules text.
+  const STEP_DOWN = { '1d2': '1', '1d3': '1d2', '1d4': '1d3', '1d6': '1d4', '1d8': '1d6', '1d10': '1d8', '2d6': '1d8', '2d8': '2d6' };
+  const stepDown = d => STEP_DOWN[d] || d;
+  // A base form's statistics, Small or not ("Biped" or "Biped (Small)")
+  function formStats(key) {
+    const m = /^(\w+)( \(Small\))?$/.exec(String(key || '')), F = m && BASE_FORM_STATS[m[1]];
+    if (!F) return null;
+    if (!m[2]) return Object.assign({ small: false }, F);
+    const ab = F.abilities;
+    return Object.assign({}, F, { small: true, abilities: Object.assign({}, ab, { str: ab.str - 4, dex: ab.dex + 2, con: ab.con - 2 }),
+      attacks: F.attacks.map(([nm, cnt, pri, d]) => [nm, cnt, pri, stepDown(d)]) });
+  }
   function applyBaseForm(c, text) {
-    const form = BASE_FORM_STATS[c.baseForm] ? c.baseForm : 'Biped', F = BASE_FORM_STATS[form];
-    const prev = BASE_FORM_STATS[c.baseFormApplied] || null;
+    const formName = BASE_FORM_STATS[c.baseForm] ? c.baseForm : 'Biped';
+    const form = formName + (c.smallForm ? ' (Small)' : ''), F = formStats(form);
+    const prev = formStats(c.baseFormApplied);
     if (c.baseFormApplied === form) return false;
     const blankAb = { str: 16, dex: 12, con: 13, int: 7, wis: 10, cha: 11 };   // a new eidolon's scores (the biped's)
     for (const a of Object.keys(F.abilities)) {
@@ -57,12 +69,20 @@
     if (!String(c.speed || '').trim() || (prev && c.speed === prev.speed)) c.speed = F.speed;
     if (!n(c.natural) || (prev && n(c.natural) === prev.natural)) c.natural = F.natural;
     c.evolutions = (c.evolutions || []).filter(e => !(e.free && e.baseForm));
-    c.evolutions.unshift(...F.free.map(nm => ({ name: nm, cost: 0, bonuses: [], text: (text && text(nm)) || '', free: true, baseForm: form })));
+    c.evolutions.unshift(...F.free.map(nm => ({ name: nm, cost: 0, bonuses: [], text: (text && text(nm)) || '', free: true, baseForm: formName })));
+    // Small: the Small size; back to Medium when it stops being Small (unless you set another size)
+    if (F.small) c.size = 'Small';
+    else if (prev && prev.small && c.size === 'Small') c.size = 'Medium';
     const untouched = a => a.baseForm && prev && prev.attacks.some(([nm, cnt, , d]) => a.name === nm && n(a.count) === cnt && a.dice === d);
     c.attacks = (c.attacks || []).filter(a => !untouched(a));
     for (const [nm, cnt, primary, dice] of F.attacks) {
       if (c.attacks.some(a => String(a.name || '').toLowerCase().startsWith(nm.toLowerCase()))) continue;
       c.attacks.push({ name: nm, count: cnt, secondary: primary ? 'false' : 'true', ability: 'str', dmgMult: '', dice, crit: '20', mult: 'x2', misc: 0, dmgMisc: 0, iterative: false, ranged: false, notes: `${form} base form`, baseForm: form });
+    }
+    // Attacks the eidolon got from evolutions or by hand keep their dice; the form's own change size with it
+    for (const a of c.attacks) if (a.baseForm && a.baseForm !== form && prev) {
+      const was = prev.attacks.find(([nm]) => a.name === nm), now = F.attacks.find(([nm]) => a.name === nm);
+      if (was && now && a.dice === was[3]) { a.dice = now[3]; a.baseForm = form; }
     }
     c.baseFormApplied = form;
     return true;
@@ -299,7 +319,8 @@
     out.attacks = (c.attacks || []).map(a => {
       const abil = ABIL.includes(a.ability) ? a.ability : 'str';
       const secondary = a.secondary === true || a.secondary === 'true';
-      const mult = isNum(a.dmgMult) ? n(a.dmgMult) : (secondary ? 0.5 : 1);
+      const onlyAttack = c.autoStr && c.kind !== 'Other' && !a.ranged && (n(a.count) || 1) === 1 && (c.attacks || []).filter(x => x.ranged !== true).length === 1;
+      const mult = isNum(a.dmgMult) ? n(a.dmgMult) : (secondary ? 0.5 : onlyAttack ? 1.5 : 1);
       const ranged = a.ranged === true;
       const mine = wRows.filter(r => String(a.name || '').toLowerCase().includes(r.weapon.toLowerCase()));
       const fxAtk = ranged ? T('rAtk') : T('mAtk');
@@ -380,5 +401,5 @@
     return rows;
   }
 
-  window.PF_COMPANION = { KINDS, AC_SKILLS, BASE_FORMS, BASE_FORM_STATS, BUFF_PRESETS, blankCompanion, normalize, compute, abilityText, applyBaseForm };
+  window.PF_COMPANION = { KINDS, AC_SKILLS, BASE_FORMS, BASE_FORM_STATS, BUFF_PRESETS, blankCompanion, normalize, compute, abilityText, applyBaseForm, stepDown };
 })();

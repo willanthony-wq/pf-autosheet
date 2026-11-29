@@ -124,6 +124,25 @@ ATTACKS = {
     'Tentacle': ['Tentacle', 1, False, '1d4', '1d6', '1d8'], 'Wing Buffet': ['Wing buffet', 2, False, '1d4', '1d6', '1d8'],
 }
 
+# Evolutions used at the table: a Spells & Abilities entry for the eidolon. Formulas use the eidolon's numbers
+# (level = its Hit Dice, con/cha/str = its modifiers). "pick" takes the name's (detail): Breath Weapon (fire), Basic Magic (daze)
+HD_DC = '10 + floor(level / 2) + '
+USE = {
+    'Breath Weapon': {'name': 'Breath Weapon', 'uses': '1', 'dmgCount': 'level', 'dmgDie': 6, 'dmgType': 'pick', 'save': 'Reflex half', 'dc': HD_DC + 'con',
+                      'notes': '30-ft. cone or 60-ft. line; +1 use a day per extra evolution point (max 3)'},
+    'Poison': {'name': 'Poison', 'uses': '', 'save': 'Fort negates', 'dc': HD_DC + 'con', 'notes': 'On a hit with the chosen bite or sting, no more than once a round: 1/round for 4 rounds, 1d4 Str damage (Con for 2 more points), cure 1 save'},
+    'Web': {'name': 'Web', 'uses': '8', 'attack': 'rtouch', 'dc': HD_DC + 'con', 'notes': 'Range 50 ft. (10-ft. increment); entangles a creature up to one size larger; escape with Escape Artist or a Strength check (Str at -4) against the DC; webs have hardness 0 and HP = Hit Dice'},
+    'Frightful Presence': {'name': 'Frightful Presence', 'uses': '', 'save': 'Will negates', 'dc': HD_DC + 'cha', 'notes': 'With a charge or attack: foes within 30 ft. shaken 3d6 rounds (frightened if 4+ HD fewer); foes with more HD are immune'},
+    'Trample': {'name': 'Trample', 'uses': '', 'dmgCount': '1', 'dmgDie': 'size:6,8,2d6', 'dmgBonus': 'floor(str * 1.5)', 'save': 'Reflex half (if it gives up its attack of opportunity)', 'dc': HD_DC + 'str',
+                'notes': 'Full-round action: overrun creatures at least one size smaller; once per creature per round'},
+    'Basic Magic': {'name': 'pick', 'uses': '1', 'cl': 'level', 'dc': '10 + cha', 'notes': 'Basic magic: 3/day for 2 more points from summoner level 4'},
+    'Minor Magic': {'name': 'pick', 'uses': '1', 'cl': 'max(1, level - 2)', 'dc': HD_DC + 'cha', 'notes': 'Minor magic: 3/day for 2 more points from summoner level 7'},
+    'Major Magic': {'name': 'pick', 'uses': '1', 'cl': 'max(1, level - 2)', 'dc': HD_DC + 'cha', 'notes': 'Major magic: 3/day for 2 more points from summoner level 10'},
+    'Ultimate Magic': {'name': 'pick', 'uses': '1', 'cl': 'max(1, level - 2)', 'dc': HD_DC + 'cha', 'notes': 'Ultimate magic'},
+    'Dimension Door': {'name': 'Dimension Door', 'uses': '1', 'cl': 'level', 'dc': HD_DC + 'cha', 'notes': 'Dimension door evolution'},
+    'Incorporeal Form': {'name': 'Incorporeal Form', 'uses': '1', 'notes': 'Incorporeal for 1 round per summoner level, once a day'},
+}
+
 out, seen = [], set()
 for book, abbr in BOOKS:
     path = os.path.join(SRC, f'book-{book}.db')
@@ -155,6 +174,8 @@ for book, abbr in BOOKS:
                 e['b'] = RULES[name]
             if name in ATTACKS:
                 e['atk'] = ATTACKS[name]
+            if name in USE:
+                e['use'] = USE[name]
             out.append(e)
 
 missing = [e['n'] for e in out if 'b' not in e and 'atk' not in e]
