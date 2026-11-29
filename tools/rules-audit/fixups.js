@@ -95,6 +95,41 @@ module.exports = function fixups(out, items) {
     out.push({ k: 'archetype', o: 'Ragechemist', c: 'alchemist', n: 'Rage Mutagen', r: { bonuses: [{ target: 'str', value: 6, type: 'Alchemical', situational: true, text: 'Strength mutagen (rage mutagen: +6 instead of +4)' }], note: 'Replaces the Strength mutagen\'s +4 (alchemical bonuses don\'t stack, so the +6 counts)' } });
     log.push('Ragechemist Rage Mutagen: Strength mutagen +6 (FAQ)');
   }
+  // ----- Abilities that count something other than plain uses (owner asked for each to be checked on its own)
+  // Teleports in 5-foot increments: count 5-ft steps (10 ft. per level = 2 steps per level); each extra creature costs the same
+  const steps = (k, o, n, perLevel, extra) => {
+    const e = find(k, o, n);
+    if (!e) return;
+    e.r.uses = { max: `${perLevel / 5} * cls`, unit: '5-ft steps', per: 'day' };
+    e.r.note = `${perLevel} ft. of teleport per level a day, as 5-ft steps; bringing a willing creature costs the same distance again${extra ? '; ' + extra : ''}`;
+    log.push(`${n}: counted in 5-ft steps`);
+  };
+  steps('choice-power', 'Travel Domain (Domain)', 'Dimensional Hop', 10, 'move action, line of sight needed');
+  steps('choice-pick', 'Time (Mystery)', 'Time Hop', 10, 'move action, line of sight needed; oracle level 7 to select');
+  steps('choice-power', 'Conjuration School (Arcane school)', 'Dimensional Steps', 30, 'standard action');
+  // Lightning lord works as call lightning: 3d6 electricity per bolt (3d10 in stormy weather), Reflex half; DC as a 3rd-level
+  // spell (Paizo FAQ: 10 + spell level + the class's casting ability)
+  const ll = find('choice-power', 'Weather Domain (Domain)', 'Lightning Lord');
+  if (ll) { ll.r.uses = { max: 'cls', unit: 'bolts', per: 'day' }; ll.r.roll = { count: 3, die: 6, label: 'electricity per bolt (3d10 in stormy weather)', dc: '13 + wis' }; ll.r.note = 'Bolts a day = cleric level; any number per standard action, one per creature, targets within 30 ft. of each other; works as call lightning (Reflex half, DC as a 3rd-level spell)'; log.push('Lightning Lord: bolts, 3d6, DC 13 + Wis'); }
+  // Aquatic telepathy: suggestion (2nd level) on aquatic or swimming creatures, Cha modifier times a day
+  const at = find('choice-power', 'Aquatic (Bloodline)', 'Aquatic Telepathy');
+  if (at) { at.r.uses = { max: 'max(0, cha)', unit: 'suggestions', per: 'day' }; at.r.dc = '12 + cha'; at.r.note = 'Suggestion on creatures with a swim speed or the aquatic or water type, Cha modifier times a day (DC as a 2nd-level spell); at 15th level also one demand / greater planar ally request a day (not counted)'; log.push('Aquatic Telepathy: suggestion DC 12 + Cha'); }
+  // Tea ceremony: 4 rounds of bardic performance per creature
+  const tc = find('archetype', 'Geisha', 'Tea Ceremony');
+  if (tc) { tc.r.cost = { from: 'Bardic Performance', n: 4 }; tc.r.note = 'Use once for each creature affected: each spends 4 rounds of bardic performance; 10 minutes to prepare, the effect lasts 10 minutes'; log.push('Tea Ceremony: 4 rounds per creature'); }
+  // The rest: what they count and their limits, stated plainly
+  const say = (k, o, n, unit, note) => { const e = find(k, o, n); if (e && e.r.uses) { e.r.uses.unit = unit; delete e.r.uses.note; e.r.note = note; } };
+  say('archetype', 'Street Performer', 'Quick Change', 'take-20s', 'Take 20 on a Bluff or Disguise check: once a day, +1 per 6 levels beyond 5th. Taking 10 on them and the quick disguise are always available');
+  say('class', 'Battle Herald', 'Easy March', 'hours', 'Hours a day allies within 60 ft. can hustle or force march without ill effects = your inspiring command bonus');
+  say('choice-power', 'Fey (Bloodline)', 'One with Nature', 'tree strides', 'Tree stride at half range, three times a day, as a move action');
+  say('archetype', 'Mobile Fighter', 'Fleet Footed', 'take-20s', 'Take 20 on an Acrobatics check once a day per 5 fighter levels; +10 ft. speed and taking 10 on Acrobatics are always on');
+  say('archetype', 'Roughrider', 'Relentless Steed', 'rerolls', 'Reroll a Ride check or one of the mount\'s saving throws (you must keep the second roll): once a day, +1 per 4 levels beyond 11th');
+  say('archetype', 'Mysterious Stranger', "Stranger's Fortune", 'misfires ignored', 'Ignore a firearm misfire (free action), Charisma bonus times a day');
+  for (const o of ['Guardian', 'Hierophant']) say('mythic', o, 'Mythic Companion', 'companion surges', 'Your chosen companion, cohort, eidolon, familiar or mount can surge this many times a day, with your surge die');
+  say('choice-power', 'Ancestor (Mystery)', 'Final Revelation', 'astral projections', 'Astral projection once a day (no material components); the Will bonus is always on; blindsense 60 ft. and +4 caster level for divinations are not counted');
+  say('archetype', 'Animist', 'Spirit Shaman', 'astral projections', 'Astral projection once a day; ethereal jaunt is at will');
+  say('choice', 'witch / Major hex', 'Speak in Dreams', 'creatures', 'Creatures a day you can contact (as dream) = Intelligence bonus; you can speak to them as often as you like that day. The text gives no minimum; the sheet allows at least 1');
+  say('choice-power', 'Abjuration School (Arcane school)', 'Energy Absorption', 'points', 'Energy damage absorbed a day = 3 x wizard level, after immunity, vulnerability and resistance; type how many points are left after a hit');
   if (ensure('archetype', 'Chameleon', 'Misdirection', { uses: { max: 'ranks_bluff', unit: 'points', per: 'day', note: 'Stealth points equal to ranks in Bluff' } })) log.push('Misdirection: stealth points = Bluff ranks');
   // The sheet's Monk Flurry attack type already applies the chained monk's -2: no separate switch for it
   const fl = find('class', 'Monk', 'Flurry of Blows');

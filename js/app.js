@@ -1301,7 +1301,8 @@
       const auto = !res && fc && fc.max !== undefined;
       const empty = (res && /^\d+$/.test(String(uses)) && +uses <= 0) || (auto && fc.left <= 0);
       const unit = rr && rr.r.uses && rr.r.uses.unit && rr.r.uses.unit !== 'uses' ? ` <span class="sub">${esc(rr.r.uses.unit)}</span>` : '';
-      const autoCounter = auto ? `<span class="counter"><button class="btn small" data-action="fu-bump" data-uid="${esc(rr.uid)}" data-max="${fc.max}" data-d="1" aria-label="Use one">−</button><strong>${fc.left}</strong><span class="muted">/ ${fc.max}</span><button class="btn small" data-action="fu-bump" data-uid="${esc(rr.uid)}" data-max="${fc.max}" data-d="-1" aria-label="Get one back">+</button>${unit}</span>` : '';
+      const leftHtml = auto && fc.max > 20 ? `<input type="number" class="n fu-left" min="0" max="${fc.max}" step="1" value="${fc.left}" data-uid="${esc(rr.uid)}" data-max="${fc.max}" aria-label="${esc(f.name)}: how many left" title="Type how many are left (or use − and +)">` : `<strong>${fc.left}</strong>`;
+      const autoCounter = auto ? `<span class="counter"><button class="btn small" data-action="fu-bump" data-uid="${esc(rr.uid)}" data-max="${fc.max}" data-d="1" aria-label="Use one">−</button>${leftHtml}<span class="muted">/ ${fc.max}</span><button class="btn small" data-action="fu-bump" data-uid="${esc(rr.uid)}" data-max="${fc.max}" data-d="-1" aria-label="Get one back">+</button>${unit}</span>` : '';
       const canUse = !!(res || auto || (rr && (rr.r.roll || rr.r.cost || rr.r.dc !== undefined)));
       const counter = res ? `<span class="counter"><button class="btn small" data-action="bump" data-path="resources/${r}/uses" data-d="-1" aria-label="Use one">−</button><strong>${esc(uses)}</strong>${res.max !== '' && res.max !== undefined && res.max !== null ? `<span class="muted">/ ${esc(res.max)}</span>` : ''}<button class="btn small" data-action="bump" data-path="resources/${r}/uses" data-d="1" aria-label="Add one">+</button></span>` : '';
       const fav = !!f.fav;
@@ -2635,6 +2636,15 @@
     if (id && id.startsWith('srd-') && id !== 'srd-off' && window.PF_SRD) window.PF_SRD.narrow(id, el.value);
   }
   document.addEventListener('focusin', e => narrowSrdList(e.target));
+  // A typed amount left on a big pool's counter
+  document.addEventListener('change', e => {
+    const el = e.target;
+    if (!el.classList || !el.classList.contains('fu-left')) return;
+    const max = +el.dataset.max || 0, left = Math.max(0, Math.min(max, Math.floor(+el.value || 0)));
+    App.ch.featureUses = App.ch.featureUses || {};
+    App.ch.featureUses[el.dataset.uid] = max - left;
+    changed(true);
+  });
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.id === 'add-condition' && el.value) { App.ch.conditions.push(el.value); changed(true); return; }
