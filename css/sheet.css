@@ -526,3 +526,5 @@ dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 .mm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 8px; }
 .prep-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
 .spell-btn.spent { opacity: .5; text-decoration: line-through; }
+.staff-row { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 6px 24px; }
+.pack-btn { padding: 0 6px; font-size: 11px; margin-left: 4px; }

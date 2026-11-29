@@ -73,9 +73,11 @@
     const light = Math.floor(heavy / 3), medium = Math.floor(heavy * 2 / 3);
     const qty = x => (x.qty === '' || x.qty === undefined || x.qty === null ? 1 : n(x.qty));
     let items = 0, value = 0;
+    // A dropped pack: what's in it stops counting toward the load
+    const dropped = !!c.packDropped;
     for (const x of ch.inventory || []) {
       value += qty(x) * n(x.value);
-      if (x.carried !== false) items += qty(x) * n(x.weight);
+      if (x.carried !== false && !(dropped && x.pack)) items += qty(x) * n(x.weight);
     }
     let magic = 0;
     for (const x of ch.miscItems || []) {

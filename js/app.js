@@ -850,7 +850,7 @@
         ${tile('AC', out('ac/total', '', ''), 'ac')}${tile('Touch', out('ac/touch', '', ''), 'touch')}${tile('Flat-footed', out('ac/flat', '', ''), 'flat')}${tile('CMD', out('cmd', '', ''), 'cmd')}
         ${tile('Initiative', rollBtn('Initiative', 'initiative/total'), 'init')}${tile('CMB', rollBtn('Combat maneuver', 'cmb'), 'cmb')}
         ${tile('Speed', out('speed/land', 'ft', ''), 'speed')}${tile('BAB', out('bab', 'sign', ''), 'bab')}
-        ${tile('Load', `<span title="Carrying ${esc(d.gear.total)} of ${esc(d.gear.heavy)} lb (light up to ${esc(d.gear.light)}, medium up to ${esc(d.gear.medium)})">${out('armor/encumbrance', '', '')}</span><span class="tile-sub">${out('gear/total', 'lb', '')}</span>`)}
+        ${tile('Load' + (packButton() ? ' ' + packButton(true) : ''), `<span title="Carrying ${esc(d.gear.total)} of ${esc(d.gear.heavy)} lb (light up to ${esc(d.gear.light)}, medium up to ${esc(d.gear.medium)})">${out('armor/encumbrance', '', '')}</span><span class="tile-sub">${out('gear/total', 'lb', '')}</span>`)}
       </div></section>`;
 
     const saveBtn = (k, label) => `<div class="save-btn explain" data-explain="${k}" tabindex="0" aria-label="${label} save: show what makes this number"><span class="label">${label} <span class="explain-i" aria-hidden="true">ⓘ</span></span>${rollBtn(label + ' save', `saves/${k}/total`, { big: true })}</div>`;
@@ -923,11 +923,15 @@
         if (!miscOnPlay(x)) return null;
         const mk = x.magic && window.PF_MAGIC && window.PF_MAGIC.KINDS[x.magic.kind] ? x.magic.kind : '';
         if (mk && mk !== 'wand') return resRow(`miscItems/${i}`, x.name || 'Magic item', { uses: x.qty === '' || x.qty === undefined ? 1 : x.qty, max: '', fav: x.fav }, '', { countPath: `miscItems/${i}/qty`, use: i });
-        return (x.max !== '' && x.max !== undefined && x.max !== null) ? resRow(`miscItems/${i}`, x.name || 'Magic item', x, ' charge', mk ? { use: i } : {}) : null;
+        if (!(x.max !== '' && x.max !== undefined && x.max !== null)) return null;
+        const row = resRow(`miscItems/${i}`, x.name || 'Magic item', x, ' charge', mk ? { use: i } : {});
+        row.html += staffButtons(x, i);
+        return row;
       })).filter(Boolean);
     const resList = resRows.filter(r => r.fav).concat(resRows.filter(r => !r.fav)).map(r => r.html).join('');
     const res = card('Resources', `${resList || '<p class="small muted">No resources. Add them on the Gear tab (▶ there chooses which show here).</p>'}
-      <div class="play-res"><span><strong>Hero points</strong></span><span class="counter"><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="-1">−</button><strong>${esc(ch.heroPoints.current)}</strong><span class="muted">/ ${esc(ch.heroPoints.max)}</span><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="1">+</button></span></div>`);
+      <div class="play-res"><span><strong>Hero points</strong></span><span class="counter"><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="-1">−</button><strong>${esc(ch.heroPoints.current)}</strong><span class="muted">/ ${esc(ch.heroPoints.max)}</span><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="1">+</button></span></div>`,
+      { tools: d.spells.data || ch.spellcasting.levels.some(l => l.spells.length) ? '' : '<button class="btn small ghost" data-action="rest" title="Refill resources, daily items and staff charges">Rest</button>' });
 
     // The cards are placed by the character's layout (Edit layout). (Active Bonuses is in the sidebar under Dice, on every tab.)
     const cards = { header, checks, combat: combatCard(), attacks, buffs, skills, spells, mythic: playMythicCard(), resources: res, features: playFeaturesCard() };
@@ -1275,6 +1279,91 @@
       return { ok, lines };
     }
     return { ok: true, lines };
+  }
+
+  // ----- Ammunition: a weapon draws from an inventory item (arrows, bolts, a stack of javelins or alchemist's fire)
+  const AMMO_FOR = [[/crossbow/i, /bolt/i], [/bow\b|bow,|longbow|shortbow/i, /arrow/i], [/sling/i, /bullet|stone/i], [/blowgun/i, /dart|needle/i],
+    [/pistol|musket|rifle|blunderbuss|firearm|pepperbox|gun\b/i, /bullet|cartridge|pellet|shot/i]];
+  const THROWN = /alchemist'?s fire|acid\b|holy water|unholy water|tanglefoot|thunderstone|javelin|shuriken|\bdarts?\b|throwing|bomb|bolas|net\b|flask|vial/i;
+  // The inventory row a weapon uses up: the one picked, else a guess (arrows for a bow, the item itself for thrown things)
+  function ammoIndex(w) {
+    const inv = App.ch.inventory || [];
+    if (w.ammo === '') return -1;
+    if (w.ammo) return inv.findIndex(x => String(x.name || '').trim().toLowerCase() === String(w.ammo).trim().toLowerCase());
+    const nm = String(w.name || '');
+    for (const [wre, are] of AMMO_FOR) if (wre.test(nm)) return inv.findIndex(x => are.test(x.name || ''));
+    if (THROWN.test(nm)) {
+      const base = (window.PF_MAGIC ? window.PF_MAGIC.baseWeaponName(nm) : nm).toLowerCase().replace(/s$/, '');
+      return inv.findIndex(x => { const n2 = String(x.name || '').toLowerCase().replace(/^\d+\s*x?\s*/, '').replace(/s$/, ''); return n2 && (n2 === base || n2.startsWith(base) || base.startsWith(n2)); });
+    }
+    return -1;
+  }
+  function ammoField(w, i) {
+    const inv = (App.ch.inventory || []).map(x => String(x.name || '').trim()).filter(Boolean);
+    const guess = ammoIndex(w), gname = guess >= 0 ? App.ch.inventory[guess].name : '';
+    const cur = w.ammo === undefined ? '' : w.ammo === '' ? '-' : w.ammo;
+    return `<label class="field">Uses up<select class="ammo-pick" data-i="${i}" title="Each attack roll takes one from this inventory row (arrows, bolts, javelins, alchemist's fire)">
+      <option value=""${cur === '' ? ' selected' : ''}>${gname ? `Auto: ${esc(gname)}` : 'Auto (nothing found)'}</option><option value="-"${cur === '-' ? ' selected' : ''}>Nothing</option>
+      ${[...new Set(inv)].map(n2 => `<option value="${esc(n2)}"${cur === n2 ? ' selected' : ''}>${esc(n2)}</option>`).join('')}</select></label>`;
+  }
+  // Take `shots` from the weapon's ammunition; returns a line for the roll, or ''
+  function spendAmmo(w, shots) {
+    const k = ammoIndex(w);
+    if (k < 0 || shots <= 0) return '';
+    const x = App.ch.inventory[k], have = x.qty === '' || x.qty === undefined || x.qty === null ? 1 : +x.qty || 0;
+    const used = Math.min(have, shots);
+    x.qty = have - used;
+    return used < shots ? `${x.name}: only ${have} left (${shots - used} attack${shots - used === 1 ? '' : 's'} had none)` : `${x.name}: ${x.qty} left`;
+  }
+
+  // ----- Charged items: how they recharge. day: back to full on Rest; staff: +1 charge a day; never: charges are permanent
+  const RECHARGE = [{ v: 'day', l: 'Daily (full on Rest)' }, { v: 'staff', l: 'Staff (+1 a day)' }, { v: 'never', l: 'Never (permanent)' }];
+  function rechargeOf(x) {
+    if (x.recharge) return x.recharge;
+    const nm = String(x.name || ''), t = String(x.text || '');
+    if (/^staff\b/i.test(nm)) return 'staff';
+    if (x.magic && x.magic.kind === 'wand' || /^wand\b/i.test(nm)) return 'never';
+    if (/\b\d+\s*(?:\/|times? (?:per|a|each))\s*day|per day|once a day|once per day/i.test(t) || /metamagic/i.test(nm)) return 'day';
+    return '';
+  }
+  // A staff's spells and what each costs, read from its description: "burning hands (1 charge), fireball (2 charges)"
+  function staffSpells(x) {
+    const out = [];
+    for (const m of String(x.text || '').matchAll(/([A-Za-z][A-Za-z' ,\/-]*?)\s*\((\d+)\s*charges?\)/g)) {
+      const nm = m[1].replace(/^.*(?:following spells?:|spells:|\.|;)\s*/i, '').replace(/^(?:and|or)\s+/i, '').replace(/,\s*$/, '').trim();
+      if (nm && nm.length < 40 && !out.some(o => o.name.toLowerCase() === nm.toLowerCase())) out.push({ name: nm, charges: +m[2] });
+    }
+    return out;
+  }
+  function staffButtons(x, i) {
+    const list = staffSpells(x);
+    if (!list.length) return '';
+    return `<div class="staff-row">${list.map((s, k) => `<button class="btn small spell-btn" data-action="staff-cast" data-i="${i}" data-k="${k}" title="Cast from the staff: spends ${s.charges} charge${s.charges === 1 ? '' : 's'} (Shift-click: private)">${esc(s.name)} <span class="sub">${s.charges}</span></button>`).join('')}</div>`;
+  }
+  // Cast a staff's spell: the staff's caster level or yours if higher; the save DC uses your casting ability
+  function castFromStaff(i, k, priv) {
+    const x = App.ch.miscItems[i], sp = staffSpells(x)[k];
+    if (!x || !sp) return;
+    const left = +x.uses || 0;
+    if (left < sp.charges) { toast(`${x.name}: ${left} charge${left === 1 ? '' : 's'} left, ${sp.name} needs ${sp.charges}.`); return; }
+    x.uses = left - sp.charges;
+    x.staffCast = x.staffCast || {};
+    let s = x.staffCast[sp.name];
+    if (!s) {
+      s = x.staffCast[sp.name] = { id: M.uid(), name: sp.name };
+      const it = SRD && SRD.loaded('spells') ? SRD.find('spells', sp.name) : null;
+      if (it) fillSpell(s, it, (key, v) => { if (v === undefined || v === null || v === '' || !blankish(s[key])) return 0; s[key] = v; return 1; }, `miscItems/${i}`);
+    }
+    const it = SRD && SRD.loaded('spells') ? SRD.find('spells', sp.name) : null;
+    const lv = it ? Math.min(9, ...Object.values(SRD.spellLevels(it))) : 1;
+    // The staff's caster level: its rules entry's, else "caster level N" in its text
+    const srdItem = SRD && SRD.loaded('items') ? SRD.find('items', x.name) : null;
+    const itemCl = (() => { const m = /(\d+)/.exec((srdItem && srdItem.cl) || '') || /caster level (\d+)/i.exec(x.text || ''); return m ? +m[1] : 0; })();
+    const cl = Math.max(itemCl, App.d.spells.cl || 0) || itemCl || 1;
+    const dc = 10 + lv + (App.d.spells.castMod || 0);
+    const r = resolveCast(s, cl, s.save ? dc : null, `${x.name} · CL ${cl}${s.save ? ' · DC ' + dc : ''} · ${sp.charges} charge${sp.charges === 1 ? '' : 's'}, ${x.uses} left`);
+    changed(true);
+    emit({ title: `${who()} casts ${sp.name} from ${x.name}`, total: r.total, kind: r.total === null ? 'info' : undefined, lines: r.lines, crit: r.crit, fumble: r.fumble }, priv);
   }
 
   // ----- Play tab layout: rows of cards, each row full width or split into columns. Saved with the character
@@ -2445,6 +2534,7 @@
           ${field('Damage override', inp(`weapons/${i}/dmgOverride`, { ph: 'e.g. 2d6+5', title: 'Replaces the calculated damage' }))}
           ${field('Weight', inp(`weapons/${i}/weight`, { type: 'num', ph: 'lb', title: 'Counts toward your load while carried' }))}
           <label class="field">Carried<input type="checkbox" data-bind="weapons/${i}/carried" data-type="bool"${w.carried !== false ? ' checked' : ''} title="Uncheck for weapons left behind (they stop counting toward your load)"></label>
+          ${ammoField(w, i)}
         </div>
         ${weaponMagicRow(w, i, d.weapons[i])}
         <div class="result">
@@ -2767,6 +2857,7 @@
           <label class="mini-field" title="Weight of one, in lb.">Wt${inp(`${p}/weight`, { type: 'num', aria: 'Weight each (lb.)' })}</label>
           <label class="mini-field" title="Value of one, in gp">gp${inp(`${p}/value`, { type: 'num', aria: 'Value each (gp)' })}</label>
           <label class="mini-field" title="Uncheck for things stored elsewhere: they stop counting toward your load">Carried<input type="checkbox" data-bind="${p}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''} aria-label="Carried"></label>
+          ${x.max !== '' && x.max !== undefined && x.max !== null ? `<label class="mini-field" title="How its charges come back: Rest refills daily items to their most and gives a staff 1 charge (its wielder spends a spell slot)">Recharge<select class="recharge-pick" data-i="${i}" aria-label="Recharge"><option value="">${rechargeOf(Object.assign({}, x, { recharge: '' })) ? 'Auto: ' + esc((RECHARGE.find(o => o.v === rechargeOf(Object.assign({}, x, { recharge: '' }))) || {}).l || '') : 'Never (auto)'}</option>${RECHARGE.map(o => `<option value="${o.v}"${x.recharge === o.v ? ' selected' : ''}>${o.l}</option>`).join('')}</select></label>` : ''}
           ${miscCounts(x) ? playFlagBtn(x, i, () => '', 'miscItems', 'Resources') : ''}
           ${canSetup ? `<button class="btn small ghost" data-action="setup-item" data-i="${i}" title="Set it up from the spell: price, save DC, and a Use button on the Play tab">Set up as ${esc(canSetup.kind)}</button>` : ''}
           ${removeBtn('miscItems', i, 'item')}</div>
@@ -2874,6 +2965,12 @@
   }
 
   // ----- Inventory, coins and carrying capacity
+  // Drop the pack (at the start of a fight) and pick it up again: items marked In pack stop counting toward your load
+  function packButton(mini) {
+    if (!(App.ch.inventory || []).some(x => x.pack)) return '';
+    const dropped = !!App.ch.carry.packDropped;
+    return `<button class="btn small${mini ? ' ghost pack-btn' : ''}${dropped ? ' on' : ''}" data-action="pack-toggle" title="${dropped ? 'Pick your pack up again: its items count toward your load' : 'Drop your pack: items marked In pack stop counting toward your load'}">${dropped ? 'Pick up pack' : 'Drop pack'}</button>`;
+  }
   function inventoryCard() {
     const ch = App.ch, g = App.d.gear;
     const rows = ch.inventory.map((x, i) => `<tr>
@@ -2882,6 +2979,7 @@
       <td>${inp(`inventory/${i}/weight`, { type: 'num', aria: 'Weight each (lb.)' })}</td>
       <td>${inp(`inventory/${i}/value`, { type: 'num', aria: 'Value each (gp)' })}</td>
       <td><input type="checkbox" data-bind="inventory/${i}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''} aria-label="Carried" title="Uncheck for things stored elsewhere (on a mount, at home): they stop counting toward your load"></td>
+      <td><input type="checkbox" data-bind="inventory/${i}/pack" data-type="bool" data-rerender${x.pack ? ' checked' : ''} aria-label="In pack" title="In your pack: it stops counting toward your load while you've dropped the pack"></td>
       <td class="l">${inp(`inventory/${i}/notes`, { ph: 'notes', aria: 'Notes' })}</td>
       <td>${removeBtn('inventory', i, 'item')}</td></tr>`).join('');
     const coin = k => `<label class="field coin">${k}${inp('money/' + k, { type: 'num', aria: k + ' coins' })}</label>`;
@@ -2892,8 +2990,8 @@
         <span class="small muted">Worth ${out('gear/money', 'gp', '')} · gear ${out('gear/itemValue', 'gp', '')}</span></div>
       ${ext('PF_BUILD', 'wblHtml')}
       <div class="scroll-x"><table class="inventory">
-        <thead><tr><th class="l">Item</th><th>Qty</th><th title="Weight of one, in lb.">Wt (each)</th><th title="Value of one, in gp">Value (gp)</th><th title="Counts toward your load">Carried</th><th class="l">Notes</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="7" class="l small muted">Nothing yet. Add items, or pick one from the list as you type to fill in its weight and price.</td></tr>'}</tbody></table></div>
+        <thead><tr><th class="l">Item</th><th>Qty</th><th title="Weight of one, in lb.">Wt (each)</th><th title="Value of one, in gp">Value (gp)</th><th title="Counts toward your load">Carried</th><th title="In your pack (drop the pack to leave these behind)">Pack</th><th class="l">Notes</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="8" class="l small muted">Nothing yet. Add items, or pick one from the list as you type to fill in its weight and price.</td></tr>'}</tbody></table></div>
       <div class="load-grid">
         <div><div class="label">Carrying</div><table class="mini">
           <tr><td class="l">Items</td><td>${out('gear/items', 'lb')}</td></tr><tr><td class="l">Magic items</td><td>${out('gear/magic', 'lb')}</td></tr><tr><td class="l">Weapons</td><td>${out('gear/weapons', 'lb')}</td></tr>
@@ -2912,7 +3010,7 @@
         ${field('Capacity ×', inp('carry/mult', { type: 'num', ph: '1', title: 'Multiplies carrying capacity, e.g. 3 for ant haul' }))}
         <label class="field">Quadruped${chk('carry/quadruped', { title: 'Four-legged creatures carry more' })}</label>
       </div>`,
-      { tools: `<button class="btn small" data-action="add" data-list="inventory">+ Item</button>`, cls: 'span-2', fold: 'gear:inventory',
+      { tools: `${packButton()}<button class="btn small" data-action="add" data-list="inventory">+ Item</button>`, cls: 'span-2', fold: 'gear:inventory',
         summary: `${ch.inventory.length} item${ch.inventory.length === 1 ? '' : 's'} · ${esc(g.total)} lb (${esc(g.load)} load) · ${esc(g.money)} gp in coins` });
   }
 
@@ -3040,6 +3138,16 @@
         if (o) { if (r) o.rounds = r; else delete o.rounds; }
       }
       changed(true);
+      return;
+    }
+    if (el.classList && el.classList.contains('recharge-pick')) {
+      const x = App.ch.miscItems[+el.dataset.i];
+      if (x) { if (el.value) x.recharge = el.value; else delete x.recharge; changed(true); }
+      return;
+    }
+    if (el.classList && el.classList.contains('ammo-pick')) {
+      const w = App.ch.weapons[+el.dataset.i];
+      if (w) { if (el.value === '') delete w.ammo; else w.ammo = el.value === '-' ? '' : el.value; changed(true); }
       return;
     }
     if (el.id === 'add-condition' && el.value) { App.ch.conditions.push(el.value); changed(true); return; }
@@ -3458,6 +3566,8 @@
       },
       'rage-end': () => { endRage(+el.dataset.i); changed(true); },
       'conc-roll': () => rollConcentration(priv),
+      'staff-cast': () => castFromStaff(+el.dataset.i, +el.dataset.k, priv),
+      'pack-toggle': () => { App.ch.carry.packDropped = !App.ch.carry.packDropped; changed(true); toast(App.ch.carry.packDropped ? 'Pack dropped: its items no longer count toward your load.' : 'Pack picked up.'); },
       'prepare-spells': () => prepareDialog(),
       'toggle-book': () => { App.showBook = !App.showBook; render(); },
       'mm-toggle': () => { App.mm = App.mm || new Set(); const k = el.dataset.k; if (App.mm.has(k)) App.mm.delete(k); else App.mm.add(k); render(); },
@@ -3666,6 +3776,15 @@
     App.ch.spellcasting.levels.forEach(l => { l.used = 0; l.spells.forEach(s => { if (s.cast) s.cast = 0; }); });
     App.ch.resources.forEach(r => { if (r.max !== '' && r.max !== undefined) r.uses = r.max; });
     App.ch.hp.nonlethal = 0;
+    // Charged items: daily ones refill; a staff gets 1 charge back (up to its most)
+    const recharged = [];
+    for (const x of App.ch.miscItems || []) {
+      const max = +x.max, rc = rechargeOf(x);
+      if (!(max > 0)) continue;
+      if (rc === 'day' && +x.uses !== max) { x.uses = max; recharged.push(x.name); }
+      if (rc === 'staff' && (+x.uses || 0) < max) { x.uses = (+x.uses || 0) + 1; recharged.push(`${x.name} +1`); }
+    }
+    if (recharged.length) setTimeout(() => toast('Recharged: ' + recharged.join(', ') + '.'), 3100);
     if (App.ch.mythic) App.ch.mythic.powerUsed = 0;   // mythic power refreshes each day
     // Daily uses from the rules (weekly ones keep counting)
     const fu = App.ch.featureUses || {};
@@ -3741,6 +3860,8 @@
     });
     if (w.type) lines.push(`Damage type: ${w.type}`);
     if (charging) lines.push('Charging: one attack (+2 to hit included, -2 AC until your next turn)');
+    const ammoLine = spendAmmo(w, bonuses.length);
+    if (ammoLine) { lines.push(ammoLine); changed(true); }
     (d.vs || []).filter(x => x.atk).forEach(x => lines.push(`${x.from}: +${x.atk} to hit vs ${x.foe} (not included above)`));
     emit({ title: `${who()}: ${name}${mode === 'full' && bonuses.length > 1 ? ' (full attack)' : ''}`, total: null, lines, crit: anyCrit, fumble: anyFumble && !anyCrit }, priv);
   }
