@@ -104,6 +104,7 @@ The webhook URL is stored only in this browser. It is never written into exporte
 
 ## Building a character
 
+- **Feat Finder** (Feats tab): **Find feats** searches every feat in the rules data: names, prerequisites, summaries and the **full rules text** (benefit, normal, special, and a story feat's goal and completion benefit), so "staggered", "charge" or "attacks of opportunity" finds every feat that mentions it. Each feat shows ✓ **qualify**, ⚠ with what you're missing, or ? when the sheet can't check (class features, curses). Prerequisites are checked against your scores, base attack bonus, skill ranks, feats, class and caster levels and race. Filter by **type** (combat, metamagic, teamwork, style, critical, story…) and **whether you qualify** (qualify now, missing something, qualify and don't have it, already have it), and under **More filters** by kind of prerequisite (none, BAB, ability score, another feat, skill ranks, class, spellcasting, race) or feats without one, what it's **about** (ranged, two-weapon, unarmed, combat maneuvers, critical hits, shields, mounted, spellcasting, channel energy…), whether it **builds on** one of your feats or starts a chain, and book. Filters can be typed too: `can:yes about:ranged`, `needs:"power attack"`, `type:teamwork`. Click a name for the full text, each prerequisite marked ✓ or ⚠ with feats as links, and **Leads to**: the feats that need this one. **+ Add** adds it at your current level with its text and standard bonuses. Mythic feats show when you have a mythic tier (or pick Type: Mythic); monster feats when you pick that type. **My feats** searches and checks your own.
 - **Level up** (Character tab, Classes card): pick the class (or a new one) and the wizard shows the hit points you gain (rolled ones have a **Roll** button), your favored class bonus (+1 HP, +1 skill rank or other), the feat at odd levels (with the rules list), the ability increase every fourth level, what changes (HP, BAB, saves, skill ranks, spells per day and known, caster level) and the class features you gain. **Apply** makes the changes, adds the feat with its standard bonuses and the new class features, and lists what's left to do (skill ranks, spells, companion), each with a button to its tab.
 - **Point Buy** (Character tab): choose a budget (10, 15, 20 or 25) to see what your starting scores cost and how many points are left, with racial modifiers alongside. The **ability increases** at 4th, 8th, 12th, 16th and 20th level are recorded there, and point buy counts your scores without them.
 - **Prerequisites:** the Classes card warns when your alignment doesn't fit a class (paladin, antipaladin, monk, barbarian, druid). The **Prestige Classes** card checks the requirements of the 18 Core Rulebook and APG prestige classes (and 101 more from the Campaign Setting books while that rules source is on, Settings tab) against your character: alignment, race, skill ranks, feats, BAB, spellcasting, sneak attack, channel energy and languages, each ✓ met, ⚠ missing (with what you have), or ? for the ones to check yourself. It lists the ones you qualify for, and the ones you may qualify for.
@@ -111,6 +112,7 @@ The webhook URL is stored only in this browser. It is never written into exporte
 
 ## Gear
 
+- **Item Finder** (Gear tab): **Find items** searches every magic item, weapon, armor and piece of gear in the rules data (about 3,000): names, summaries, construction requirements and the **full rules text** with tables, so "darkvision", "fly" or "saving throws" finds every item that does it. Filter by **category** (wondrous item, ring, rod, staff, magic weapon or armor, weapon or armor ability, artifact, cursed; weapon, armor, adventuring gear, alchemical, tools, clothing, mounts…), **slot** and **price** (including **what I can afford** with your coins), and sort by price. Under **More filters**: magic or mundane, aura school and strength, caster level, crafting feat, what it does (AC, saves, ability scores, skills, movement, senses, resistance, casts spells…), weight, weapon kind and damage type, armor kind, and book. Filters can be typed too: `slot:neck price:5000`, `spell:fireball` (items made with that spell), `craft:wondrous`, `cl:6`. Click a name for price, weight, aura, caster level, weapon or armor stats, construction and cost to create, and the full text. The add button puts it in the right place: **+ Wear** into the empty row for its slot, **+ Weapon** to your weapons, **+ Armor** to spare armor and shields (ready to wear), **+ Item** to misc magic items, **+ Gear** to inventory, each filled in from the rules data. **My items** lists what you have and where.
 - **Ammunition:** a weapon uses up an inventory row as it attacks: arrows for a bow, bolts for a crossbow, bullets for a sling or firearm, or the item itself for thrown things (javelins, alchemist's fire). It's picked automatically; **Uses up** on the weapon (Combat tab) picks another row or none. Each attack roll takes one, and the roll says how many are left.
 - **Recharging:** a misc magic item with charges has **Recharge**: daily (back to full on Rest), staff (+1 charge on Rest) or never. It's set automatically from the item (staves, wands, "3/day" items, metamagic rods). A staff's spells appear as buttons under its charges on the Play tab, each spending its charges and cast at the staff's caster level or yours if higher, with your casting ability for the DC.
 - **Drop pack:** tick **Pack** for the inventory items in your backpack; **Drop pack** (Gear tab, or the Load tile on the Play tab) takes them off your load until you pick it up again. Coins count toward the load as before (50 to the pound, switchable).
@@ -213,6 +215,12 @@ Not ported:
 | `js/build.js` | Level-up wizard, point buy and ability increases, class and prestige class prerequisites, wealth by level |
 | `js/party.js` | The Party view (with group rolls) and the printable sheet |
 | `js/spellbook.js` | The Spellbook card: spell search (full text) and filters, details, adding and casting |
+| `js/featbook.js` | The Feat Finder card: feat search (full text), prerequisite checks, filters, the feats each one leads to, adding |
+| `js/itembook.js` | The Item Finder card: magic item, weapon, armor and gear search (full text), filters, price sorting, adding to the right list |
+| `data/srd/feat-text.json` | Every feat's full rules text (prerequisites, benefit, normal, special, goal), for the Feat Finder (loaded only by it) |
+| `data/srd/item-text.json` | Full rules text, with tables, for the items whose text is longer than their summary, for the Item Finder (loaded only by it) |
+| `tools/build_feat_text.py` | Writes `feat-text.json` from the same PSRD-Data books |
+| `tools/build_item_text.py` | Adds category, aura and construction requirements and cost to `items.json` and writes `item-text.json`, from the same PSRD-Data books |
 | `data/srd/spell-text.json` | Every spell's full rules text, for the Spellbook's search and details (loaded only by the Spellbook) |
 | `tools/build_spell_text.py` | Adds subschool, descriptors, components and target/area to `spells.json` and writes `spell-text.json`, from the same PSRD-Data books |
 | `data/srd/companion-archetypes.json` | Paizo animal companion and familiar archetypes (from Archives of Nethys) |
@@ -252,10 +260,18 @@ To regenerate the rules data, download the `book-*.db` files from the `release` 
 python tools/build_srd.py path\to\folder data/srd
 ```
 
-Then add the spell details and full text again (`build_srd.py` doesn't write them):
+Then add the spell, feat and item details and full text again (`build_srd.py` doesn't write them):
 
 ```powershell
 python tools/build_spell_text.py path\to\folder data/srd
+```
+
+```powershell
+python tools/build_feat_text.py path\to\folder data/srd
+```
+
+```powershell
+python tools/build_item_text.py path\to\folder data/srd
 ```
 
 ## Possible next steps

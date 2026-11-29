@@ -554,3 +554,7 @@ dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 .book-filter select { width: 100%; }
 .book-text { white-space: pre-wrap; margin-top: 6px; line-height: 1.45; max-height: 340px; overflow-y: auto; }
 .book-results mark { background: rgba(196, 140, 20, .35); color: inherit; border-radius: 2px; padding: 0 1px; }
+/* Feat Finder */
+.fb-pre.ok { color: var(--good); }
+.fb-pre.warn { color: var(--bad); }
+.fb-p { display: block; }

@@ -2984,7 +2984,7 @@
     const filter = `<label class="inline small">Suggest <select id="feat-type-filter" aria-label="Feat types to suggest" style="width:auto"><option value="">all feats</option>${FEAT_TYPES.map(t => `<option${App.featType === t ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     const feats = card('Feats', featureList('feats'),
       { cls: 'span-2', tools: `${filter}<button class="btn small" data-action="add" data-list="feats">+ Feat</button>` });
-    return `<div class="grid two">${bonusHelp('a feat')}${feats}</div>`;
+    return `<div class="grid two">${bonusHelp('a feat')}${feats}${ext('PF_FEATBOOK', 'card')}</div>`;
   }
   function renderFeatures() {
     const ch = App.ch;
@@ -2999,7 +2999,7 @@
     const slots = card('Magic Items Worn', `<p class="small muted" style="margin-top:0">Type or pick an item in any row and it moves to its slot (a cloak to shoulders, a belt to waist). <strong>Sort to slots</strong> does the same for items already listed.</p><div class="worn-list">${featureList('slots')}</div>`,
       { cls: 'span-2', fold: 'gear:worn', summary: (() => { const n = ch.slots.filter(x => String(x.item || '').trim()).length; return `${n} item${n === 1 ? '' : 's'} worn`; })(),
         tools: `<button class="btn small ghost" data-action="sort-worn" title="Move every item the SRD knows to its body slot">Sort to slots</button><button class="btn small" data-action="add" data-list="slots">+ Slot</button>` });
-    return `<div class="grid two">${inventoryCard()}${slots}${miscItemsCard()}${res}${bonusHelp('a worn or other magic item')}</div>`;
+    return `<div class="grid two">${inventoryCard()}${slots}${miscItemsCard()}${res}${ext('PF_ITEMBOOK', 'card')}${bonusHelp('a worn or other magic item')}</div>`;
   }
 
   // ----- Misc magic items: magic gear that isn't worn (wands, staves, rods, ioun stones, a bag of holding...)
@@ -5144,7 +5144,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();

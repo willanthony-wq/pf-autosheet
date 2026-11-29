@@ -8,6 +8,8 @@
   const S = () => window.PF_SRD;
   const PAGE = 40;
   const norm = s => String(s || '').toLowerCase().replace(/[’‘']/g, '').replace(/[^a-z0-9/+ -]+/g, ' ').replace(/\s+/g, ' ').trim();
+  // A word found at the start of a word ("rope" finds ropes, not properties; "fire" finds fireball)
+  const hasW = (t, w) => (' ' + t).includes(' ' + w) || t.includes('-' + w) || t.includes('/' + w);
   const ord = n => (n === 0 ? '0' : n + (n === 1 ? 'st' : n === 2 ? 'nd' : n === 3 ? 'rd' : 'th'));
   const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -101,17 +103,19 @@
     }
     return out;
   }
-  // How well a spell matches the words: 4 its name, 3 name starts with it, 2 every word in the name, 1 the summary or details, 0.5 the full text only
+  // How well a spell matches the words: 4 its name, 3 name starts with it, 2.5 every word a whole word of the name, 2 inside the name, 1 the summary or details, 0.5 the full text only
   function score(it, words) {
     if (!words.length) return 1;
     const name = norm(it.n), short = `${name} ${norm(it.sc)} ${norm(it.ss)} ${norm(it.ds)} ${norm(it.d)} ${norm(it.lv)} ${norm(it.du)} ${norm(it.r)} ${norm(it.sv)} ${norm(it.tg)} ${norm(it.cp)}`;
     const long = TEXTN ? TEXTN.get(String(it.n).toLowerCase()) || '' : '';
-    if (!words.every(w => short.includes(w) || long.includes(w))) return 0;
+    if (!words.every(w => hasW(short, w) || hasW(long, w))) return 0;
     const q = words.join(' ');
     if (name === q) return 4;
-    if (name.startsWith(q)) return 3;
-    if (words.every(w => name.includes(w))) return 2;
-    return words.every(w => short.includes(w)) ? 1 : 0.5;
+    if (name === q || name.startsWith(q + ' ')) return 3;
+    const nw = name.split(/[ /-]+/);
+    if (words.every(w => nw.includes(w))) return 2.5;
+    if (words.every(w => hasW(name, w))) return 2;
+    return words.every(w => hasW(short, w)) ? 1 : 0.5;
   }
   function filtersFor(st, extra) {
     const tests = Object.entries(st.f).filter(([, v]) => v).map(([k, v]) => { const F = FILTERS.find(x => x.k === k); return F ? (it => F.t(it, v)) : null; }).filter(Boolean);
@@ -158,14 +162,14 @@
     if (!t || !words.length) return '';
     const low = t.toLowerCase();
     let at = -1;
-    for (const w of words) { const k = low.indexOf(w); if (k >= 0 && (at < 0 || k < at)) at = k; }
+    for (const w of words) { const m = new RegExp(`(^|[^a-z0-9])${w.replace(/\+/g, '\+')}`).exec(low); const k = m ? m.index + m[1].length : -1; if (k >= 0 && (at < 0 || k < at)) at = k; }
     if (at < 0) return '';
     const a = Math.max(0, at - 70), b = Math.min(t.length, at + 130);
     return (a ? '…' : '') + mark(esc(t.slice(a, b).replace(/\s+/g, ' ')), words) + (b < t.length ? '…' : '');
   }
   function mark(html, words) {
     const ws = words.filter(w => w.length >= 2).map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
-    return ws.length ? html.replace(new RegExp(`(${ws.join('|')})`, 'gi'), '<mark>$1</mark>') : html;
+    return ws.length ? html.replace(new RegExp(`(^|[^a-z0-9&])(${ws.join('|')})`, 'gi'), '$1<mark>$2</mark>') : html;
   }
   function details(it, words) {
     const { esc } = U();
