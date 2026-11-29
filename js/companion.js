@@ -89,6 +89,23 @@
   }
 
   const KINDS = ['Animal Companion', 'Eidolon', 'Familiar', 'Other'];
+  // Rules data the app loads: animal companion and familiar archetypes (companion-archetypes.json) and the Unchained
+  // summoner's eidolon table and subtypes (eidolons-unchained.json)
+  const DATA = { arch: null, unchained: null };
+  function setData(k, v) { DATA[k] = v; }
+  function archetypesFor(kind) { const a = DATA.arch; return !a ? [] : kind === 'Familiar' ? (a.familiar || []) : kind === 'Animal Companion' ? (a.animal || []) : []; }
+  function subtypes() { return (DATA.unchained && DATA.unchained.subtypes) || []; }
+  function subtype(name) { return subtypes().find(x => x.n === name) || null; }
+  // Free evolutions an Unchained eidolon's subtype gives by its level: the base form's at 1st, then the subtype's
+  function subtypeEvolutions(c, lvl) {
+    const S = c.kind === 'Eidolon' && c.unchained ? subtype(c.subtype) : null;
+    if (!S) return [];
+    const out = [];
+    const form = (S.formEvo || {})[c.baseForm || 'Biped'] || [];
+    form.forEach(nm => out.push({ name: nm, lvl: 1 }));
+    for (const e of S.evo || []) if (e.l <= lvl) (e.evo || []).forEach(nm => out.push({ name: nm, lvl: e.l }));
+    return out;
+  }
 
   // What each progression ability does (Core Rulebook animal companions and familiars, APG eidolons)
   const EVADE = 'On a successful Reflex save for half damage it takes no damage';
@@ -206,13 +223,16 @@
       for (let i = 0; i < lvl; i++) if (AC_TABLE[i][4]) out.special.push(AC_TABLE[i][4]);
     } else if (c.kind === 'Eidolon') {
       const i = lvl - 1;
-      hd = EIDOLON.hd[i]; bab = hd; hdSize = 10;
-      natBonus = EIDOLON.armor[i]; physBonus = EIDOLON.phys[i];
+      // The Unchained summoner's eidolon has its own table (fewer Hit Dice, a smaller pool: its subtype gives evolutions)
+      const T = c.unchained && DATA.unchained ? Object.assign({}, EIDOLON, DATA.unchained.table) : EIDOLON;
+      hd = T.hd[i]; bab = hd; hdSize = 10;
+      natBonus = T.armor[i]; physBonus = T.phys[i];
       const g = BASE_FORMS[c.baseForm] || BASE_FORMS.Biped;
       base = { fort: g.fort ? good(hd) : poor(hd), ref: g.ref ? good(hd) : poor(hd), will: g.will ? good(hd) : poor(hd) };
-      for (let L = 1; L <= lvl; L++) if (EIDOLON.special[L]) out.special.push(EIDOLON.special[L]);
-      out.evolutionPool = EIDOLON.pool[i];
-      out.maxAttacks = EIDOLON.maxAttacks[i];
+      for (let L = 1; L <= lvl; L++) if (T.special[L]) out.special.push(T.special[L]);
+      out.evolutionPool = T.pool[i];
+      out.maxAttacks = (T.maxAttacks || EIDOLON.maxAttacks)[i];
+      out.unchained = T !== EIDOLON;
       out.evolutionsUsed = (c.evolutions || []).reduce((t, e) => t + n(e.cost), 0);
     } else if (c.kind === 'Familiar') {
       hd = lvl;
@@ -233,6 +253,19 @@
     }
     out.hd = hd; out.bab = bab; out.baseSaves = base; out.natBonus = natBonus; out.physBonus = physBonus; out.tricks = tricks;
     out.specials = specialList(out.special, c.kind, lvl);
+    // Archetype (animal companion or familiar): the abilities it replaces go, its own join at their levels.
+    // Per-choice options ("Abjuration—Lesser: …") stay in the archetype's description, not the list.
+    const arch = c.archetype ? archetypesFor(c.kind).find(a => a.n === c.archetype) : null;
+    if (arch) {
+      const base = nm => String(nm).toLowerCase().replace(/\s*\(.*$/, '').replace(/\s+\d+$/, '').trim();
+      const gone = new Set((arch.replaces || []).map(base));
+      out.specials = out.specials.filter(x => !gone.has(base(x.name)));
+      for (const a of arch.a || []) if ((a.l || 1) <= lvl && !/:/.test(a.n)) out.specials.push({ name: a.n.replace(/\s*\((Ex|Su|Sp)\)\s*$/, ''), count: 1, text: a.d, from: arch.n });
+      out.archetype = arch.n;
+    }
+    // Unchained eidolon subtype: its named abilities, by level
+    const sub = c.kind === 'Eidolon' && c.unchained ? subtype(c.subtype) : null;
+    if (sub) for (const e of sub.evo || []) if (e.n && e.l <= lvl) out.specials.push({ name: e.n, count: 1, text: e.d, from: sub.n });
     out.hasDevotion = out.specials.some(x => /^devotion$/i.test(x.name));
     // Multiattack: a bonus feat once it has 3 or more natural attacks
     const natAttacks = (c.attacks || []).reduce((t, a) => t + (a.ranged === true ? 0 : Math.max(1, Math.floor(n(a.count)) || 1)), 0);
@@ -401,5 +434,5 @@
     return rows;
   }
 
-  window.PF_COMPANION = { KINDS, AC_SKILLS, BASE_FORMS, BASE_FORM_STATS, BUFF_PRESETS, blankCompanion, normalize, compute, abilityText, applyBaseForm, stepDown };
+  window.PF_COMPANION = { setData, archetypesFor, subtypes, subtype, subtypeEvolutions, KINDS, AC_SKILLS, BASE_FORMS, BASE_FORM_STATS, BUFF_PRESETS, blankCompanion, normalize, compute, abilityText, applyBaseForm, stepDown };
 })();

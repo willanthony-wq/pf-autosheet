@@ -217,6 +217,89 @@
   // ---------- Compute & output refresh ----------
   function recompute() {
     try { App.d = E.compute(App.ch); } catch (e) { console.error(e); toast('Calculation error: ' + e.message); }
+    if (App.d && syncSubtypeEvolutions()) { try { App.d = E.compute(App.ch); } catch (e) { console.error(e); } }
+  }
+  // An Unchained eidolon's subtype gives free evolutions (its base form's at 1st level, more at 4th, 8th…): add the ones
+  // it has reached, take away ones it hasn't (or from a subtype no longer picked). The APG base form's free evolutions
+  // don't apply to an Unchained eidolon. Returns true if anything changed.
+  function syncSubtypeEvolutions() {
+    let changedAny = false;
+    // Wait for the evolutions data, so the free ones get their text, bonuses and attacks
+    if ((App.ch.companions || []).some(c => c.kind === 'Eidolon' && c.unchained) && SRD && !SRD.loaded('evolutions')) {
+      if (!syncSubtypeEvolutions.loading) { syncSubtypeEvolutions.loading = true; SRD.ensure(['evolutions']).then(() => { recompute(); render(); }); }
+      return false;
+    }
+    (App.ch.companions || []).forEach((c, ci) => {
+      if (c.kind !== 'Eidolon') return;
+      const dc = App.d.companions[ci];
+      const want = c.unchained && dc ? CP().subtypeEvolutions(c, dc.effLevel) : [];
+      const key = (nm, l) => `${String(nm).toLowerCase()}|${l}`;
+      const wantKeys = new Set(want.map(w => key(w.name, w.lvl)));
+      const before = (c.evolutions || []).length;
+      c.evolutions = (c.evolutions || []).filter(e => {
+        if (e.subtype) return c.unchained && e.subtype === c.subtype && wantKeys.has(key(e.name, e.subLvl));
+        if (c.unchained && e.free && e.baseForm) return false;
+        return true;
+      });
+      let added = 0;
+      for (const w of want) {
+        if (c.evolutions.some(e => e.subtype === c.subtype && key(e.name, e.subLvl) === key(w.name, w.lvl))) continue;
+        const o = { name: w.name, cost: 0, bonuses: [], text: '', free: true, subtype: c.subtype, subLvl: w.lvl };
+        const it = evoEntry(w.name);
+        if (it) {
+          o.text = it.d || ''; o.bonuses = evoBonuses(it, w.name);
+          if (it.atk || it.n === 'Large' || it.use) {
+            const keep = o.cost, na = (c.attacks || []).length;
+            fillEvolution(o, it, () => 0, `companions/${ci}/evolutions/0`);
+            o.cost = keep;
+            (c.attacks || []).slice(na).forEach(at => { at.fromSubtype = c.subtype; });   // so it goes again with the subtype
+          }
+        }
+        c.evolutions.push(o);
+        added++;
+      }
+      // Attacks a subtype's evolution added go when that evolution does
+      { const n0 = (c.attacks || []).length;
+        c.attacks = (c.attacks || []).filter(at => !at.fromSubtype || c.evolutions.some(e => e.subtype === at.fromSubtype && (it2 => it2 && it2.atk && String(it2.atk[0]).toLowerCase() === String(at.name).toLowerCase())(evoEntry(e.name))));
+        if (c.attacks.length !== n0) added++; }
+      // Unchained: the APG base form's attacks go unless an evolution it has gives them (an angel has a slam, not claws)
+      if (c.unchained && c.subtype) {
+        const n0 = (c.attacks || []).length;
+        c.attacks = (c.attacks || []).filter(at => {
+          if (!at.baseForm) return true;
+          const an = String(at.name || '').toLowerCase();
+          return c.evolutions.some(e => { const b = evoBase(e.name).toLowerCase(); return b === an || b === an + 's' || b.startsWith(an); });
+        });
+        if (c.attacks.length !== n0) added++;
+      }
+      // Back to APG: give it the base form's free evolutions again
+      if (!c.unchained && before && !c.evolutions.some(e => e.free && e.baseForm) && c.baseFormApplied) { c.baseFormApplied = ''; applyEidolonForm(c); added++; }
+      if (added || c.evolutions.length !== before) { changedAny = true; scheduleSave(); }
+    });
+    return changedAny;
+  }
+  // What a companion still needs after a level: feats, an ability increase, bonus tricks, evolution points
+  function companionTodo(ci) {
+    const c = App.ch.companions[ci], dc = App.d.companions[ci];
+    if (!c || !dc || !['Animal Companion', 'Eidolon'].includes(c.kind)) return [];
+    const out = [];
+    const feats = (c.feats || []).filter(f => String(f.name || '').trim()).length;
+    if (dc.featsAllowed > feats) out.push(`${dc.featsAllowed - feats} feat${dc.featsAllowed - feats === 1 ? '' : 's'} to choose (${feats} of ${dc.featsAllowed})`);
+    const incr = dc.specials.filter(x => /^ability score increase$/i.test(x.name)).reduce((t, x) => t + x.count, 0);
+    const adj = M.ABILITIES.reduce((t, a) => t + Math.max(0, E.n(c.abilities[a] && c.abilities[a].adj)), 0);
+    if (incr > adj) out.push(`${incr - adj} ability score increase${incr - adj === 1 ? '' : 's'} to add (+1 in the Adj. column)`);
+    if (c.kind === 'Animal Companion' && dc.tricks) {
+      const known = String(c.tricks || '').split(/[,;\n]/).map(x => x.trim()).filter(Boolean).length;
+      const can = dc.tricks + Math.max(0, (dc.abilities.int.score || 0) * 3);
+      if (known < dc.tricks) out.push(`${dc.tricks - known} bonus trick${dc.tricks - known === 1 ? '' : 's'} to teach (${known} listed; it can know ${can} with its Int)`);
+    }
+    if (c.kind === 'Eidolon' && dc.evolutionPool > dc.evolutionsUsed) out.push(`${dc.evolutionPool - dc.evolutionsUsed} evolution point${dc.evolutionPool - dc.evolutionsUsed === 1 ? '' : 's'} to spend`);
+    if (c.kind === 'Eidolon' && dc.evolutionPool < dc.evolutionsUsed) out.push(`${dc.evolutionsUsed - dc.evolutionPool} evolution point${dc.evolutionsUsed - dc.evolutionPool === 1 ? '' : 's'} over the pool`);
+    return out;
+  }
+  function companionTodoHtml(ci) {
+    const t = companionTodo(ci);
+    return t.length ? `<ul class="warn-list small comp-todo"><li><strong>To do:</strong> ${t.map(esc).join(' · ')}</li></ul>` : '';
   }
   function updateOutputs() {
     renderActiveSide();
@@ -2185,6 +2268,33 @@
     return { 'Animal Companion': 'Effective druid level', Eidolon: 'Summoner level', Familiar: 'Master level' }[kind] || '';
   }
   // The progression's special abilities: hover for the rules; Devotion switches its +4 on
+  // The picked archetype or subtype: what it is, who can take it, and checks (base form, alignment)
+  function compArchetypeNote(c) {
+    if (c.archetype && ['Animal Companion', 'Familiar'].includes(c.kind)) {
+      const a = CP().archetypesFor(c.kind).find(x => x.n === c.archetype);
+      if (!a) return '';
+      const opts = (a.a || []).filter(x => /:/.test(x.n));
+      return `<div class="small comp-arch"><p style="margin:6px 0 2px"><strong>${esc(a.n)}:</strong> ${esc(a.d)}${a.req ? ` <span class="muted">(${esc(a.req)})</span>` : ''}</p>
+        ${(a.replaces || []).length ? `<p class="muted" style="margin:0">Replaces ${esc(a.replaces.join(', ').toLowerCase())}. Its abilities are in the Special list as it reaches their levels.</p>` : ''}
+        ${opts.length ? `<details><summary>Options (pick the one for your bloodline, patron, school…)</summary><ul class="notes-list">${opts.map(o => `<li><strong>${esc(o.n)}</strong>: ${esc(o.d)}</li>`).join('')}</ul></details>` : ''}</div>`;
+    }
+    if (c.kind === 'Eidolon' && c.unchained) {
+      const S = CP().subtype(c.subtype);
+      if (!S) return '<p class="small muted" style="margin:6px 0 0">Pick a subtype: it sets the eidolon\'s free evolutions and abilities by level.</p>';
+      const warn = [];
+      if ((S.forms || []).length && !S.forms.includes(c.baseForm || 'Biped')) warn.push(`${S.n} eidolons can be ${S.forms.join(' or ')}, not ${c.baseForm || 'Biped'}.`);
+      const code = window.PF_BUILD ? window.PF_BUILD.alignCode(App.ch.info.alignment) : '';
+      const al = String(S.align || '').toLowerCase();
+      const fits = !code || !al || /any/.test(al) && !/(good|evil|lawful|chaotic|neutral)/.test(al.replace(/^any\s*/, '')) ? true
+        : /any good/.test(al) ? /G$/.test(code) : /any evil/.test(al) ? /E$/.test(code) : /any lawful/.test(al) ? /^L/.test(code) : /any chaotic/.test(al) ? /^C/.test(code)
+        : window.PF_BUILD.alignCode(S.align) ? window.PF_BUILD.alignCode(S.align) === code : true;
+      if (!fits) warn.push(`${S.n} eidolons are ${S.align.toLowerCase()}; an eidolon shares your alignment (${code}).`);
+      return `<div class="small comp-arch"><p style="margin:6px 0 2px"><strong>${esc(S.n)}</strong> <span class="muted">(${esc(S.s)} · ${esc(S.align)} · ${esc((S.forms || []).join(', '))})</span></p>
+        <details><summary>Subtype abilities by level</summary><ul class="notes-list">${(S.evo || []).map(e => `<li><strong>${e.l}${e.l === 1 ? 'st' : 'th'}:</strong> ${e.n ? `<strong>${esc(e.n)}</strong>: ` : ''}${esc(e.d)}</li>`).join('')}</ul></details>
+        ${warn.map(w => `<p class="warn-text" style="margin:2px 0">⚠ ${esc(w)}</p>`).join('')}</div>`;
+    }
+    return '';
+  }
   function compSpecialChips(ci, onlySwitches) {
     const c = App.ch.companions[ci], dc = App.d.companions[ci];
     return dc.specials.filter(x => !onlySwitches || /^devotion$/i.test(x.name)).map(x => {
@@ -2229,10 +2339,15 @@
           + field('BAB', sel(`${p}/babProg`, [{ v: 'full', l: 'Full (= HD)' }, { v: 'medium', l: '¾ HD' }, { v: 'poor', l: '½ HD' }], { blank: false })) : ''}
         ${field('Speed', inp(`${p}/speed`, { ph: '50 ft.' }))}${field('Senses', inp(`${p}/senses`, { ph: 'Low-light vision, scent' }))}
         ${field('DR / SR / resistances', inp(`${p}/dr`, { ph: 'DR 5/adamantine' }))}
+        ${['Animal Companion', 'Familiar'].includes(c.kind) && CP().archetypesFor(c.kind).length ? field('Archetype', sel(`${p}/archetype`, CP().archetypesFor(c.kind).map(a => ({ v: a.n, l: `${a.n} (${a.s})` })), { blank: '— none —', rerender: true })) : ''}
+        ${c.kind === 'Eidolon' ? field('Rules', sel(`${p}/unchained`, [{ v: 'yes', l: 'Pathfinder Unchained' }], { blank: "Advanced Player's Guide", rerender: true })) : ''}
+        ${c.kind === 'Eidolon' && c.unchained && CP().subtypes().length ? field('Subtype', sel(`${p}/subtype`, CP().subtypes().map(x => ({ v: x.n, l: `${x.n} (${x.align})` })), { blank: '— choose —', rerender: true })) : ''}
       </div>
+      ${compArchetypeNote(c)}
       ${c.kind === 'Other' ? `<p class="inline small" style="margin-top:8px">Good saves:
         <label class="inline">${chk(`${p}/goodSaves/fort`)} Fort</label><label class="inline">${chk(`${p}/goodSaves/ref`)} Ref</label><label class="inline">${chk(`${p}/goodSaves/will`)} Will</label></p>` : ''}
       <div class="pills">${summary}</div>
+      ${companionTodoHtml(ci)}
       ${dc.specials.length ? `<div class="chips comp-specials" style="margin-top:8px"><span class="small"><strong>Special:</strong></span> ${compSpecialChips(ci)}</div>` : ''}`,
       { cls: 'span-2', tools: `<button class="btn small danger" data-action="comp-remove" data-c="${ci}">Remove</button>` });
 
@@ -4987,6 +5102,12 @@
     renderLog();
     const id = App.roster.current && App.roster.ids.includes(App.roster.current) ? App.roster.current : App.roster.ids[0];
     if (!id || !loadCharacter(id)) render();
+    // Companion archetypes and Unchained eidolons
+    Promise.all(['companion-archetypes', 'eidolons-unchained'].map(f => fetch(`data/srd/${f}.json`).then(r => (r.ok ? r.json() : null)).catch(() => null))).then(([arch, unch]) => {
+      if (arch) CP().setData('arch', arch);
+      if (unch) CP().setData('unchained', unch);
+      if (App.ch && App.ch.companions.length) { recompute(); render(); }
+    });
     // Uses counters, rolls and switches for class features: once loaded, draw again
     if (window.PF_RULES) window.PF_RULES.load().then(() => { if (App.ch) render(); });
   }
