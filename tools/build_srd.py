@@ -621,6 +621,19 @@ def dump(name, store, sort=True):
 
 
 companions = {k: v for k, v in companions.items() if 'start' in v}
+
+# ---- Fixes on top of the source data
+# Ragechemist: the source runs Rage Mutagen into the archetype's description; make it the 2nd-level ability it is
+for a in (archetypes.values() if isinstance(archetypes, dict) else archetypes):
+    if a.get('n') == 'Ragechemist' and not any(x['n'] == 'Rage Mutagen' for x in a.get('a', [])):
+        m = re.search(r'\n\s*Rage Mutagen(.*)$', a.get('d', ''), re.S)
+        if m:
+            a['d'] = a['d'][:m.start()].strip()
+            a['a'].insert(0, {'n': 'Rage Mutagen', 'l': 2, 'd': m.group(1).strip(), 'r': [], 'm': []})
+# Ice tomb hex: range and duration from the Paizo FAQ (Ultimate Magic)
+for x in (choices.values() if isinstance(choices, dict) else choices):
+    if x.get('n') == 'Ice Tomb' and x.get('c') == 'witch' and 'Paizo FAQ' not in x.get('d', ''):
+        x['d'] = x['d'].rstrip() + ' Range 60 feet. A creature immune to cold takes no damage and is not imprisoned. In temperate conditions the ice lasts 1 minute per witch level (Paizo FAQ).'
 with open(os.path.join(OUT, 'mythic.json'), 'w', encoding='utf-8') as f:
     json.dump(mythic, f, ensure_ascii=False, separators=(',', ':'))
 print(f"mythic    paths {len(mythic['paths'])}, base {len(mythic['base'])}, universal {len(mythic['universal'])}, path abilities {sum(len(x['abilities']) for x in mythic['paths'])}")

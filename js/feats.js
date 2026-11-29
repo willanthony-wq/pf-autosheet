@@ -19,6 +19,8 @@
   // key: lower-case start of the feat name
   const FEATS = [
     ['toughness', () => [{ target: 'hp', value: 'max(3, level)', type: U }]],
+    // Paizo FAQ (Core Rulebook): two extra uses in total, spent with any class that channels, not two for each
+    ['extra channel', () => note('2 extra channel energy uses per day in total (Paizo FAQ). With more than one way to channel, the sheet adds 2 to each pool: take 2 off the ones you don\'t spend them on.')],
     ['improved initiative', () => [{ target: 'init', value: 4, type: U }]],
     ['iron will', () => [{ target: 'will', value: 2, type: U }]],
     ['great fortitude', () => [{ target: 'fort', value: 2, type: U }]],

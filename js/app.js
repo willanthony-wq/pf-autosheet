@@ -480,13 +480,35 @@
   }
 
   // ----- Shared bonus editor (race, traits, feats, class features)
-  function skillNameList() { return App.d.skills.map(s => s.name).concat(M.SPECIALTY_SKILLS); }
+  // Common Craft, Perform, Profession, Artistry and Lore choices, so a bonus can name one ("Prof: sailor"); any other can be typed
+  const SPECIALTY_DETAILS = {
+    'Craft:': ['alchemy', 'armor', 'baskets', 'books', 'bows', 'calligraphy', 'carpentry', 'cloth', 'clothing', 'glass', 'jewelry', 'leather', 'locks', 'paintings', 'pottery', 'sculptures', 'ships', 'shoes', 'stonemasonry', 'traps', 'weapons'],
+    'Perform:': ['act', 'comedy', 'dance', 'keyboard', 'oratory', 'percussion', 'sing', 'string', 'wind'],
+    'Prof:': ['architect', 'baker', 'barrister', 'brewer', 'butcher', 'clerk', 'cook', 'courtesan', 'driver', 'engineer', 'farmer', 'fisherman', 'gambler', 'gardener', 'herbalist', 'innkeeper', 'librarian', 'merchant', 'midwife', 'miller', 'miner', 'porter', 'sailor', 'scribe', 'shepherd', 'soldier', 'stable master', 'tanner', 'trapper', 'woodcutter'],
+    'Artistry:': ['dance', 'literature', 'music', 'painting', 'sculpture'],
+    'Lore:': ['local', 'religion', 'war'],
+  };
+  function skillNameList() {
+    const own = (App.d.specialty || []).map(s => s.label).filter(l => l && /:\s*\S/.test(l));
+    const common = Object.entries(SPECIALTY_DETAILS).flatMap(([b, xs]) => xs.map(x => `${b} ${x}`));
+    return [...new Set(App.d.skills.map(s => s.name).concat(M.SPECIALTY_SKILLS, own, common))];
+  }
+  // The list behind every bonus's skill box (one datalist for the page, rebuilt when the names change)
+  let skillTargetsSig = '';
+  function skillTargetsList(names) {
+    const sig = names.join('|');
+    let dl = document.getElementById('skill-targets');
+    if (dl && sig === skillTargetsSig) return;
+    if (!dl) { dl = document.createElement('datalist'); dl.id = 'skill-targets'; document.body.appendChild(dl); }
+    dl.innerHTML = names.map(n => `<option value="${esc(n)}">`).join('');
+    skillTargetsSig = sig;
+  }
   function bonusEditor(listPath, list, o = {}) {
     const skillNames = skillNameList();
     const rows = (list || []).map((b, i) => {
       const p = `${listPath}/${i}`;
       let detail;
-      if (b.target === 'skill') detail = sel(`${p}/skill`, skillNames, { blank: '— skill —', aria: 'Skill' });
+      if (b.target === 'skill') { skillTargetsList(skillNames); detail = inp(`${p}/skill`, { ph: 'skill', aria: 'Skill', list: 'skill-targets', title: 'Pick a skill, or type one: Prof: sailor, Craft: bows, Perform: sing…' }); }
       else if (b.target === 'weapon' || b.target === 'weaponDmg') detail = inp(`${p}/weapon`, { ph: 'Weapon name contains…', list: 'weapon-names', aria: 'Weapon' });
       else detail = inp(`${p}/text`, { ph: b.target === 'note' ? 'When it applies' : 'Notes (optional)', aria: 'Notes' });
       const V = o.varsPath ? (dget(o.varsPath + '/formulaVars') || {}) : App.d.formulaVars;

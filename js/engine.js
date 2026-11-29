@@ -628,13 +628,18 @@
     const flyMan = FLIGHT[ch.movement.flight] || 0;
 
     const skillKey = s => String(s || '').replace(/:$/, '').trim().toLowerCase();
+    // One specialty: "Prof: sailor", "Profession (sailor)" and "prof:sailor" are the same skill
+    const specKey = s => {
+      const t = skillKey(s), m = /^(profession|prof|craft|perform|artistry|lore)\s*[:(]\s*([^)]*?)\s*\)?$/.exec(t);
+      return m && m[2] ? (m[1] === 'profession' ? 'prof' : m[1]) + ': ' + m[2] : t;
+    };
     function tempFor(name, label, ranks) {
       const byType = new Map();
       for (const r of rows) {
         const t = typeFor(r.type, 'skills');
         const vals = [];
         if (r.skill) {
-          if (skillKey(r.skill) === skillKey(name)) {
+          if (skillKey(r.skill) === skillKey(name) || (label && label !== name && specKey(r.skill) === specKey(label))) {
             const x = evalBonus(r.formula, Object.assign({}, d.formulaVars, { ranks }));
             if (x !== null) vals.push(x);
           }

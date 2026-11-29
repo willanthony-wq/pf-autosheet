@@ -63,6 +63,38 @@ module.exports = function fixups(out, items) {
   // Touch of Serenity: at least once per day
   const ts = find('feat', 'Feat', 'Touch of Serenity');
   if (ts && ts.r.uses) { ts.r.uses.max = 'max(1, floor(level / 4))'; delete ts.r.uses.note; log.push('Touch of Serenity: at least 1 use'); }
+  // Swift Foot: "can be selected up to three times; its effects stack": each copy's +5 ft. stacks
+  const sf = find('choice', 'barbarian / Rage power', 'Swift Foot');
+  if (sf) { for (const b of sf.r.bonuses || []) if (b.target === 'speed') { b.type = 'Untyped (stacks)'; b.text = 'While raging (+5 ft. per copy, up to 3)'; } sf.r.note = 'Add the rage power once per copy taken (up to 3): each adds 5 ft.'; log.push('Swift Foot: stacks per copy'); }
+  // Divine anger: rage as a barbarian of inquisitor level - 3 (greater rage at barbarian 11 = inquisitor 14), like the Rage subdomain
+  const da = find('choice-power', 'Anger Inquisition (Inquisition)', 'Divine Anger');
+  if (da) {
+    const w = 'While raging (divine anger)';
+    da.r.bonuses = [{ target: 'str', value: 'cls >= 14 ? 6 : 4', type: 'Morale', situational: true, text: w }, { target: 'con', value: 'cls >= 14 ? 6 : 4', type: 'Morale', situational: true, text: w },
+      { target: 'will', value: 'cls >= 14 ? 3 : 2', type: 'Morale', situational: true, text: w }, { target: 'ac', value: -2, type: 'Untyped (stacks)', situational: true, text: w }];
+    da.r.note = 'Rage as a barbarian of inquisitor level - 3; rounds stack with barbarian rage rounds';
+    log.push('Divine Anger: rage bonuses (barbarian level = inquisitor level - 3)');
+  }
+  // Savage sailor: Profession (sailor) too, now that a bonus can name one profession
+  const ss2 = find('archetype', 'Sea Reaver', 'Savage Sailor');
+  if (ss2 && !(ss2.r.bonuses || []).some(b => /prof/i.test(b.skill || ''))) {
+    const tmpl = (ss2.r.bonuses || []).find(b => b.target === 'skill');
+    if (tmpl) { ss2.r.bonuses.push(Object.assign({}, tmpl, { skill: 'Prof: sailor' })); delete ss2.r.note; log.push('Savage Sailor: Profession (sailor)'); }
+  }
+  // ----- Paizo FAQ changes the owner approved (November 2026)
+  // Vindicator's shield ends when an opponent's attack roll hits the vindicator's AC (APG FAQ)
+  const vs = find('class', 'Holy Vindicator', "Vindicator's Shield");
+  if (vs) for (const b of vs.r.bonuses || []) if (b.target === 'note') b.text = "Sacred/profane AC bonus equal to your channel energy dice, until an opponent hits your AC with an attack roll (touch attacks count; spells with no attack roll don't), or 24 hours";
+  if (vs) log.push("Vindicator's Shield: ends on a hit against AC (FAQ)");
+  // Slayer studied target: its +1 (rising at 5, 10, 15, 20) also applies to Bluff, Knowledge, Perception, Sense Motive and Survival (ACG FAQ)
+  const KN = ['Arcana', 'Dungeoneering', 'Engineering', 'Geography', 'History', 'Local', 'Nature', 'Nobility', 'Planes', 'Religion'].map(k => 'Kn. ' + k);
+  const stSkills = ['Bluff', 'Perception', 'Sense Motive', 'Survival'].concat(KN);
+  if (ensure('class', 'Slayer', 'Studied Target', { bonuses: stSkills.map(skill => ({ target: 'skill', skill, value: '1 + floor(cls / 5)', type: 'Untyped (stacks)', situational: true, text: 'Against your studied target (skills)' })), note: 'Attack and damage come from the Studied Target effect; these are its skill bonuses (Paizo FAQ)' })) log.push('Slayer Studied Target: skill bonuses (FAQ)');
+  // Ragechemist rage mutagen: the Strength mutagen gives +6 instead of +4 (UC FAQ, in the data's text)
+  if (!find('archetype', 'Ragechemist', 'Rage Mutagen')) {
+    out.push({ k: 'archetype', o: 'Ragechemist', c: 'alchemist', n: 'Rage Mutagen', r: { bonuses: [{ target: 'str', value: 6, type: 'Alchemical', situational: true, text: 'Strength mutagen (rage mutagen: +6 instead of +4)' }], note: 'Replaces the Strength mutagen\'s +4 (alchemical bonuses don\'t stack, so the +6 counts)' } });
+    log.push('Ragechemist Rage Mutagen: Strength mutagen +6 (FAQ)');
+  }
   if (ensure('archetype', 'Chameleon', 'Misdirection', { uses: { max: 'ranks_bluff', unit: 'points', per: 'day', note: 'Stealth points equal to ranks in Bluff' } })) log.push('Misdirection: stealth points = Bluff ranks');
   // The sheet's Monk Flurry attack type already applies the chained monk's -2: no separate switch for it
   const fl = find('class', 'Monk', 'Flurry of Blows');
