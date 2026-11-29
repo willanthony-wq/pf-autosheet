@@ -454,8 +454,8 @@
     const saveRow = (k, label) => `<tr><td class="l ability-name">${label}</td><td>${rollBtn(label + ' save', `saves/${k}/total`, { big: false })}</td>
       <td>${out(`saves/${k}/base`, 'sign')}</td><td>${out(`saves/${k}/ability`, 'sign')}</td><td>${jumpOut(`saves/${k}/resist`, 'sign', 'effects', '', 'Resistance bonuses (cloaks…): edit on the Effects tab')}</td>
       <td>${inp(`saves/${k}/misc`, { type: 'num', aria: label + ' misc' })}</td><td>${jumpOut(`saves/${k}/temp`, 'sign', 'effects', '', 'From effects: edit on the Effects tab')}</td></tr>`;
-    const saves = card('Saving Throws', `<table><thead><tr><th class="l">Save</th><th>Total</th><th>Base</th><th>Ability</th><th>Resist</th><th>Misc</th><th>Temp</th></tr></thead>
-      <tbody>${saveRow('fort', 'Fortitude')}${saveRow('ref', 'Reflex')}${saveRow('will', 'Will')}</tbody></table>
+    const saves = card('Saving Throws', `<div class="scroll-x"><table><thead><tr><th class="l">Save</th><th>Total</th><th>Base</th><th>Ability</th><th>Resist</th><th>Misc</th><th>Temp</th></tr></thead>
+      <tbody>${saveRow('fort', 'Fortitude')}${saveRow('ref', 'Reflex')}${saveRow('will', 'Will')}</tbody></table></div>
       <div style="margin-top:8px">${field('Save notes', area('saves/notes', { rows: 2 }))}</div>`);
 
     const tile = (label, inner, extra) => `<div class="tile"><div class="label">${label}</div><div class="value">${inner}</div>${extra || ''}</div>`;
@@ -487,7 +487,7 @@
     const cf = card('Class Features', featureList('classFeatures'),
       { cls: 'span-2', tools: `<button class="btn small ghost" data-action="srd-class-features" title="Adds the features your classes get up to your level (Core, APG, ACG and other Paizo base classes), with their rules text">Add for my level</button><button class="btn small" data-action="add" data-list="classFeatures">+ Feature</button>` });
     const mythic = srcOn('MA') || +(ch.mythic && ch.mythic.tier) > 0 ? mythicCard() : '';
-    return `<div class="grid two">${identity}${classes}${abilities}${ext('PF_BUILD', 'pointBuyCard')}${hp}${saves}${defenses}${ext('PF_BUILD', 'prereqCard')}${traits}${cf}${mythic}</div>${classFeatureNames()}`;
+    return `<div class="grid two">${identity}${classes}${abilities}${ext('PF_BUILD', 'pointBuyCard')}${hp}${saves}${defenses}${ext('PF_BUILD', 'prereqCard')}${traits}${ext('PF_TRAITBOOK', 'card')}${cf}${mythic}</div>${classFeatureNames()}`;
   }
 
   // Archetypes chosen for a class, with a picker of that class's archetypes from the rules data
@@ -986,7 +986,7 @@
           <button class="btn small primary" data-action="attack" data-i="${i}" data-mode="full" title="Shift-click for a private roll">Full</button>
           <button class="btn small" data-action="attack" data-i="${i}" data-mode="single">Single</button>
           <button class="btn small" data-action="attack" data-i="${i}" data-mode="damage">Dmg</button></span></td></tr>`).join('');
-    const attacks = card('Attacks', atkRows ? `<div class="scroll-x"><table><tbody>${atkRows}</tbody></table></div>`
+    const attacks = card('Attacks', atkRows ? `<div class="scroll-x"><table class="atk-table"><tbody>${atkRows}</tbody></table></div>`
       : `<p class="muted">No attacks yet. <button class="btn small" data-action="add-weapon">+ Add a weapon</button></p>`,
       { cls: 'span-2', tools: `<button class="btn small ghost" data-action="tab" data-tab="combat">Edit</button>` });
 
@@ -2360,7 +2360,7 @@
         <td>${out(`${dp}/abilities/${a}/bonus`, 'sign')}</td>
         <td>${out(`${dp}/abilities/${a}/score`, '', 'calc big')}</td>
         <td>${rollBtn(M.ABILITY_NAMES[a] + ' check', `${dp}/abilities/${a}/mod`, { who })}</td></tr>`).join('');
-    const abil = card('Ability Scores', `<table><thead><tr><th class="l">Ability</th><th>Base</th><th title="Ability increases, templates">Adj.</th><th title="From buffs, feats, gear, evolutions">Bonus</th><th>Score</th><th>Mod</th></tr></thead><tbody>${abRows}</tbody></table>
+    const abil = card('Ability Scores', `<div class="scroll-x"><table><thead><tr><th class="l">Ability</th><th>Base</th><th title="Ability increases, templates">Adj.</th><th title="From buffs, feats, gear, evolutions">Bonus</th><th>Score</th><th>Mod</th></tr></thead><tbody>${abRows}</tbody></table></div>
       <p class="small muted">Type <span class="kbd">-</span> for a score the creature doesn't have (a construct's Con or Int).${dc.physBonus ? ` Str and Dex include the +${dc.physBonus} bonus from its level.` : ''}</p>`);
 
     // Hover or click a number to see what makes it (same breakdowns as the companion's Play card)

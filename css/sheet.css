@@ -192,7 +192,7 @@ tr.untrained td { color: var(--muted); }
 .list-row > input:first-child, .feat-row > input:nth-child(2) { font-weight: 600; }
 .trait-row { grid-template-columns: 90px 1fr 28px; }
 .res-row { grid-template-columns: 1fr 160px 28px 28px; align-items: center; }
-.counter { display: inline-flex; align-items: center; gap: 4px; }
+.counter { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; flex: none; }   /* "41 / 50" stays on one line; the name beside it wraps */
 .counter input { width: 46px; }
 
 /* Spells */
@@ -329,7 +329,10 @@ label.choice input { margin-top: 3px; accent-color: var(--accent); }
 .play-hp .big { font-size: 28px; }
 .play-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 @container (max-width: 520px) { .play-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.save-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.save-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.save-btn { min-width: 0; }
+.save-btn .roll.big-roll { max-width: 100%; }
+@container (max-width: 320px) { .save-btn .roll.big-roll { font-size: 16px; padding: 4px 6px; } .save-row { gap: 4px; } }   /* +19 saves fit a narrow column */
 .save-btn, .ab-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .save-btn .label, .ab-cell .label { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .ability-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 12px; }
@@ -343,7 +346,8 @@ label.choice input { margin-top: 3px; accent-color: var(--accent); }
 .play-spell-level:first-child { border-top: 0; }
 .spell-names { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
 .spell-btn { font-weight: 500; }
-.spell-chip { display: inline-flex; align-items: center; gap: 1px; }
+.spell-chip { display: inline-flex; align-items: center; gap: 1px; max-width: 100%; }
+.spell-chip .spell-btn { white-space: normal; flex-wrap: wrap; gap: 0 4px; text-align: left; min-width: 0; overflow-wrap: anywhere; }   /* long names and notes wrap in a narrow column */
 /* Magic abilities on weapons and armor (Combat tab), and the wand/scroll/potion maker (Gear tab) */
 .magic-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; }
 .magic-chip { gap: 4px; cursor: default; }
@@ -368,7 +372,7 @@ tr.spare-tr td { background: color-mix(in srgb, var(--line) 30%, transparent); }
 .play-res { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 0; border-top: 1px solid var(--line); }
 .play-res:first-child { border-top: 0; }
 /* Starred resources: highlighted and listed first */
-.res-name { display: inline-flex; align-items: center; gap: 4px; }
+.res-name { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
 .star-btn { border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; padding: 0 2px; color: var(--muted); }
 .star-btn:hover { color: var(--accent); }
 .star-btn.on { color: #d4a017; }
@@ -506,7 +510,8 @@ tr.effect-bonuses .effect-bonus-box { position: sticky; left: 8px; width: min(88
 .timed-list { display: grid; gap: 4px; }
 .timed-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; border-bottom: 1px dashed var(--line); }
 .timed-row:last-child { border-bottom: 0; }
-.dur-input { width: 7.5em; flex: none; text-align: right; }
+input.dur-input { width: 7.5em; flex: none; text-align: right; }   /* input. beats the full-width text input rule */
+.timed-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 .conc-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .conc-row select { max-width: 13em; }
 
@@ -558,3 +563,13 @@ dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 .fb-pre.ok { color: var(--good); }
 .fb-pre.warn { color: var(--bad); }
 .fb-p { display: block; }
+/* Play tab Attacks in a narrow column: the weapon and its numbers on one line, the buttons under them */
+@container (max-width: 380px) {
+  .atk-table, .atk-table tbody { display: block; }
+  .atk-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; padding: 4px 0; border-top: 1px solid var(--line); }
+  .atk-table tr:first-child { border-top: 0; }
+  .atk-table td { display: block; border-top: 0; padding: 0; }
+  .atk-table td:nth-child(2) { text-align: right; }
+  .atk-table td:last-child { grid-column: 1 / -1; }
+  .atk-table td:last-child > .inline { justify-content: flex-start !important; }
+}
