@@ -3254,9 +3254,9 @@
       return;
     }
     const el = e.target;
+    narrowSrdList(el);   // every box with SRD suggestions, bound or not (the wand/scroll/potion maker's spell box)
     if (!el.dataset || !el.dataset.bind) return;
     if (el.tagName === 'SELECT' || el.type === 'checkbox') return; // handled on change
-    narrowSrdList(el);
     if (window.PF_SRD && (el.value === window.PF_SRD.CUSTOM || el.value === window.PF_SRD.USE_SRD)) {
       const parts = el.dataset.bind.split('/'); const field = parts.pop();
       const row = pathGet(App.ch, parts.join('/'));
