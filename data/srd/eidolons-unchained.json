@@ -1,0 +1,1770 @@
+{
+ "table": {
+  "hd": [
+   1,
+   2,
+   3,
+   3,
+   4,
+   5,
+   6,
+   6,
+   7,
+   8,
+   9,
+   9,
+   10,
+   11,
+   12,
+   12,
+   13,
+   14,
+   15,
+   15
+  ],
+  "bab": [
+   1,
+   2,
+   3,
+   3,
+   4,
+   5,
+   6,
+   6,
+   7,
+   8,
+   9,
+   9,
+   10,
+   11,
+   12,
+   12,
+   13,
+   14,
+   15,
+   15
+  ],
+  "good": [
+   2,
+   3,
+   3,
+   3,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6,
+   6,
+   6,
+   7,
+   7,
+   8,
+   8,
+   8,
+   9,
+   9,
+   9
+  ],
+  "bad": [
+   0,
+   0,
+   1,
+   1,
+   1,
+   1,
+   2,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   3,
+   4,
+   4,
+   4,
+   4,
+   5,
+   5
+  ],
+  "skills": [
+   4,
+   8,
+   12,
+   12,
+   16,
+   20,
+   24,
+   24,
+   28,
+   32,
+   36,
+   36,
+   40,
+   44,
+   48,
+   48,
+   52,
+   56,
+   60,
+   60
+  ],
+  "feats": [
+   1,
+   1,
+   2,
+   2,
+   2,
+   3,
+   3,
+   3,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6,
+   6,
+   6,
+   7,
+   7,
+   8,
+   8
+  ],
+  "armor": [
+   0,
+   2,
+   2,
+   2,
+   4,
+   4,
+   6,
+   6,
+   6,
+   8,
+   8,
+   10,
+   10,
+   10,
+   12,
+   12,
+   14,
+   14,
+   14,
+   16
+  ],
+  "phys": [
+   0,
+   1,
+   1,
+   1,
+   2,
+   2,
+   3,
+   3,
+   3,
+   4,
+   4,
+   5,
+   5,
+   5,
+   6,
+   6,
+   7,
+   7,
+   7,
+   8
+  ],
+  "pool": [
+   1,
+   2,
+   3,
+   3,
+   4,
+   5,
+   6,
+   6,
+   7,
+   8,
+   9,
+   9,
+   10,
+   11,
+   12,
+   12,
+   13,
+   14,
+   15,
+   15
+  ],
+  "maxAttacks": [
+   3,
+   3,
+   3,
+   4,
+   4,
+   4,
+   4,
+   4,
+   5,
+   5,
+   5,
+   5,
+   5,
+   6,
+   6,
+   6,
+   6,
+   6,
+   7,
+   7
+  ],
+  "special": {
+   "1": "Darkvision, link, share spells",
+   "2": "Evasion",
+   "5": "Ability score increase",
+   "6": "Devotion",
+   "9": "Multiattack",
+   "10": "Ability score increase",
+   "14": "Improved evasion",
+   "15": "Ability score increase"
+  }
+ },
+ "baseForms": {
+  "Aberrant": {
+   "s": "Horror Realms",
+   "speed": "20 ft., swim 20 ft.",
+   "natural": 2,
+   "abilities": {
+    "str": 12,
+    "dex": 13,
+    "con": 16,
+    "int": 7,
+    "wis": 10,
+    "cha": 11
+   },
+   "attacks": [
+    [
+     "Bite",
+     1,
+     true,
+     "1d6"
+    ],
+    [
+     "Tentacles",
+     1,
+     true,
+     "1d6"
+    ]
+   ],
+   "free": [
+    "Bite",
+    "Tentacle Mass"
+   ],
+   "good": [
+    "fort",
+    "will"
+   ],
+   "d": "Starting Statistics: Size Medium; Speed 20 ft., swim 20 ft.; AC +2 natural armor; Saves Fort (good), Ref (poor), Will (good); Attack bite (1d6), tentacles (1d6); Ability Scores Str 12, Dex 13, Con 16, Int 7, Wis 10, Cha 11. Its free evolutions depend on the subtype (the aberrant subtype also gets grab [tentacle mass]). Tentacle Mass (Ex) (Horror Realms): The eidolon grows a thick mass of tentacles that can be used as a primary natural weapon. The tentacles deal 1d8 points of damage if the eidolon is Medium. Eidolons with the grab evolution that is linked to a tentacle mass can use that ability to grapple foes of up to the eidolon's size, and they can also use this evolution in place of the serpentine base form to qualify for the constrict evolution. Requirements: Aberrant subtype."
+  }
+ },
+ "subtypes": [
+  {
+   "n": "Aberrant",
+   "s": "Horror Realms",
+   "align": "Chaotic evil, chaotic neutral, neutral, or neutral evil",
+   "forms": [
+    "Aberrant",
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Aberrant": [
+     "Bite",
+     "Grab (tentacle mass)",
+     "Tentacle Mass"
+    ],
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Quadruped": [
+     "Bite",
+     "Limbs (legs)",
+     "Limbs (legs)"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Grab (bite)",
+     "Reach (bite)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Alien entities from the farthest stars, the lightless depths of the Darklands, the sea itself, or even a lunatic's nightmares have long intrigued summoners who become obsessed with the monstrous form. While most summoners call upon outsiders from the Great Beyond, some discover the secret to summoning alien entities from strange corners of the Material Plane. These summoned minions are known as aberrant eidolons. Aberrant eidolons share many abilities and physical features with the nonoutsider aberrations that dwell in forgotten or nameless reaches of reality, but these malformed entities are still outsiders like any other eidolon for the purposes of determining which spells affect them.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "Starting at 1st level, aberrant eidolons gain the following class skills in place of those normally gained by eidolons: Escape Artist, Intimidate, Knowledge (pick one), Perception, Stealth, and Climb, Fly, or Swim (pick one). The summoner can choose four additional skills to be class skills for his eidolon. Aberrant eidolons count as both aberrations and outsiders for spells and effects. They gain a +4 racial bonus on saving throws against mind-affecting effects."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, aberrant eidolons add 1 point to their evolution pools."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, aberrant eidolons gain immunity to mind-affecting effects (including morale bonuses)."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Blindsense"
+     ],
+     "d": "At 12th level, aberrant eidolons gain DR 5/slashing. They also gain the blindsense evolution as a bonus evolution."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Blindsight"
+     ],
+     "d": "At 16th level, aberrant eidolons gain the blindsight evolution. They also gain telepathy with a range of up to 100 feet."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, aberrant eidolons gain the ability to use transmogrify as a quickened spell-like ability once per day. These eidolons can gain the benefit of a transmogrify spell any number of times per day."
+    }
+   ]
+  },
+  {
+   "n": "Aeon",
+   "s": "Plane-Hopper's Handbook",
+   "align": "Neutral",
+   "forms": [
+    "Biped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Serpentine": [
+     "Limbs (arms)",
+     "Tail",
+     "Slam"
+    ]
+   },
+   "d": "Created to monitor a specific duality, an aeon eidolon often proves frustratingly headstrong in enforcing its own interpretation of balance.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "At 1st level, aeon eidolons gain the envisaging ability (Pathfinder RPG Bestiary 2 305). Aeon eidolons halve the armor and natural armor bonuses they gain per level, but gain an equal deflection bonus to their AC. They also gain a +4 bonus on saving throws against poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, aeon eidolons gain the benefits of the moderate fortification armor special ability and cannot be tripped."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Flight (magic)"
+     ],
+     "d": "At 8th level, aeon eidolons gain the flight evolution (using magic) with a speed equal to their base speed."
+    },
+    {
+     "l": 12,
+     "n": "Influence Emotions or Time",
+     "d": "At 12th level, aeon eidolons gain the ability to influence either emotions or time as a standard action, as chosen by the summoner. Whenever the summoner gains a level, he can change which ability the eidolon influences. When affecting emotions, an aeon eidolon affects up to five targets within 30 feet as crushing despair. A target can negate this effect with a successful Will save (DC = 14 + the eidolon's Charisma modifier). For each target that fails its save, the eidolon can affect one other creature within 30 feet as good hope. The caster level equals the eidolon's Hit Dice, and the save DC is equal to 10 + half the eidolon's Hit Dice + the eidolon's Charisma modifier. When affecting time, the ability functions in the same way, but the eidolon affects primary targets as slow and secondary targets as haste. The eidolon can use this ability once per day for every 5 Hit Dice it has."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, aeon eidolons become immune to critical hits, poison, and sneak attacks."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, aeon eidolons gain the ability to cast moment of prescience (CL 20th) as a spell-like ability three times per day."
+    }
+   ]
+  },
+  {
+   "n": "Agathion",
+   "s": "Pathfinder Unchained",
+   "align": "Neutral good",
+   "forms": [
+    "Biped",
+    "Quadruped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Quadruped": [
+     "Limbs (legs)",
+     "Limbs (legs)",
+     "Bite"
+    ]
+   },
+   "d": "Patient and enlightened liaisons of the good-aligned Outer Planes, agathion eidolons seek to vanquish evil and protect that which is good. Agathion eidolons always have aspects of a single animal or creature, rather than a hodgepodge of several. Though they have patience for summoners with unorthodox methods and even those who stray from the path of good, they will not brook their powers being used for evil ends. An agathion eidolon seeks to bring its summoner closer to its own enlightenment.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (electricity)"
+     ],
+     "d": "Starting at 1st level, agathion eidolons gain the resistance (electricity) evolution. They also gain a +4 bonus on saving throws against poison and petrification."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, agathion eidolons gain cold resistance 10 and sonic resistance 10."
+    },
+    {
+     "l": 8,
+     "n": "Lay on Hands",
+     "d": "At 8th level, agathion eidolons gain lay on hands as paladins with levels equal to their Hit Dice."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, agathion eidolons gain DR 5/evil. They also gain immunity to petrification and the truespeech ability (see the agathion subtype on page 306 of Pathfinder RPG Bestiary 2)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (electricity)"
+     ],
+     "d": "At 16th level, agathion eidolons lose the resistance (electricity) evolution, and instead gain the immunity (electricity) evolution. They also gain the agathion's speak with animals ability (see the agathion subtype on page 306 of Bestiary 2)."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, agathion eidolons gain detect thoughts as a spell-like ability at will and also increase their damage reduction to DR 10/evil."
+    }
+   ]
+  },
+  {
+   "n": "Ancestor",
+   "s": "Blood of the Beast",
+   "align": "Any (no alignment subtypes)",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ]
+   },
+   "d": "Whether created by bonding with the soul of a petitioner that was the summoner's ancestor in life or calling upon the impressions of such a soul left behind on the Ethereal Plane or the Akashic Record, ancestor eidolons are outsiders cast in the mold of mortals, and exhibit extraordinary skill and talent. They usually appear as idealized versions of the bodies they possessed while still alive, but distinctive and proud. Ancestor eidolons lend whatever aid they can to their summoner, who typically has some form of familial connection with the eidolon, be it by blood, honor, or devotion.",
+   "evo": [
+    {
+     "l": 1,
+     "n": "Racial Traits",
+     "d": "At 1st level, an ancestor eidolon gains all of the racial traits associated with its summoner's race; a summoner who isn't a 0-Hit Die creature must choose one 0-Hit Die race of his choice from the Pathfinder RPG Core Rulebook. For any effect dependent on class level, an ancestor eidolon uses its total Hit Dice instead (such as with the human's skilled racial trait). An ancestor eidolon counts as a creature of its chosen race's type and subtype for all effects, except for the purpose of meeting feat prerequisite requirements. An ancestor eidolon gains only the standard racial traits of its race; it cannot select alternate racial traits."
+    },
+    {
+     "l": 4,
+     "n": "Simple Class Template",
+     "d": "At 4th level, the ancestor eidolon chooses one of the following simple class templates (Pathfinder RPG Monster Codex 246): fighter, rogue, or sorcerer. It gains the abilities noted under the template's quick rules as if it were a creature with 1 Hit Die. The eidolon does not gain any abilities that a character with 1 level in the class associated with the chosen template wouldn't have. For instance, a 1-HD creature with the rogue simple template would normally gain the evasion and uncanny dodge abilities, but an ancestor eidolon that chooses the rogue simple template does not gain these abilities since a 1st-level rogue would not have evasion or uncanny dodge."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Skilled",
+      "Skilled"
+     ],
+     "d": "At 8th level, the ancestor eidolon gains the skilled evolution with two skills that are on the list of class skills of the class associated with the eidolon's chosen simple class template."
+    },
+    {
+     "l": 12,
+     "n": "Simple Class Template (5 HD)",
+     "d": "At 12th level, the ancestor eidolon gains the abilities noted under its chosen simple class templates as if it were a creature with 5 Hit Dice, rather than 1 Hit Die. The eidolon doesn't gain any abilities that a character with 5 levels in the class associated with the chosen template wouldn't have."
+    },
+    {
+     "l": 16,
+     "n": "Bonus Feat",
+     "d": "At 16th level, the ancestor eidolon gains a bonus feat, chosen from the following list: Dodge, Great Fortitude, Improved Initiative, Iron Will, Lightning Reflexes, Toughness, or any feat that lists the eidolon's chosen race as a prerequisite. The eidolon must meet all of the chosen feat's prerequisites."
+    },
+    {
+     "l": 20,
+     "n": "Simple Class Template (10 HD)",
+     "d": "At 20th level, the ancestor eidolon gains the abilities noted under its chosen simple class templates as if it were a creature with 10 Hit Dice, rather than 5 Hit Dice. The eidolon doesn't gain any abilities that a character with 10 levels in the class associated with the chosen template wouldn't have."
+    }
+   ]
+  },
+  {
+   "n": "Angel",
+   "s": "Pathfinder Unchained",
+   "align": "Any good",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ]
+   },
+   "d": "Hailing from the higher planes, angel eidolons are creatures of exquisite beauty. They usually appear in idealized humanoid forms, with smooth skin, shining hair, and bright eyes. Angel eidolons are impeccably honorable, trustworthy, and diplomatic, but they do not shy away from confrontation when facing off against evil and its minions.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (acid)",
+      "Resistance (cold)"
+     ],
+     "d": "At 1st level, angel eidolons gain the resistance (acid) and resistance (cold) evolutions. They also gain a +4 bonus on saving throws against poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, angel eidolons gain electricity resistance 10 and fire resistance 10."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Flight"
+     ],
+     "d": "At 8th level, angel eidolons grow large, feathery wings, gaining the flight evolution."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, angel eidolons gain DR 5/evil. They also gain immunity to petrification and the truespeech ability (see the angel subtype on page 310 of the Bestiary)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (acid)",
+      "Immunity (cold)"
+     ],
+     "d": "At 16th level, angel eidolons lose the resistance (acid) and resistance (cold) evolutions, and instead gain the immunity (acid) and immunity (cold) evolutions."
+    },
+    {
+     "l": 20,
+     "n": "Protective Aura",
+     "d": "At 20th level, angel eidolons gain the protective aura ability (see the angel subtype on page 310 of the Bestiary)."
+    }
+   ]
+  },
+  {
+   "n": "Archon",
+   "s": "Pathfinder Unchained",
+   "align": "Lawful good",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ]
+   },
+   "d": "Summoned from heaven, archon eidolons are the embodiments of righteousness. They often take on powerful, graceful forms, rippling with muscles but refined in their movements. Archon eidolons are totally dedicated to the cause of good, and have little patience for those who violate their oaths and ideals—including the summoner who called them. Archons will do whatever it takes to stop the advance of evil and protect the innocent.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (electricity)",
+      "Skilled (Intimidate)"
+     ],
+     "d": "At 1st level, archon eidolons gain the resistance (electricity) evolution and the skilled (Intimidate) evolution. They also gain a +4 bonus on saving throws against poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, archon eidolons add 1 point to their evolution pools."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Ability Increase"
+     ],
+     "d": "At 8th level, archon eidolons gain the ability increase evolution, applied to an ability score the summoner chooses."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, archon eidolons gain DR 5/evil. They also gain immunity to petrification and the truespeech ability (see the archon subtype on page 310 of the Bestiary)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (electricity)"
+     ],
+     "d": "At 16th level, archon eidolons lose the resistance (electricity) evolution and skilled (Intimidate) evolution, and instead gain the immunity (electricity) evolution. In addition, they gain the aura of menace ability (see the archon subtype on page 310 of the Bestiary)."
+    },
+    {
+     "l": 20,
+     "n": "Greater Teleport",
+     "d": "At 20th level, archon eidolons gain the ability to use greater teleport at will, as the spell (caster level 14th), except they can teleport only themselves and up to 50 pounds of carried objects."
+    }
+   ]
+  },
+  {
+   "n": "Astral",
+   "s": "Plane-Hopper's Handbook",
+   "align": "Neutral",
+   "forms": [
+    "Biped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Magic Attacks",
+     "Reach (bite)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "While some resemble ouroboroses, most astral eidolons are spun from raw thought or the husks of Astral travelers whose silver cords broke.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "At 1st level, astral eidolons gain immunity to aging as well as a +4 bonus on saving throws against curses, diseases, and poisons. A summoner's class level is halved for the purpose of determining the rate at which his astral eidolon's Strength and Dexterity increase."
+    },
+    {
+     "l": 4,
+     "n": "Augment Summoning",
+     "d": "At 4th level, astral eidolons gain the ability to augment their masters' summoning abilities three times per day. To do so, the astral eidolon must ready an action to meld with a summoned creature. The summoner can use his summon monster spell-like ability or cast a summon monster spell while the astral eidolon is summoned and readied to activate this ability. The eidolon physically melds with one summoned creature as it appears, during which time the eidolon cannot be harmed or take actions of its own except to end the effect as a standard action. The eidolon must be adjacent to or share the space where the summoned creature will appear. The effect ends either when the spell ends, when the summoned creature is slain or dismissed, or when either the summoner or eidolon ends the effect as a standard action, after which the summoned creature disappears and the eidolon appears in the creature's space and is staggered until the beginning of the summoner's next turn. When melded with a summoned creature, the eidolon grants the summoned creature one or more evolutions the eidolon has (maximum 1 point worth of evolutions for every 3 Hit Dice the eidolon has) and a number of temporary hit points equal to 1d8 plus the eidolon's number of Hit Dice. The summoned creature must conform to any limitations of the evolution (for example, it must have wings in order to gain the wing buffet evolution). Furthermore, the summoned creature cannot gain more than one natural attack in this way, though it can replace the damage of its natural weapons with that dealt by the evolution, provided the natural weapons are similar. For effects dependent on Hit Dice, use the eidolon's Hit Dice."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Flight (magic)"
+     ],
+     "d": "At 8th level, astral eidolons gain the flight evolution (using magic) with a speed equal to their base speed."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, astral eidolons gain the ability to augment their master's summoning two additional times per day. When the eidolon melds with a summoned creature, that creature also gains the eidolon's evasion and devotion abilities."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, astral eidolons gain immunity to curses, diseases, and poisons. They also increase by 50% the number of evolution points their summoners can divert using the aspect and greater aspect abilities. If the summoner lacks the aspect ability, he gains this ability but can divert only 1 evolution point. The summoner no longer takes penalties to his ability scores for aging, cannot be magically aged, and does not age retroactively when leaving a plane with the timeless planar trait. Ability score bonuses from age still accrue, and the summoner still dies of old age when his time is up."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, astral eidolons can simultaneously meld with each creature summoned by the summoner's summon monster spell-like ability or summon monster spells, and the eidolon does not reappear automatically until each of the creatures is slain. Alternatively, the eidolon can meld with one summoned creature without disappearing, though the eidolon is staggered until the effect ends."
+    }
+   ]
+  },
+  {
+   "n": "Azata",
+   "s": "Pathfinder Unchained",
+   "align": "Chaotic good",
+   "forms": [
+    "Biped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Serpentine": [
+     "Limbs (arms)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Embodiments of the untamable beauty and noble passion of Elysium, azata eidolons have wild and beautiful features. They often take graceful forms reminiscent of elves or fey, but they occasionally appear like lillends, with serpentine tails. Azata eidolons are flighty and independent, and they often have their own ideas about how to defeat evil or have a good time. Thus, an azata eidolon is likely to balk if its summoner commands it to perform offensive or nefarious actions. On the other hand, an azata eidolon in sync with its summoner is a passionate and devoted companion.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (electricity)",
+      "Weapon Training (martial)"
+     ],
+     "d": "At 1st level, azata eidolons gain the resistance (electricity) evolution and the 4-point weapon training evolution (proficiency in martial weapons)."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, azata eidolons gain cold resistance 10 and fire resistance 10."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Flight"
+     ],
+     "d": "At 8th level, azata eidolons grow large, feathery wings, gaining the flight evolution."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, azata eidolons gain DR 5/evil. They also gain immunity to petrification and the truespeech ability (see the azata subtype on page 311 of the Bestiary)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (electricity)",
+      "Ability Increase"
+     ],
+     "d": "At 16th level, azata eidolons lose the resistance (electricity) evolution, and instead gain the immunity (electricity) evolution. They also gain the ability increase evolution, applied to an ability score of the summoner's choice."
+    },
+    {
+     "l": 20,
+     "n": "Energy Form",
+     "d": "At 20th level, an azata eidolon gains the ability to switch between its normal form and an energy form as a standard action. In its energy form, an azata eidolon is incorporeal and doubles its fly speed, but it can't make natural or manufactured weapon attacks; it can, however, activate any spell-like ability evolutions it possesses."
+    }
+   ]
+  },
+  {
+   "n": "Daemon",
+   "s": "Pathfinder Unchained",
+   "align": "Neutral evil",
+   "forms": [
+    "Aberrant",
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Aberrant": [
+     "Bite",
+     "Tentacle Mass"
+    ],
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Quadruped": [
+     "Limbs (legs)",
+     "Limbs (legs)",
+     "Bite"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Reach (bite)",
+     "Reach (sting)",
+     "Sting",
+     "Tail"
+    ]
+   },
+   "d": "The agents of horrible deaths, daemon eidolons desire the utter annihilation of all things. Their forms vary wildly depending on which type of death they embody, and daemon eidolons sometimes represent a more obscure kind of death than the most famous daemons. Daemon eidolons wish to sow death and misery through a variety of means. Most are capable of seeing the big picture, and will obediently follow even a neutral summoner. Ending lives is a typical part of an adventurer's career, so following along with a summoner gives a daemon eidolon many opportunities to gather mortal soul energy for its own dark and inscrutable purposes.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (acid)"
+     ],
+     "d": "Starting at 1st level, daemon eidolons gain the resistance (acid) evolution as well as a +4 bonus on saving throws against death effects, disease, and poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, daemon eidolons gain cold resistance 10, electricity resistance 10, and fire resistance 10."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, daemon eidolons add 1 point to their evolution pools."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, daemon eidolons gain DR 5/good. They also gain immunity to death effects, disease, and poison."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (acid)"
+     ],
+     "d": "At 16th level, daemon eidolons lose the resistance (acid) evolution, and instead gain the immunity (acid) evolution. They also gain telepathy (Bestiary 305)."
+    },
+    {
+     "l": 20,
+     "n": "Devour Soul",
+     "d": "At 20th level, as a standard action, a daemon eidolon can devour a portion of the soul of a dying creature or a creature that died no earlier than 1 round ago. This kills the creature and provides the daemon eidolon a profane bonus on attack rolls, saving throws, and skill checks for 24 hours. The bonus is equal to +1 per 5 Hit Dice the slain creature possessed. A creature whose soul was devoured in this way requires resurrection or more powerful magic to return from the dead."
+    }
+   ]
+  },
+  {
+   "n": "Deepwater",
+   "s": "Blood of the Sea",
+   "align": "Chaotic evil, chaotic neutral, neutral, or neutral evil",
+   "forms": [
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Serpentine": [
+     "Bite",
+     "Grab (tail slap)",
+     "Reach (tail slap)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "The vast, lightless reaches of the sea are home to creatures of unimaginable power with connections to dangerous planes. A few rare summoners attempt to conjure forth eidolons from these cold, alien depths, drawing forth utterly inhuman allies with squirming tentacles and gnashing beaks. Although these eidolons may superficially resemble primeval beasts such as aboleths, krakens, or monstrous squids or eels—if they resemble any previously encountered deep-sea life-form at all—they are outsiders like any other eidolon for the purposes of spells and effects that affect them.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Gills",
+      "Resistance (cold)",
+      "Swim"
+     ],
+     "d": "Starting at 1st level, deepwater eidolons gain the gills, resistance (cold), and swim evolutions."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, deepwater eidolons gain the jet ability at a speed of 200 feet (Pathfinder RPG Bestiary 2 298) and increase the range of their darkvision to 120 feet."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Poison"
+     ],
+     "d": "At 8th level, deepwater eidolons gain the poison evolution for all tail slap and tentacle attacks, although the poison can be used only once per round. The summoner can spend 2 evolution points to make this poison deal Constitution damage instead of Strength damage, as normal for the poison evolution."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Rend (tentacles)"
+     ],
+     "d": "At 12th level, deepwater eidolons gain DR 5/magic. They also gain the rend evolution for tentacle attacks rather than claw attacks."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (cold)"
+     ],
+     "d": "At 16th level, deepwater eidolons lose the resistance (cold) evolution and instead gain the immunity (cold) evolution."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, deepwater eidolons gain constant freedom of movement and fast healing 5."
+    }
+   ]
+  },
+  {
+   "n": "Demon",
+   "s": "Pathfinder Unchained",
+   "align": "Chaotic evil",
+   "forms": [
+    "Aberrant",
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Aberrant": [
+     "Bite",
+     "Tentacle Mass"
+    ],
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Quadruped": [
+     "Limbs (legs)",
+     "Limbs (legs)",
+     "Bite"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Improved Damage (bite)",
+     "Reach (bite)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Raw destruction given material substance, demon eidolons form out of the Abyss's stew of soul energy, leading some scholars to speculate that the summoner's arts are related to the magical tampering that gave rise to the first demons. Demon eidolons revel in causing destruction and inflicting suffering, and they will do so for their summoners without question, taking pleasure in whatever havoc they can create. For a demon eidolon, the means justify the ends.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (electricity)",
+      "Resistance (fire)"
+     ],
+     "d": "Starting at 1st level, demon eidolons gain the resistance (electricity) and resistance (fire) evolutions as well as a +4 bonus on saving throws against poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, demon eidolons gain acid resistance 10 and cold resistance 10."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, demon eidolons lose the +4 bonus on saving throws against poison and gain immunity to poison. They also add 1 point to their evolution pools."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Ability Increase"
+     ],
+     "d": "At 12th level, demon eidolons gain DR 5/good. They also gain the ability increase evolution in an ability score of the summoner's choice."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (electricity)"
+     ],
+     "d": "At 16th level, demon eidolons lose the resistance (electricity) evolution, and instead gain the immunity (electricity) evolution. They also gain telepathy (Bestiary 305)."
+    },
+    {
+     "l": 20,
+     "n": "True Seeing",
+     "d": "At 20th level, demon eidolons gain true seeing as a constant spell-like ability."
+    }
+   ]
+  },
+  {
+   "n": "Devil",
+   "s": "Pathfinder Unchained",
+   "align": "Lawful evil",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ]
+   },
+   "d": "Corruptors, tempters, and despoilers, devil eidolons often serve their summoners obediently and efficiently, all in a long-term attempt to damn the summoner's soul to the deepest depths of Hell. While some types of devils have truly unusual forms, devil eidolons have found that the more traditional bipedal form allows them to build up a strong rapport with their summoners—and consequently to corrupt them—more easily than if they possessed a more monstrous appearance.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (fire)",
+      "Skilled (Bluff)"
+     ],
+     "d": "Starting at 1st level, devil eidolons gain the resistance (fire) evolution and the skilled (Bluff) evolution. They also gain a +4 bonus on saving throws against poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, devil eidolons gain acid resistance 10 and cold resistance 10."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Skilled (Diplomacy)"
+     ],
+     "d": "At 8th level, devil eidolons gain the skilled (Diplomacy) evolution and gain immunity to poison."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, devil eidolons gain DR 5/good. They also gain see in darkness (see the devil subtype on page 311 of the Bestiary)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (fire)"
+     ],
+     "d": "At 16th level, devil eidolons lose the resistance (fire) evolution, and instead gain the immunity (fire) evolution. They also gain telepathy (Bestiary 305)."
+    },
+    {
+     "l": 20,
+     "n": "Regeneration",
+     "d": "At 20th level, devil eidolons gain regeneration 5 (good weapons, good spells). They are still banished to Hell as normal for eidolons if they take enough damage."
+    }
+   ]
+  },
+  {
+   "n": "Div",
+   "s": "Pathfinder Unchained",
+   "align": "Neutral evil",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ]
+   },
+   "d": "Formed of hatred and spite, div eidolons seek to despoil and ruin all things beautiful and joyous. Div eidolons particularly resent having mortal masters, and seek to doom their summoners to existences full of suffering and loss. Each div eidolon has a unique compulsion it must follow—usually something similar to the doru's obsession with secrets—that leads it to bargain its loyalty for something the summoner provides. The div's summoner uses his eidolon's compulsion to entrap and control the eidolon. Still, div eidolons never fully give in, and continue to plot ways they might corrupt that which their masters hold dearest.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (fire)"
+     ],
+     "d": "Starting at 1st level, div eidolons gain the resistance (fire) evolution. They also gain a +4 bonus on saving throws against poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, div eidolons gain acid resistance 10 and electricity resistance 10."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, div eidolons add 1 point to their evolution pools and immunity to poison."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, div eidolons gain DR 5/good. They also gain see in darkness (see the div subtype on page 305 of Pathfinder RPG Bestiary 3)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (fire)"
+     ],
+     "d": "At 16th level, div eidolons lose the resistance (fire) evolution, and instead gain the immunity (fire) evolution. They also gain telepathy (Bestiary 305)."
+    },
+    {
+     "l": 20,
+     "n": "Greater Teleport",
+     "d": "At 20th level, div eidolons gain the ability to use greater teleport at will, as per the spell (caster level 14th), except they can teleport only themselves and up to 50 pounds of carried objects."
+    }
+   ]
+  },
+  {
+   "n": "Elemental",
+   "s": "Pathfinder Unchained",
+   "align": "Neutral",
+   "forms": [
+    "Aberrant",
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Aberrant": [
+     "Bite",
+     "Tentacle Mass"
+    ],
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Quadruped": [
+     "Limbs (legs)",
+     "Limbs (legs)",
+     "Bite"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Improved Natural Armor",
+     "Reach (bite)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Pulled in from one of the four elemental planes, these eidolons are linked to one of the four elements: air, earth, fire, or water. Generally, an elemental eidolon appears as a creature made entirely of one element, but there is some variation. Elemental eidolons are decidedly moderate in their views and actions. They tend to avoid the conflicts of others when they can and seek to maintain balance. The only exception is when facing off against emissaries of their opposing elements, which they hate utterly.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Immunity"
+     ],
+     "d": "The base evolutions of an elemental eidolon depend entirely on its chosen element. When first summoning an elemental eidolon, the summoner must select air, earth, fire, or water. Once made, this choice cannot be changed. The eidolon gains the following evolutions and abilities, which can vary depending on its element. At 1st level, all elemental eidolons gain immunity to paralysis and sleep. In addition, air elemental eidolons gain the immunity (electricity) evolution. Earth elemental eidolons gain the immunity (acid) evolution. Fire elemental eidolons gain the immunity (fire) evolution. Water elemental eidolons gain the immunity (cold) evolution."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, all elemental eidolons add 1 point to their evolution pools."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, air elemental eidolons gain the flight evolution (using magic) with a speed equal to their base speed. Earth elemental eidolons gain the burrow evolution. Fire elemental eidolons increase their base speed by 20 feet. Water elemental eidolons gain the swim evolution twice, gaining a swim speed equal to their base speed + 20 feet. They also gain the gills evolution, which allows them to breathe underwater."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, all elemental eidolons gain immunity to bleed, poison, and stun. In addition, they can no longer be flanked."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, all elemental eidolons gain immunity to critical hits and do not take additional damage from precision-based attacks, such as sneak attack."
+    },
+    {
+     "l": 20,
+     "n": "Elemental Mastery",
+     "d": "At 20th level, an air elemental eidolon gains the whirlwind ability (Bestiary 306), with a maximum height of 15 feet (30 feet for a Large air elemental) and dealing 1d6 points of damage (1d8 for a Large air elemental). Earth elemental eidolons gain the earth mastery ability (Bestiary 122) and DR 5/—. Fire elemental eidolons gain the energy attacks (fire) evolution and the burn ability (Bestiary 298). Water elemental eidolons gain the drench and vortex abilities (Bestiary 126). The vortex ability works as the air elemental eidolon's whirlwind ability (except as noted in the vortex ability's description)."
+    }
+   ]
+  },
+  {
+   "n": "Genie",
+   "s": "Elemental Master's Handbook",
+   "align": "Chaotic good, chaotic neutral, lawful evil, lawful neutral, or neutral",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ]
+   },
+   "d": "Genies are elemental beings that take humanoid forms, and genie eidolons often vacillate between humble kowtowing and biting observations about the summoner's foibles that make the eidolon look superior.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Weapon Training (martial)",
+      "Resistance (one energy type)"
+     ],
+     "d": "At 1st level, genie eidolons gain the 4-point weapon training evolution as well as the resistance evolution for any one energy type."
+    },
+    {
+     "l": 4,
+     "n": "Grow in Size",
+     "d": "At 4th level, genie eidolons gain the ability to grow in size twice per day as a full-round action. This grants them the large evolution for 1 round per Hit Die they have, increases the size of their equipment for the duration, and does not stack with other size-changing effects. Genie eidolons who later purchase the large evolution lose this ability, but they add 1 point to their evolution pools."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, genie eidolons gain either the flight evolution (using magic) with a speed equal to their base speed; the burrow evolution; or the gills evolution, plus the swim evolution twice, gaining a swim speed equal to their base speed + 20 feet."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Immunity (selected energy type)"
+     ],
+     "d": "At 12th level, genie eidolons lose the resistance evolution gained at 1st level and instead gain the immunity evolution to the selected energy type. They can also cast plane shift as a spell-like ability once per day (CL 12th), but only to transport willing targets to the Astral Plane, Elemental Planes, or Material Plane."
+    },
+    {
+     "l": 16,
+     "n": "Wish Granted",
+     "d": "At 16th level, once per day as a standard action, genie eidolons can cast cleanse or greater evolution surge (CL 16th) on themselves as a spell-like ability, but only in response to their masters' spoken wish (such as “I wish you were stronger”). The master can make such a wish as a free action."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, genie eidolons gain the 20th-level base evolutions of an elemental eidolon of any one element."
+    }
+   ]
+  },
+  {
+   "n": "Inevitable",
+   "s": "Pathfinder Unchained",
+   "align": "Lawful neutral",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ]
+   },
+   "d": "Implacable and ceaseless in their fight against chaos and those who break natural laws, inevitables make loyal, if literal-minded, companions for lawful summoners. Summoners of inevitables generally get along well with axiomites, who share their understanding of the process of forging and modifying an inevitable. Inevitable eidolons appear as a mixture between clockwork constructs and idealized humanoid statues.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "At 1st level, inevitable eidolons count as both constructs and outsiders for the purpose of effects such as the bane weapon special ability and the favored enemy class feature. They gain a +4 bonus on saving throws against death effects, disease, necromancy effects, paralysis, poison, sleep, and stun."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, inevitable eidolons gain a +4 bonus on saving throws against mind-affecting effects and immunity to nonlethal damage, fatigue, and exhaustion."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, inevitable eidolons gain immunity to death effects, disease, and poison."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, inevitable eidolons gain DR 5/chaotic. They also gain immunity to sleep, as well as the true speech ability (see the inevitable subtype on page 307 of Bestiary 2)."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, inevitable eidolons lose the +4 bonus on saving throws against necromancy effects and gain immunity to ability damage, ability drain, energy drain, and necromancy effects."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, inevitable eidolons gain immunity to paralysis, sleep, stun, and any effect that requires a Fortitude save (unless the effect also works on objects)."
+    }
+   ]
+  },
+  {
+   "n": "Kami",
+   "s": "Wilderness Origins",
+   "align": "Any non-evil (no alignment subtype; native subtype instead)",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ]
+   },
+   "d": "Kami eidolons are spirits of nature bound to an unchained summoner. They seek to protect their wards, but because of their summoner's bond, they have more flexibility choosing their wards than most of their kind.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (fire)",
+      "Weapon Training (martial)"
+     ],
+     "d": "At 1st level, a kami eidolon gains the resistance (fire) evolution and the 4-point weapon training evolution (proficiency in martial weapons)."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, a kami eidolon gains acid resistance 10 and cold resistance 10."
+    },
+    {
+     "l": 8,
+     "n": "Ward",
+     "d": "At 8th level, a kami eidolon can declare a ward once per day as a standard action. Its ward must be an object, a plant, or a creature with an Intelligence score of 2 or less, and the ward maintains the designation for 1 hour. So long as a kami eidolon is within 60 feet of its ward, it and its ward gain a +2 sacred bonus on saving throws."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Fast Healing"
+     ],
+     "d": "At 12th level, a kami eidolon gains the 4-point version of the fast healing evolution and the merge with ward ability. A kami eidolon automatically emerges from its ward if they are merged when that object or creature ceases to be the eidolon's ward."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, kami eidolons are immune to bleed, mind-affecting, petrification, and polymorph effects."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, a kami eidolon increases the fast healing from its fast healing evolution by 2 points whenever it is within 30 feet of its ward; while the kami is merged with its ward, the ward gains the same amount of fast healing."
+    }
+   ]
+  },
+  {
+   "n": "Kyton",
+   "s": "Curse of the Crimson Throne (PFRPG)",
+   "align": "Lawful evil",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Improved Natural Armor",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ]
+   },
+   "d": "Scholars of the exquisiteness of agony and explorers of the limitations of the flesh, kytons understand the mortal form is a blank canvas aching for transformation. They appear as humanoids, save that they are covered in piercings, draped with chains, and bear grisly body modifications. Kyton eidolons gain access to the tentacle and web evolutions, but kyton eidolon tentacles and webs always appear as animated chains.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (cold)",
+      "Skilled (Heal)"
+     ],
+     "d": "At 1st level, kyton eidolons gain the resistance (cold) and skilled (Heal) evolutions. They also gain proficiency with the spiked chain."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, a kyton eidolon adds 1 point to its evolution pool."
+    },
+    {
+     "l": 8,
+     "n": "Unnerving Gaze",
+     "d": "At 8th level, a kyton eidolon gains an unnerving gaze that manipulates the perceptions of those who look upon it. Unlike typical gaze weapons, a kyton eidolon's unnerving gaze can affect only one creature per round when the kyton directs its gaze at the target on its turn as a free action. An unnerving gaze has a range of 30 feet, and can be negated by a successful Will save. Any creature that fails the save becomes sickened by the kyton's grisly modifications for 1 round. A kyton eidolon is immune to the unnerving gazes of other kytons, and the kyton's summoner is immune to its unnerving gaze. This is a mind-affecting fear effect. The save DC is Charisma-based."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, a kyton eidolon gains DR 5/good. The effects of a kyton eidolon's unnerving gaze now persist for 1d3 rounds, and as a free action, a kyton can target up to two creatures per round with its gaze on its turns."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (cold)"
+     ],
+     "d": "At 16th level, a kyton eidolon loses the resistance (cold) evolution, and gains the immunity (cold) evolution in its place. The effects of a kyton eidolon's unnerving gaze now stagger the target for 1 round, and as a free action, a kyton eidolon can target up to three creatures per round with its gaze."
+    },
+    {
+     "l": 20,
+     "n": "Regeneration",
+     "d": "At 20th level, a kyton eidolon gains regeneration 5 (good weapons, good spells). It is still banished to the Shadow Plane as normal for an eidolon if it takes enough damage."
+    }
+   ]
+  },
+  {
+   "n": "Plant",
+   "s": "Ultimate Wilderness",
+   "align": "Any (no alignment subtypes)",
+   "forms": [
+    "Cactus",
+    "Conifer",
+    "Fungus",
+    "Leaf",
+    "Seaweed"
+   ],
+   "formEvo": {
+    "Cactus": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Sting"
+    ],
+    "Conifer": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Fungus": [
+     "Bite",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Leaf": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Seaweed": [
+     "Limbs (arms)",
+     "Slam",
+     "Swim",
+     "Swim"
+    ]
+   },
+   "d": "Plant eidolons consist of vegetable matter infused with raw natural spiritual power.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (electricity)",
+      "Resistance (sonic)"
+     ],
+     "d": "At 1st level, plant eidolons gain low-light vision as well as the resistance (electricity) and resistance (sonic) evolutions."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, plant eidolons gain constant pass without trace and they can change shape into plants of the size category corresponding to their base form with results similar to tree shape."
+    },
+    {
+     "l": 8,
+     "n": "Speak with Plants",
+     "d": "At 8th level, plant eidolons gain the ability to use speak with plants for 1 minute per Hit Die per day with any plants related to the eidolon's base form. These minutes need not be consecutive."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, plant eidolons gain immunity to paralysis, poison, sleep, and stun."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, plant eidolons gain the ability to use commune with nature once per day and can use their speak with plants ability at will."
+    },
+    {
+     "l": 20,
+     "evo": [
+      "Immunity (electricity)",
+      "Immunity (sonic)"
+     ],
+     "d": "At 20th level, plant eidolons gain a +8 resistance bonus on saving throws against mind-affecting effects. They lose their resistance (electricity) and resistance (sonic) evolutions and instead gain the immunity (electricity) and immunity (sonic) evolutions."
+    }
+   ]
+  },
+  {
+   "n": "Protean",
+   "s": "Pathfinder Unchained",
+   "align": "Chaotic neutral",
+   "forms": [
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Serpentine": [
+     "Bite",
+     "Grab (tail slap)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Serpentine beings of pure chaos, proteans seek to reshape reality. Protean eidolons appreciate creative summoners who often rebuild their forms and make liberal use of the transmogrify spell. Beyond that, protean eidolons are happy to work with their summoners for any purpose, though they are quick to remind their summoners that while they have a mutually beneficial relationship, they are not servants.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (acid)",
+      "Grab"
+     ],
+     "d": "At 1st level, protean eidolons gain the resistance (acid) evolution as well as the grab evolution, tied to an attack type of the summoner's choice. Whenever the summoner changes the protean eidolon's evolutions, he can also change the attack type for grab."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, protean eidolons gain electricity resistance 10 and sonic resistance 10."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Constrict"
+     ],
+     "d": "At 8th level, protean eidolons gain the constrict evolution."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Blindsense",
+      "Flight (magic)"
+     ],
+     "d": "At 12th level, protean eidolons gain DR 5/lawful. They also gain the blindsense evolution and the ability to fly without wings with perfect maneuverability, as the flight evolution with 4 points spent."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (acid)"
+     ],
+     "d": "At 16th level, protean eidolons lose the resistance (acid) evolution and instead gain the immunity (acid) evolution. They also gain the amorphous anatomy ability (see the protean subtype on page 308 of Bestiary 2)."
+    },
+    {
+     "l": 20,
+     "n": "Change Shape",
+     "d": "At 20th level, protean eidolons gain constant freedom of movement and the protean version of the change shape (greater polymorph) ability (see the protean subtype on page 308 of Bestiary 2)."
+    }
+   ]
+  },
+  {
+   "n": "Psychopomp",
+   "s": "Pathfinder Unchained",
+   "align": "Neutral",
+   "forms": [
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Quadruped": [
+     "Bite",
+     "Limbs (legs)",
+     "Limbs (legs)"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Pull (bite)",
+     "Reach (bite)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Stewards, chroniclers, and guides of all things that die, psychopomps make dispassionate yet loyal eidolons. When they deal with the world of mortals, psychopomp eidolons nearly always wear masks. They do not tolerate summoners who traffic with daemons, undead, and other entities that interfere with the transmigration of souls, but otherwise they are comfortable with most actions on the summoner's part. When the summoner dies, a psychopomp eidolon personally escorts him to the afterlife and serves as an expert witness when it is time for him to be judged.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "Starting at 1st level, psychopomp eidolons gain immunity to death effects, disease, and poison."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, psychopomp eidolons gain cold resistance 10 and electricity resistance 10."
+    },
+    {
+     "l": 8,
+     "n": "Spirit Touch",
+     "d": "At 8th level, psychopomp eidolons gain the spirit touch ability (see the psychopomp subtype on page 308 of Pathfinder RPG Bestiary 4) and add 1 point to their evolution pools."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, psychopomp eidolons gain DR 5/adamantine. They also gain the spiritsense ability (see the psychopomp subtype on page 308 of Bestiary 4)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Ability Increase"
+     ],
+     "d": "At 16th level, psychopomp eidolons gain the ability increase evolution, applied to an ability score of the summoner's choice. They also gain the ability to cast invisibility (self only) as a spell-like ability at will."
+    },
+    {
+     "l": 20,
+     "evo": [
+      "Immunity (cold)",
+      "Immunity (electricity)"
+     ],
+     "d": "At 20th level, psychopomp eidolons increase their damage reduction to 10/adamantine and gain the immunity (cold) and immunity (electricity) evolutions."
+    }
+   ]
+  },
+  {
+   "n": "Radiant",
+   "s": "Plane-Hopper's Handbook",
+   "align": "Neutral",
+   "forms": [
+    "Biped",
+    "Quadruped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Bite",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Quadruped": [
+     "Claws",
+     "Limbs (legs)",
+     "Limbs (legs)"
+    ]
+   },
+   "d": "Practically glowing with the Positive Energy Plane's potential, radiant eidolons make for passionate, if judgmental, companions that often have avian features.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "Radiant eidolons are immune to death effects and energy drain. They can exist comfortably on the Positive Energy Plane and do not benefit or suffer from the positive-dominant planar trait. Whenever radiant eidolons are subjected to a magical healing effect, they regain 1 additional hit point per die rolled."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, radiant eidolons' natural attacks can strike incorporeal targets as though they were ghost touch weapons. Radiant eidolons glow as light with an effective spell level equal to half their Hit Dice (round down); they can suppress or resume this effect as a standard action."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Flight"
+     ],
+     "d": "At 8th level, radiant eidolons grow feathery wings, gaining the flight evolution."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Fast Healing"
+     ],
+     "d": "At 12th level, radiant eidolons gain the fast healing evolution."
+    },
+    {
+     "l": 16,
+     "d": "At 16th level, radiant eidolons gain the ability to cast cure serious wounds three times per day. When a radiant eidolon's summoner dies or falls unconscious within 60 feet as a result of hit point loss, the eidolon can die as an immediate action to grant the summoner the benefits of breath of life. The caster level for both abilities equals the eidolon's Hit Dice."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, radiant eidolons deal an additional 2 points of damage per die rolled against undead creatures when attacking with the energy attacks or breath weapon evolutions. Whenever radiant eidolons are subjected to a magical healing effect, the effect functions at its full potential, as if enhanced by Maximize Spell."
+    }
+   ]
+  },
+  {
+   "n": "Shadow",
+   "s": "Blood of Shadows",
+   "align": "Any nongood",
+   "forms": [
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Claws",
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ],
+    "Quadruped": [
+     "Limbs (legs)",
+     "Limbs (legs)",
+     "Bite"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Improved Natural Armor",
+     "Reach (bite)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "Shadow is a new eidolon subtype available to the variant of the summoner class presented in Pathfinder RPG Pathfinder Unchained. Summoned from the dreary shadowscapes of the Shadow Plane, shadow eidolons are grim, colorless mockeries of creatures that inhabit the Material Plane. Shadow eidolons resent being pulled into the unbearable brightness of the Material Plane. Despite this, shadow eidolons serve their summoners with somberness, acknowledging that shadow cannot exist without light.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (cold)",
+      "Resistance (electricity)"
+     ],
+     "d": "At 1st level, shadow eidolons gain the resistance (cold) and resistance (electricity) evolutions. They also gain the ability to cast darkness as a spell-like ability three times per day. The caster level for this spell-like ability is equal to the eidolon's Hit Dice."
+    },
+    {
+     "l": 4,
+     "n": "Shadow Blend",
+     "d": "At 4th level, shadow eidolons effortlessly blend into the shadows, giving them concealment (20% miss chance) in any illumination other than bright light. In dim light or darkness, shadow eidolons have a 50% miss chance instead of the normal 20% miss chance; this doesn't grant the eidolons total concealment. A shadow eidolon can suspend or resume this ability as a free action."
+    },
+    {
+     "l": 8,
+     "d": "At 8th level, shadow eidolons gain DR 5/magic and increase the range of their darkvision to 90 feet. In addition, they add 1 point to their evolution pools."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, shadow eidolons lose the ability to cast darkness as a spell-like ability and instead gain the ability to cast deeper darkness as a spell-like ability three times per day. In addition, they gain the see in darkness universal monster ability."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Spell Resistance"
+     ],
+     "d": "At 16th level, shadow eidolons' damage reduction increases to DR 10/magic and they gain the spell resistance evolution."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, shadow eidolons increase the range of their darkvision to 120 feet and gain the ability to cast shadow step as a spell-like ability at will. Three times per day, a shadow eidolon can quicken this spell-like ability, functioning as the Quicken Spell-Like Ability feat."
+    }
+   ]
+  },
+  {
+   "n": "Storykin",
+   "s": "Plane-Hopper's Handbook",
+   "align": "Varies (matches the chosen harrow card; within one step of the summoner)",
+   "forms": [
+    "Biped",
+    "Quadruped",
+    "Serpentine"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Quadruped": [
+     "Limbs (legs)",
+     "Limbs (legs)",
+     "Slam"
+    ],
+    "Serpentine": [
+     "Bite",
+     "Grab (tail slap)",
+     "Tail",
+     "Tail Slap"
+    ]
+   },
+   "d": "The storykin are avatars of the harrow deck's cards, brought to life through the power of the Harrowed Realm. Most of the storykin are limited in their autonomy, spending their lives acting out the roles in the stories they originated from. The form and alignment of a storykin eidolon is dependent on the harrow card the eidolon is based on. You can reference an actual harrow deck for these eidolons, but you can also simulate the suit and alignment of an eidolon from a harrow deck as detailed on page 293 of Pathfinder Campaign Setting: The Inner Sea World Guide.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Resistance (sonic)"
+     ],
+     "d": "The first time a summoner summons a storykin eidolon, he must select a specific harrow card, typically one that features a creature, such as the Paladin, the Rabbit Prince, or the Tyrant. This choice determines the eidolon's base form, alignment, and overall appearance, as the eidolon resembles the creature from the chosen card. Harrow cards without an obvious creature instead manifest as a generic humanoid creature made of colorful patchwork cloth. A storykin eidolon's alignment matches the alignment of the chosen harrow card and still must be within one step of the summoner's alignment. The suit of the chosen harrow card determines the abilities of the storykin eidolon as it evolves. When the summoner gains a level, he can choose a different harrow card and thus a different base form, alignment, and appearance. At 1st level, a storykin eidolon gains the resistance (sonic) evolution. In addition, storykin eidolons of the suit of hammers and suit of shields gain a +2 bonus on Fortitude saving throws. Storykin eidolons of the suit of books and suit of keys gain a +2 bonus on Reflex saving throws. Storykin eidolons of the suit of crowns and suit of stars gain a +2 bonus on Will saving throws."
+    },
+    {
+     "l": 4,
+     "d": "At 4th level, a storykin eidolon gains cold resistance 10 and electricity resistance 10."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Ability Increase (harrow suit ability)"
+     ],
+     "d": "At 8th level, a storykin eidolon gains the ability increase evolution, applied to the ability score corresponding to its harrow suit."
+    },
+    {
+     "l": 12,
+     "d": "At 12th level, a storykin eidolon gains immunity to bleed, poison, and stun. It also gains DR 5/adamantine."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (sonic)"
+     ],
+     "d": "At 16th level, a storykin eidolon loses the resistance (sonic) evolution and instead gains the immunity (sonic) evolution. It also gains immunity to mind-affecting effects."
+    },
+    {
+     "l": 20,
+     "evo": [
+      "Ability Increase (harrow suit ability)"
+     ],
+     "d": "At 20th level, a storykin eidolon gains immunity to all types of ability damage and ability drain against the ability score corresponding to its harrow suit and immunity to energy drain. It also gains the ability increase evolution again, applied to the same ability score that was increased at 8th level."
+    }
+   ]
+  },
+  {
+   "n": "Twinned",
+   "s": "Legacy of the First World",
+   "align": "Any",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Limbs (arms)",
+     "Limbs (legs)"
+    ]
+   },
+   "d": "Just like a summoner, a twinned eidolon learns to use weapons and magic. While twinned eidolons are ethically more flexible than most eidolons, they are quite adamant about being treated as equals and not as servants. They demonstrate an eerie consistency with the summoner's manner of thinking, providing similar answers to questions and reacting similarly to startling events. This subtype is restricted to twinned summoners.",
+   "evo": [
+    {
+     "l": 1,
+     "evo": [
+      "Weapon Training",
+      "Skilled (Disguise)"
+     ],
+     "d": "A twinned eidolon gains the weapon training evolution. The twinned eidolon also gains the skilled (Disguise) evolution. The racial bonus provided by this evolution is doubled when the eidolon is impersonating the twinned summoner."
+    },
+    {
+     "l": 4,
+     "n": "Summoner Spell",
+     "d": "At 4th level, a twinned eidolon can cast a summoner spell once per day as a spell-like ability. The spell must be one known by the eidolon's summoner and must be at least 1 level lower than the highest-level spell the summoner can cast. The eidolon must have a Charisma score of at least 10 + the spell level. The caster level for this spell-like ability is equal to the eidolon's Hit Dice minus 2. The save DC is 10 + half the eidolon's HD + the eidolon's Charisma modifier."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Shared Slot"
+     ],
+     "d": "At 8th level, a twinned eidolon gains the shared slot evolution. Shared Slot (Su): Select a magic item slot. A magic item worn by the eidolon in that slot remains active even if the summoner is also wearing a magic item in that slot. This evolution can be selected more than once. Each time an eidolon selects this evolution, it applies to a new slot. Requirements: Twinned eidolon."
+    },
+    {
+     "l": 12,
+     "evo": [
+      "Extra Feat"
+     ],
+     "d": "At 12th level, a twinned eidolon gains DR 5/magic. The eidolon also gains the extra feat evolution. Extra Feat (Ex): The eidolon gains an extra feat. It must meet the prerequisites of the feat. Requirements: Twinned eidolon."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Skilled",
+      "Ability Increase"
+     ],
+     "d": "At 16th level, a twinned eidolon gains the skilled evolution and the ability increase evolution, applied to a skill and an ability score of the summoner's choice."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, a twinned eidolon gains fast healing 5."
+    }
+   ]
+  },
+  {
+   "n": "Void",
+   "s": "Plane-Hopper's Handbook",
+   "align": "Neutral or neutral evil",
+   "forms": [
+    "Biped"
+   ],
+   "formEvo": {
+    "Biped": [
+     "Bite",
+     "Limbs (legs)",
+     "Skilled (Stealth)",
+     "Wing Buffet"
+    ]
+   },
+   "d": "Like the sharp-angled sceaduinars they resemble, void eidolons exult in entropy and resent anything bearing even a hint of life—including their summoners.",
+   "evo": [
+    {
+     "l": 1,
+     "d": "Void eidolons have negative energy affinity (Pathfinder RPG Bestiary 2 299) and are immune to death effects, disease, energy drain, and poison."
+    },
+    {
+     "l": 4,
+     "evo": [
+      "Resistance (cold)"
+     ],
+     "d": "At 4th level, void eidolons gain the resistance (cold) evolution. Their natural attacks can strike incorporeal targets as though they were ghost touch weapons."
+    },
+    {
+     "l": 8,
+     "evo": [
+      "Flight"
+     ],
+     "d": "At 8th level, void eidolons can use their wings to fly, gaining the flight evolution. When selecting the energy attacks evolution, void eidolons can instead choose to deal 1d6 points of negative energy damage on a successful hit; this damage does not heal creatures."
+    },
+    {
+     "l": 12,
+     "n": "Energy Drain",
+     "d": "At 12th level, void eidolons gain the lifesense ability (Bestiary 2 298). They also gain the energy drain ability (1 negative level) with their bite attacks, though they can drain only a total number of levels per day equal to half their Hit Dice (rounded down)."
+    },
+    {
+     "l": 16,
+     "evo": [
+      "Immunity (cold)"
+     ],
+     "d": "At 16th level, void eidolons lose the resistance (cold) evolution and instead gain the immunity (cold) evolution. They also gain DR 5/adamantine."
+    },
+    {
+     "l": 20,
+     "d": "At 20th level, void eidolons can bestow up to 2 negative levels with a successful bite attack, and the number of negative levels they can bestow per day increases by their Constitution modifier. Their damage reduction increases to DR 10/adamantine."
+    }
+   ]
+  }
+ ]
+}

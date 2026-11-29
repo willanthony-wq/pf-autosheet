@@ -509,3 +509,17 @@ tr.effect-bonuses .effect-bonus-box { position: sticky; left: 8px; width: min(88
 .dur-input { width: 7.5em; flex: none; text-align: right; }
 .conc-row { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
 .conc-row select { max-width: 13em; }
+
+/* Building tools: point buy, prerequisites, level-up wizard, wealth by level */
+.ok-text { color: var(--good); }
+.warn-chip { border-color: var(--bad); color: var(--bad); }
+.prereq-block { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--line); }
+.prereq-list { margin: 4px 0 0; padding-left: 18px; }
+.prereq-list li { margin: 2px 0; }
+.wbl { margin: 6px 0 0; }
+dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow: auto; }
+.lu-step { margin: 10px 0; padding-top: 8px; border-top: 1px solid var(--line); }
+.lu-step h3 { margin: 0 0 6px; }
+.lu-classes { display: grid; gap: 4px; }
+.lu-diff td { padding: 2px 8px 2px 0; }
+.lu-todo li { margin: 4px 0; }

@@ -174,6 +174,9 @@
   const srcOn = s => !s || !(App.ch && (App.ch.settings.disabledSources || []).includes(s));
   const srdOn = x => !SRD || !SRD.enabled || SRD.enabled(x);
 
+  const EXT_ACTIONS = {};   // click actions added by js/build.js and js/party.js
+  const ext = (name, fn, ...args) => { const X = window[name]; return X && typeof X[fn] === 'function' ? X[fn](...args) : ''; };
+
   // ---------- Compute & output refresh ----------
   function recompute() {
     try { App.d = E.compute(App.ch); } catch (e) { console.error(e); toast('Calculation error: ' + e.message); }
@@ -288,11 +291,12 @@
       <tfoot><tr><td class="l"><strong>Total</strong></td><td>${out('level')}</td><td></td><td>${out('bab', 'sign')}</td>
         <td>${out('baseSaves/fort', 'sign')}</td><td>${out('baseSaves/ref', 'sign')}</td><td>${out('baseSaves/will', 'sign')}</td><td></td></tr></tfoot>
       </table></div>
+      ${ext('PF_BUILD', 'classNotes')}
       <div class="fields" style="margin-top:10px">
         ${field('Favored class: bonus HP', inp('fcb/hp', { type: 'num' }))}
         ${field('Favored class: bonus skill ranks', inp('fcb/skills', { type: 'num' }))}
         ${field('Favored class: other', inp('fcb/other'))}
-      </div>`, { tools: `<button class="btn small" data-action="add-class">+ Class</button>`, cls: 'span-2' });
+      </div>`, { tools: `<button class="btn small primary" data-action="level-up" title="Add a level: hit points, favored class bonus, feat, ability increase, skill ranks and spells, step by step">Level up</button><button class="btn small" data-action="add-class">+ Class</button>`, cls: 'span-2' });
 
     const abilRows = M.ABILITIES.map(a => `<tr>
       <td class="l ability-name">${M.ABILITY_NAMES[a]}</td>
@@ -363,7 +367,7 @@
     const cf = card('Class Features', featureList('classFeatures'),
       { cls: 'span-2', tools: `<button class="btn small ghost" data-action="srd-class-features" title="Adds the features your classes get up to your level (Core, APG, ACG and other Paizo base classes), with their rules text">Add for my level</button><button class="btn small" data-action="add" data-list="classFeatures">+ Feature</button>` });
     const mythic = srcOn('MA') || +(ch.mythic && ch.mythic.tier) > 0 ? mythicCard() : '';
-    return `<div class="grid two">${identity}${classes}${abilities}${hp}${saves}${defenses}${traits}${cf}${mythic}</div>${classFeatureNames()}`;
+    return `<div class="grid two">${identity}${classes}${abilities}${ext('PF_BUILD', 'pointBuyCard')}${hp}${saves}${defenses}${ext('PF_BUILD', 'prereqCard')}${traits}${cf}${mythic}</div>${classFeatureNames()}`;
   }
 
   // Archetypes chosen for a class, with a picker of that class's archetypes from the rules data
@@ -2739,6 +2743,7 @@
       <div class="coins">${['pp', 'gp', 'sp', 'cp'].map(coin).join('')}
         <label class="inline small">${chk('carry/coins')} Coins have weight (50 = 1 lb)</label>
         <span class="small muted">Worth ${out('gear/money', 'gp', '')} · gear ${out('gear/itemValue', 'gp', '')}</span></div>
+      ${ext('PF_BUILD', 'wblHtml')}
       <div class="scroll-x"><table class="inventory">
         <thead><tr><th class="l">Item</th><th>Qty</th><th title="Weight of one, in lb.">Wt (each)</th><th title="Value of one, in gp">Value (gp)</th><th title="Counts toward your load">Carried</th><th class="l">Notes</th><th></th></tr></thead>
         <tbody>${rows || '<tr><td colspan="7" class="l small muted">Nothing yet. Add items, or pick one from the list as you type to fill in its weight and price.</td></tr>'}</tbody></table></div>
@@ -3314,6 +3319,11 @@
       'test-discord': () => { saveDiscordSettings(false); rollCheck('Test roll', 0, false, true); },
       'clear-log': () => { App.log = []; lsSet(LS.log, []); renderLog(); },
     };
+    if (!handlers[a] && EXT_ACTIONS[a]) {
+      if (el.tagName === 'BUTTON' || el.tagName === 'A') e.preventDefault();
+      EXT_ACTIONS[a](el, e, priv);
+      return;
+    }
     if (handlers[a]) {
       if (el.tagName === 'BUTTON' || el.tagName === 'A') e.preventDefault();
       // "+ something" buttons: put the cursor in the new row's first field
@@ -4555,6 +4565,11 @@
     // Uses counters, rolls and switches for class features: once loaded, draw again
     if (window.PF_RULES) window.PF_RULES.load().then(() => { if (App.ch) render(); });
   }
+  // ---------- Tools in other files (js/build.js, js/party.js): they use these internals through window.PF_UI
+  // and add click actions to EXT_ACTIONS
+  window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
+    changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
+    addClassFeatures, spellFailure, classOptions, standardBonuses, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();

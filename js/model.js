@@ -252,6 +252,11 @@
       // Mythic Adventures: path, tier, mythic power used today, the path's 1st-tier feature, the ability score
       // raised at tiers 2/4/6/8/10, and mythic abilities (base abilities and path abilities, with bonuses)
       mythic: { path: '', tier: 0, powerUsed: 0, feature: '', boosts: ['', '', '', '', ''], abilities: [] },
+      // Character building: point-buy budget and which ability each 4th-level increase went to ({ 4: 'str', 8: 'dex' })
+      build: { pointBuy: '', boosts: {} },
+      // Play tab Combat card: the round (0 = not in combat) and the attack options ticked; timers on conditions (rounds left)
+      combat: { round: 0, sit: {} },
+      condRounds: {},
     };
   }
 
