@@ -897,17 +897,18 @@
         if (info.perDay === null && !lv.spells.length) return '';
         const n = L > 0 && typeof info.perDay === 'number' ? info.perDay : 0;
         const pips = n ? `<span class="slot-pips">${Array.from({ length: Math.min(n, 20) }, (_, k) => `<button class="pip${k < (lv.used || 0) ? ' used' : ''}" data-action="pip" data-l="${L}" data-k="${k}" aria-label="Slot ${k + 1}"></button>`).join('')}</span>` : '';
-        const named = lv.spells.filter(s => s.name);
-        const names = named.filter(s => s.fav).concat(named.filter(s => !s.fav)).map(s => { const si = lv.spells.indexOf(s); return spellChip(`spellcasting/levels/${L}/spells/${si}`, s,
-          `<button class="btn small spell-btn" data-action="cast" data-l="${L}" data-i="${si}" title="Cast (Shift-click: private)">${esc(s.name)}${s.prepared ? ` <span class="sub">${esc(s.prepared)}</span>` : ''}${spellSummary(s) ? ` <span class="sub">· ${esc(spellSummary(s))}</span>` : ''}</button>`); }).join('');
+        const prepMode = isPreparedCaster() && ch.spellcasting.levels.some(l => l.spells.some(s => prepCount(s) > 0)) && !App.showBook;
+        const named = lv.spells.filter(s => s.name && (!prepMode || prepCount(s) > 0));
+        const names = named.filter(s => s.fav).concat(named.filter(s => !s.fav)).map(s => { const si = lv.spells.indexOf(s), pc = prepCount(s); return spellChip(`spellcasting/levels/${L}/spells/${si}`, s,
+          `<button class="btn small spell-btn${pc && castCount(s) >= pc && !castsFromPrepared() ? ' spent' : ''}" data-action="cast" data-l="${L}" data-i="${si}" title="Cast (Shift-click: private)">${esc(s.name)}${pc ? ` <span class="sub">${castsFromPrepared() ? 'prepared' : `${Math.max(0, pc - castCount(s))}/${pc}`}</span>` : (s.prepared ? ` <span class="sub">${esc(s.prepared)}</span>` : '')}${spellSummary(s) ? ` <span class="sub">· ${esc(spellSummary(s))}</span>` : ''}</button>`); }).join('');
         return `<div class="play-spell-level"><div class="inline"><strong>${L === 0 ? 'Cantrips' : 'Level ' + L}</strong><span class="sub">DC ${info.dc}${info.perDay !== null ? ' · ' + esc(String(info.perDay)) + '/day' : ''}</span>${pips}</div><div class="spell-names">${names || '<span class="sub">none listed</span>'}</div></div>`;
       }).join('');
       const slaItems = ch.spellcasting.sla.flatMap((g, gi) => g.items.filter(x => x.name).map(x => ({ g, gi, x, xi: g.items.indexOf(x) })));
       const slas = slaItems.filter(o => o.x.fav).concat(slaItems.filter(o => !o.x.fav)).map(({ g, gi, x, xi }) => spellChip(`spellcasting/sla/${gi}/items/${xi}`, x,
         `<button class="btn small spell-btn" data-action="cast-sla" data-g="${gi}" data-i="${xi}">${esc(x.name)} <span class="sub">${esc(g.label)}${x.uses !== '' && x.uses !== undefined ? ' · ' + esc(x.uses) + ' left' : ''}${spellSummary(x) ? ' · ' + esc(spellSummary(x)) : ''}</span></button>`)).join('');
       const asf = spellFailure();
-      spells = card(`Spells${d.spells.className ? ' · ' + d.spells.className : ''}`, (asf ? `<p class="small warn-text" style="margin:0 0 6px">Arcane spell failure ${asf}%: casting rolls for it (Still Spell avoids it).</p>` : '') + blocks + (d.spells.data ? concentrationRow() : '') + (slas ? `<h3 style="margin:8px 0 4px">Spell-like abilities</h3><div class="spell-names">${slas}</div>` : ''),
-        { tools: `<button class="btn small ghost" data-action="rest">Rest</button><button class="btn small ghost" data-action="tab" data-tab="spells">Edit</button>` });
+      spells = card(`Spells${d.spells.className ? ' · ' + d.spells.className : ''}`, metamagicChips() + (asf ? `<p class="small warn-text" style="margin:0 0 6px">Arcane spell failure ${asf}%: casting rolls for it (Still Spell avoids it).</p>` : '') + blocks + (d.spells.data ? concentrationRow() : '') + (slas ? `<h3 style="margin:8px 0 4px">Spell-like abilities</h3><div class="spell-names">${slas}</div>` : ''),
+        { tools: `${isPreparedCaster() ? `<button class="btn small ghost" data-action="prepare-spells" title="Choose the spells you prepare today">Prepare</button><button class="btn small ghost${App.showBook ? ' on' : ''}" data-action="toggle-book" title="Show every spell you know, not just the ones prepared">${App.showBook ? 'Prepared only' : 'All spells'}</button>` : ''}<button class="btn small ghost" data-action="rest">Rest</button><button class="btn small ghost" data-action="tab" data-tab="spells">Edit</button>` });
     }
 
     // Resources and magic item charges, each with a star: starred ones are highlighted and listed first
@@ -1132,7 +1133,148 @@
     const c = d.classes.find(x => x.name === cls), lv = c ? c.level : 0;
     const free = ASF_FREE[cls] || {}, cat = { Unarmored: 0, Light: 1, Medium: 2, Heavy: 3 }[d.armor.armorCat] || 0;
     const allow = typeof free.armor === 'function' ? free.armor(lv) : (free.armor || 0);
-    return (cat > allow ? (d.armor.armor.asf || 0) : 0) + (free.shield ? 0 : (d.armor.shield.asf || 0));
+    const pct = v => (v > 0 && v <= 1 ? Math.round(v * 100) : Math.round(+v || 0));   // the armor table keeps it as a fraction (0.2)
+    return pct(cat > allow ? (d.armor.armor.asf || 0) : 0) + pct(free.shield ? 0 : (d.armor.shield.asf || 0));
+  }
+
+  // ----- Prepared spells: the spells listed at each level are your spellbook (or the spells you can prepare); "Prepare
+  // for the day" sets how many of each you prepared (the x marks), and casting one counts it off
+  const PREPARED = /^(Wizard|Witch|Cleric|Druid|Paladin|Ranger|Magus|Alchemist|Investigator|Arcanist|Shaman|Warpriest|Antipaladin|Machine ?smith)$/i;
+  const prepCount = s => { const t = String((s && s.prepared) || '').trim(); if (/^\d+$/.test(t)) return +t; const m = t.match(/x/gi); return m ? m.length : 0; };
+  const castCount = s => Math.max(0, Math.floor(+s.cast || 0));
+  const isPreparedCaster = () => PREPARED.test(App.ch.spellcasting.className || '') || App.ch.spellcasting.levels.some(l => l.spells.some(s => prepCount(s) > 0));
+  // An arcanist prepares spells but casts them spontaneously: casting uses a slot, not the prepared spell
+  const castsFromPrepared = () => /^Arcanist$/i.test(App.ch.spellcasting.className || '');
+  function prepareDialog() {
+    let dlg = $('#prep-dialog');
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.id = 'prep-dialog'; dlg.className = 'wide-dialog';
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click', e => {
+        const b = e.target.closest('[data-prep]');
+        if (!b) return;
+        e.preventDefault();
+        const act = b.dataset.prep;
+        if (act === 'cancel') { dlg.close(); return; }
+        if (act === 'clear') { Object.keys(App.prep).forEach(k => { App.prep[k] = 0; }); drawPrepare(); return; }
+        if (act === 'bump') { const k = b.dataset.id; App.prep[k] = Math.max(0, (App.prep[k] || 0) + (+b.dataset.d)); drawPrepare(); return; }
+        if (act === 'save') {
+          App.ch.spellcasting.levels.forEach(lv => { lv.used = 0; lv.spells.forEach(s => { const n = App.prep[s.id] || 0; s.prepared = n ? 'x'.repeat(n) : ''; s.cast = 0; }); });
+          dlg.close(); changed(true); toast('Spells prepared. Used slots and cast counts start fresh.');
+        }
+      });
+    }
+    App.prep = {};
+    App.ch.spellcasting.levels.forEach(lv => lv.spells.forEach(s => { App.prep[s.id] = prepCount(s); }));
+    drawPrepare();
+    dlg.showModal();
+  }
+  function drawPrepare() {
+    const dlg = $('#prep-dialog'), sp = App.d.spells, sc = App.ch.spellcasting;
+    const blocks = sc.levels.map((lv, L) => {
+      const info = sp.levels[L], named = lv.spells.filter(s => s.name);
+      const slots = typeof info.perDay === 'number' ? info.perDay : null;
+      if (slots === null && !named.length) return '';
+      const n = named.reduce((t, s) => t + (App.prep[s.id] || 0), 0);
+      const state = slots === null ? `${n} prepared` : `${n} of ${slots} prepared`;
+      return `<section class="lu-step"><h3>${L ? 'Level ' + L : 'Cantrips / Orisons'} <span class="small ${slots !== null && n > slots ? 'warn-text' : 'muted'}">${state}</span></h3>
+        ${named.length ? named.map(s => `<div class="prep-row"><span>${esc(s.name)}</span><span class="counter"><button class="btn small" data-prep="bump" data-id="${esc(s.id)}" data-d="-1" aria-label="One fewer ${esc(s.name)}">−</button><strong>${App.prep[s.id] || 0}</strong><button class="btn small" data-prep="bump" data-id="${esc(s.id)}" data-d="1" aria-label="One more ${esc(s.name)}">+</button></span></div>`).join('')
+          : '<p class="small muted">No spells listed at this level: add them on the Spells tab.</p>'}</section>`;
+    }).join('');
+    dlg.innerHTML = `<h2>Prepare spells${sc.className ? ' · ' + esc(sc.className) : ''}</h2>
+      <p class="small muted">Choose how many of each spell you prepare. The spells listed are your spellbook (or the ones you can prepare): add more on the Spells tab. Preparing starts the day fresh: used slots and cast counts reset.</p>
+      ${blocks || '<p class="muted">No spell slots. Pick your casting class on the Spells tab.</p>'}
+      <div class="actions"><button class="btn ghost" data-prep="clear">Clear all</button><span class="spacer"></span><button class="btn" data-prep="cancel">Cancel</button><button class="btn primary" data-prep="save">Prepare</button></div>`;
+  }
+
+  // ----- Metamagic on cast: feats you have and metamagic rods. adj = levels higher the slot is.
+  const METAMAGIC = {
+    'empower spell': { adj: 2, empower: true, note: 'variable numbers ×1.5' }, 'maximize spell': { adj: 3, maximize: true, note: 'dice maximized' },
+    'quicken spell': { adj: 4, note: 'cast as a swift action' }, 'extend spell': { adj: 1, extend: true, note: 'duration doubled' },
+    'enlarge spell': { adj: 1, note: 'range doubled' }, 'silent spell': { adj: 1, note: 'no verbal component' }, 'still spell': { adj: 1, still: true, note: 'no somatic component (no spell failure)' },
+    'widen spell': { adj: 3, note: 'area doubled' }, 'intensified spell': { adj: 1, intensified: true, note: 'damage dice cap +5' }, 'persistent spell': { adj: 2, note: 'targets save twice' },
+    'dazing spell': { adj: 3, note: 'dazed for spell level rounds on a failed save' }, 'selective spell': { adj: 1, note: 'exclude targets from the area' }, 'reach spell': { adj: 1, note: 'one range step longer per +1' },
+    'bouncing spell': { adj: 1, note: 'redirects when the target saves' }, 'disruptive spell': { adj: 1, note: 'concentration DC up for the target' }, 'ectoplasmic spell': { adj: 1, note: 'affects incorporeal fully' },
+    'elemental spell': { adj: 1, note: 'changes the energy type' }, 'focused spell': { adj: 1, note: '+2 DC for one target' }, 'merciful spell': { adj: 0, note: 'nonlethal damage' },
+    'thundering spell': { adj: 2, note: 'deafens' }, 'flaring spell': { adj: 1, note: 'dazzles' }, 'lingering spell': { adj: 1, note: 'area lasts a round' }, 'rime spell': { adj: 1, note: 'entangles' },
+    'sickening spell': { adj: 2, note: 'sickens' }, 'toppling spell': { adj: 1, note: 'trip on damage' }, 'threnodic spell': { adj: 2, note: 'affects undead' }, 'echoing spell': { adj: 3, note: 'cast again once' },
+    'burning spell': { adj: 2, note: 'acid/fire keeps burning' }, 'concussive spell': { adj: 2, note: 'sonic deafens/staggers' }, 'piercing spell': { adj: 1, note: 'SR -5' },
+    'tenacious spell': { adj: 1, note: 'illusion lingers' }, 'jinxed spell': { adj: 1, note: '' }, 'logical spell': { adj: 1, note: '' },
+  };
+  const ROD_KINDS = { lesser: 3, normal: 6, greater: 9 };
+  function metamagicOptions() {
+    const opts = [];
+    for (const f of App.ch.feats || []) {
+      const k = String(f.name || '').toLowerCase().replace(/\s*\(.*$/, '').trim(), m = METAMAGIC[k];
+      if (m && !opts.some(o => o.key === 'feat:' + k)) opts.push(Object.assign({ key: 'feat:' + k, name: f.name.replace(/\s*\(.*$/, ''), feat: true }, m));
+    }
+    (App.ch.miscItems || []).forEach((x, i) => {
+      const nm = String(x.name || '').toLowerCase();
+      if (!/rod/.test(nm) || !/metamagic/.test(nm)) return;
+      const k = Object.keys(METAMAGIC).find(key => nm.includes(key.split(' ')[0])), m = k && METAMAGIC[k];
+      if (!m) return;
+      const size = /lesser/.test(nm) ? 'lesser' : /greater/.test(nm) ? 'greater' : 'normal';
+      opts.push(Object.assign({}, m, { key: 'rod:' + i, name: x.name, rod: i, maxLevel: ROD_KINDS[size], adj: 0 }));
+    });
+    return opts;
+  }
+  function metamagicChips() {
+    const opts = metamagicOptions();
+    if (!opts.length) return '';
+    App.mm = App.mm || new Set();
+    return `<div class="mm-row small"><strong title="Applies to your next cast, then switches off">Metamagic next cast</strong>${opts.map(o => {
+      const on = App.mm.has(o.key), x = o.rod !== undefined ? App.ch.miscItems[o.rod] : null;
+      return `<button class="chip small${on ? ' on' : ''}" data-action="mm-toggle" data-k="${esc(o.key)}" aria-pressed="${on}" title="${esc(o.note || '')}${o.rod !== undefined ? ` · rod: no higher slot, spells up to level ${o.maxLevel}` : ''}">${esc(o.name)}${o.rod !== undefined ? (x && x.uses !== '' && x.uses !== undefined ? ` (${esc(x.uses)} left)` : '') : ` +${o.adj}`}</button>`;
+    }).join('')}</div>`;
+  }
+  function pickedMetamagic() {
+    const set = App.mm || new Set();
+    return metamagicOptions().filter(o => set.has(o.key));
+  }
+  // Dice for a spell with Empower / Maximize: maximize takes the dice's highest; empower adds half
+  function spellRoll(count, die, bonus, times, ctx) {
+    if (!ctx || (!ctx.maximize && !ctx.empower)) return DICE.damage(`${count}d${die}`, bonus, times);
+    let total = 0;
+    const parts = [];
+    for (let k = 0; k < (times || 1); k++) {
+      const r = DICE.rollExpr(`${count}d${die}`);
+      const rolled = r.total + bonus, base = ctx.maximize ? count * die + bonus : rolled;
+      const t = base + (ctx.empower ? Math.floor(rolled / 2) : 0);
+      total += t;
+      parts.push(ctx.maximize ? `${count * die}${bonus ? DICE.signed(bonus) : ''} max${ctx.empower ? ` + ½ of ${rolled} (${r.text}${bonus ? DICE.signed(bonus) : ''})` : ''}` : `(${r.text}${bonus ? ' ' + DICE.signed(bonus) : ''}) ×1.5`);
+    }
+    return { total, text: parts.join(' + ') };
+  }
+  // Intensified Spell: the damage dice cap goes up by 5 ("min(cl, 10)" -> "min(cl, 15)")
+  const intensify = (expr, ctx) => (ctx && ctx.intensified ? String(expr || '1').replace(/min\(\s*cl\s*,\s*(\d+)\s*\)/g, (m, x) => `min(cl, ${+x + 5})`) : String(expr || '1'));
+
+  // ----- Scrolls and wands: caster level check for a scroll above your caster level; Use Magic Device when the spell isn't on your list
+  function itemActivation(x) {
+    const k = x.magic.kind, d = App.d, cls = App.ch.spellcasting.className;
+    if (k === 'potion') return { ok: true, lines: [] };
+    const sp = SRD && SRD.loaded('spells') ? SRD.find('spells', x.magic.spell) : null;
+    const onList = !!(cls && sp && SRD.spellLevel(sp, cls) !== null);
+    const lines = [];
+    if (!onList) {
+      const umd = d.skills.find(s => s.name === 'Use Magic Device');
+      const mod = umd ? umd.total : null;
+      const dc = k === 'scroll' ? 20 + (+x.magic.cl || 1) : 20;
+      if (mod === null || mod === undefined) return { ok: false, msg: `${x.magic.spell} isn't on your spell list${cls ? ` (${cls})` : ''}, and Use Magic Device needs ranks.` };
+      const r = DICE.check(mod), ok = r.total >= dc && r.nat !== 1;
+      lines.push(`Not on your list: Use Magic Device ${r.total} (d20 ${r.nat} ${DICE.signed(mod)}) vs DC ${dc}: ${ok ? 'activated' : r.nat === 1 ? 'natural 1: you can\'t try this item again for 24 hours' : 'failed (nothing used up; try again next round)'}`);
+      return { ok, lines };
+    }
+    if (k === 'scroll' && (+x.magic.cl || 1) > d.spells.cl) {
+      const dc = (+x.magic.cl || 1) + 1, r = DICE.check(d.spells.cl), ok = r.total >= dc;
+      lines.push(`Scroll above your caster level: caster level check ${r.total} (d20 ${r.nat} ${DICE.signed(d.spells.cl)}) vs DC ${dc}: ${ok ? 'success' : 'failed'}`);
+      if (!ok) {
+        const w = DICE.check(d.mods.wis);
+        lines.push(`DC 5 Wisdom check to avoid a mishap: ${w.total} (d20 ${w.nat} ${DICE.signed(d.mods.wis)})${w.total >= 5 ? ': no mishap' : ': **mishap** (GM decides)'}. The spell doesn't go off.`);
+      }
+      return { ok, lines };
+    }
+    return { ok: true, lines };
   }
 
   // ----- Play tab layout: rows of cards, each row full width or split into columns. Saved with the character
@@ -2484,8 +2626,9 @@
         <div class="tile"><div class="label">Ability mod</div><div class="value">${out('spells/castMod', 'sign', '')}</div></div>
         <div class="tile"><div class="label">Spell failure</div><div class="value">${out('spells/asf', 'pct', '')}</div></div>
       </div>
+      ${metamagicChips()}
       ${sp.data && sp.data.stat && sp.data.stat.toLowerCase() !== sc.ability ? `<p class="small muted">${esc(sp.className)} usually casts with ${esc(sp.data.stat)}.</p>` : ''}`,
-      { cls: 'span-2', tools: `<button class="btn small" data-action="rest">Rest (reset slots &amp; resources)</button>
+      { cls: 'span-2', tools: `${isPreparedCaster() ? '<button class="btn small primary" data-action="prepare-spells" title="Choose how many of each spell you prepare today">Prepare for the day</button>' : ''}<button class="btn small" data-action="rest">Rest (reset slots &amp; resources)</button>
         <label class="inline small"><input type="checkbox" data-action="toggle-all-levels"${App.showAllSpellLevels ? ' checked' : ''}> Show all levels</label>` });
 
     const blocks = sc.levels.map((lv, L) => {
@@ -2676,6 +2819,9 @@
     const x = App.ch.miscItems[i], MAG = window.PF_MAGIC;
     if (!x || !x.magic || !MAG.KINDS[x.magic.kind]) return;
     const k = x.magic.kind;
+    const act = itemActivation(x);
+    if (act.msg) { toast(act.msg); return; }
+    if (!act.ok) { changed(true); emit({ title: `${who()} uses ${x.name}`, total: null, kind: 'info', lines: act.lines, fumble: true }, priv); return; }
     if (k === 'wand') { const u = +x.uses || 0; if (u <= 0) { toast(`${x.name}: no charges left.`); return; } x.uses = u - 1; }
     else { const q = x.qty === '' || x.qty === undefined ? 1 : +x.qty || 0; if (q <= 0) { toast(`${x.name}: none left.`); return; } x.qty = q - 1; }
     if (!x.cast) x.cast = { name: x.magic.spell };
@@ -2684,6 +2830,7 @@
     const dc = x.cast.save ? x.magic.dc : null;
     const left = k === 'wand' ? `${x.uses} charge${x.uses === 1 ? '' : 's'} left` : `${x.qty} left`;
     const r = resolveCast(x.cast, x.magic.cl, dc, `${MAG.KINDS[k].label} · CL ${x.magic.cl}${dc !== null ? ' · DC ' + dc : ''} · ${left}`);
+    if (act.lines.length) r.lines.splice(1, 0, ...act.lines);
     changed(true);
     emit({ title: `${who()} uses ${x.name}`, total: r.total, kind: r.total === null ? 'info' : undefined, lines: r.lines, crit: r.crit, fumble: r.fumble }, priv);
   }
@@ -3311,6 +3458,9 @@
       },
       'rage-end': () => { endRage(+el.dataset.i); changed(true); },
       'conc-roll': () => rollConcentration(priv),
+      'prepare-spells': () => prepareDialog(),
+      'toggle-book': () => { App.showBook = !App.showBook; render(); },
+      'mm-toggle': () => { App.mm = App.mm || new Set(); const k = el.dataset.k; if (App.mm.has(k)) App.mm.delete(k); else App.mm.add(k); render(); },
       'cast': () => castSpell(+el.dataset.l, +el.dataset.i, priv),
       'cast-sla': () => castSla(+el.dataset.g, +el.dataset.i, priv),
       'roll-expr': () => rollFree($('#dice-expr').value, priv),
@@ -3513,7 +3663,7 @@
   }
   function restAction() {
     if (!confirm('Rest: clear used spell slots and refill resources to their max?')) return;
-    App.ch.spellcasting.levels.forEach(l => { l.used = 0; });
+    App.ch.spellcasting.levels.forEach(l => { l.used = 0; l.spells.forEach(s => { if (s.cast) s.cast = 0; }); });
     App.ch.resources.forEach(r => { if (r.max !== '' && r.max !== undefined) r.uses = r.max; });
     App.ch.hp.nonlethal = 0;
     if (App.ch.mythic) App.ch.mythic.powerUsed = 0;   // mythic power refreshes each day
@@ -3703,11 +3853,40 @@
   function castSpell(L, i, priv) {
     const s = App.ch.spellcasting.levels[L].spells[i];
     if (!s || !s.name) { toast('Name the spell first.'); return; }
-    const lv = App.ch.spellcasting.levels[L];
-    const perDay = App.d.spells.levels[L].perDay;
-    if (L > 0 && typeof perDay === 'number' && (lv.used || 0) < perDay) lv.used = (lv.used || 0) + 1;
-    const d = App.d, dcv = d.spells.levels[L].dc, cl = d.spells.cl;
-    const r = resolveCast(s, cl, dcv, `Level ${L} spell · DC ${dcv} · CL ${cl}`);
+    const usingPrep = isPreparedCaster() && !castsFromPrepared() && App.ch.spellcasting.levels.some(l => l.spells.some(x => prepCount(x) > 0));
+    if (usingPrep && castCount(s) >= prepCount(s)) { toast(prepCount(s) ? `No ${s.name} left prepared today.` : `${s.name} isn't prepared today (Prepare chooses your spells).`); return; }
+    const mm = pickedMetamagic();
+    const tooHighRod = mm.find(o => o.rod !== undefined && L > o.maxLevel);
+    if (tooHighRod) { toast(`${tooHighRod.name} works on spells up to level ${tooHighRod.maxLevel}.`); return; }
+    const rodEmpty = mm.find(o => o.rod !== undefined && /^\d+$/.test(String(App.ch.miscItems[o.rod].uses)) && +App.ch.miscItems[o.rod].uses <= 0);
+    if (rodEmpty) { toast(`${rodEmpty.name} has no uses left today.`); return; }
+    const adj = mm.reduce((t, o) => t + (o.adj || 0), 0), slotL = L + adj;
+    if (slotL > 9) { toast(`That needs a level ${slotL} slot: too high.`); return; }
+    const d = App.d, notes = [];
+    const lv = App.ch.spellcasting.levels[slotL];
+    const perDay = d.spells.levels[slotL].perDay;
+    if (adj && slotL > 0 && !(typeof perDay === 'number' && perDay > 0) && perDay !== '∞') { toast(`That needs a level ${slotL} slot, and you don't have any.`); return; }
+    if (slotL > 0 && typeof perDay === 'number') { if ((lv.used || 0) < perDay) lv.used = (lv.used || 0) + 1; else notes.push(`no level ${slotL} slots left`); }
+    if (usingPrep) s.cast = castCount(s) + 1;
+    mm.forEach(o => { if (o.rod !== undefined) { const x = App.ch.miscItems[o.rod]; if (/^\d+$/.test(String(x.uses))) x.uses = +x.uses - 1; } });
+    App.mm = new Set();
+    const dcv = d.spells.levels[L].dc, cl = d.spells.cl;
+    const head = `Level ${L} spell${adj ? ` in a level ${slotL} slot` : ''} · DC ${dcv} · CL ${cl}${mm.length ? ' · ' + mm.map(o => o.name).join(', ') : ''}${notes.length ? ' · ' + notes.join(', ') : ''}`;
+    // Arcane spell failure (Still Spell avoids it)
+    const asf = spellFailure();
+    if (asf > 0 && !mm.some(o => o.still)) {
+      const roll = 1 + Math.floor(Math.random() * 100);
+      if (roll <= asf) {
+        changed(true);
+        emit({ title: `${who()} casts ${s.name}`, total: null, kind: 'info', lines: [head, `**Arcane spell failure:** rolled ${roll} on d%, needed over ${asf}. The spell fails and the slot is lost.`], fumble: true }, priv);
+        return;
+      }
+      notes.push(`spell failure ${asf}%: rolled ${roll}, cast`);
+    }
+    const ctx = { extend: mm.some(o => o.extend), empower: mm.some(o => o.empower), maximize: mm.some(o => o.maximize), intensified: mm.some(o => o.intensified) };
+    const r = resolveCast(s, cl, dcv, head + (asf > 0 && !mm.some(o => o.still) ? ` · ${notes[notes.length - 1]}` : ''), ctx);
+    if (mm.some(o => !o.empower && !o.maximize && !o.extend && !o.intensified && o.note)) r.lines.push('Metamagic: ' + mm.filter(o => o.note).map(o => `${o.name} (${o.note})`).join(', '));
+    if (adj && (!isPreparedCaster() || castsFromPrepared())) r.lines.push(mm.some(o => /quicken/i.test(o.name)) ? 'Quickened: a swift action.' : 'Spontaneous metamagic: casting takes a full-round action (unless it already took longer).');
     changed(true);
     emit({ title: `${who()} casts ${s.name}`, total: r.total, kind: r.total === null ? 'info' : undefined, lines: r.lines, crit: r.crit, fumble: r.fumble }, priv);
   }
@@ -3724,10 +3903,10 @@
       const b = s.attack === 'rtouch'
         ? (ctx.touchRanged !== undefined ? ctx.touchRanged : d.bab + d.mods.dex + d.size.atk + d.effectTotals.rAtk)
         : (ctx.touchMelee !== undefined ? ctx.touchMelee : d.bab + d.mods.str + d.size.atk + d.effectTotals.mAtk);
-      const count = Math.max(1, E.evalBonus(String(s.dmgCount || '1'), V) || 1);
+      const count = Math.max(1, E.evalBonus(intensify(s.dmgCount, ctx), V) || 1);
       const bonus = E.evalBonus(s.dmgBonus || 0, V) || 0;
       const what = s.attack ? 'Ray' : 'Missile';
-      spellDamage.spell = s;
+      spellDamage.spell = s; spellDamage.ctx = ctx;
       total = 0;
       for (let i = 1; i <= rays; i++) {
         let line = `**${what} ${i}:**`, miss = false, critOn = false;
@@ -3754,9 +3933,9 @@
       lines.push(line);
     }
     if (s.dmgDie && !fumble) {
-      const count = Math.max(1, E.evalBonus(String(s.dmgCount || '1'), V) || 1);
+      const count = Math.max(1, E.evalBonus(intensify(s.dmgCount, ctx), V) || 1);
       const bonus = E.evalBonus(s.dmgBonus || 0, V) || 0;
-      const r = DICE.damage(`${count}d${s.dmgDie}`, bonus, 1);
+      const r = spellRoll(count, s.dmgDie, bonus, 1, ctx);
       total = r.total;
       if (s.tempHp) {
         const t = (s.buff && s.buff.target) || ctx.defaultTarget || 'self';
@@ -3766,7 +3945,7 @@
       }
       let line = `**${s.healing ? 'Healing' : 'Damage'}: ${r.total}** (${r.text})${!s.healing && s.dmgType ? ' ' + s.dmgType : ''}`;
       // Like a weapon: a threat still has to be confirmed, so the critical damage is shown for when it is
-      if (threat && !s.healing) { const c2 = DICE.damage(`${count}d${s.dmgDie}`, bonus, 2); line += ` · if confirmed: **${c2.total}** (x2: ${c2.text})`; }
+      if (threat && !s.healing) { const c2 = spellRoll(count, s.dmgDie, bonus, 2, ctx); line += ` · if confirmed: **${c2.total}** (x2: ${c2.text})`; }
       lines.push(line);
     }
     return finishCast(s, dcv, ctx, lines, total, crit, fumble);
@@ -3774,10 +3953,10 @@
   // One ray's or missile's damage text. Like a weapon: on a threat the critical damage (dice rolled twice) is shown for if it's confirmed.
   function spellDamage(count, bonus, threat, addTotal) {
     const s = spellDamage.spell;
-    const normal = DICE.damage(`${count}d${s.dmgDie}`, bonus, 1);
+    const normal = spellRoll(count, s.dmgDie, bonus, 1, spellDamage.ctx);
     addTotal(normal.total);
     let out = ` dmg **${normal.total}** (${normal.text})${s.dmgType ? ' ' + s.dmgType : ''}`;
-    if (threat) { const c2 = DICE.damage(`${count}d${s.dmgDie}`, bonus, 2); out += ` · if confirmed: **${c2.total}** (x2: ${c2.text})`; }
+    if (threat) { const c2 = spellRoll(count, s.dmgDie, bonus, 2, spellDamage.ctx); out += ` · if confirmed: **${c2.total}** (x2: ${c2.text})`; }
     return out;
   }
   function finishCast(s, dcv, ctx, lines, total, crit, fumble) {

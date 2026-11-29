@@ -523,3 +523,6 @@ dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 .lu-classes { display: grid; gap: 4px; }
 .lu-diff td { padding: 2px 8px 2px 0; }
 .lu-todo li { margin: 4px 0; }
+.mm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 0 0 8px; }
+.prep-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 0; }
+.spell-btn.spent { opacity: .5; text-decoration: line-through; }
