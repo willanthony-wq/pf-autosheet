@@ -1503,9 +1503,10 @@
   function defaultPlayLayout(compIds) {
     return { rows: [
       { split: 'full', cols: [['header']] },
-      { split: '1-2', cols: [['checks', 'combat'], ['attacks']] },
+      { split: '1-2', cols: [['checks'], ['attacks']] },
       ...compIds.map(id => ({ split: 'full', cols: [[id]] })),
-      { split: '2-1', cols: [['buffs', 'skills', 'spells'], ['mythic', 'resources', 'features']] },
+      // Combat beside Buffs & Conditions, with Resources under it
+      { split: '2-1', cols: [['buffs', 'skills', 'spells'], ['combat', 'resources', 'mythic', 'features']] },
     ], hidden: [] };
   }
   // The character's layout, tidied: known row types, the right number of columns, each card once, every card placed
@@ -1523,7 +1524,7 @@
     });
     // Cards the saved layout doesn't have yet (a new companion, spells, mythic) go after the card before them in the usual order;
     // a companion gets its own full-width row
-    const order = ['header', 'checks', 'combat', 'attacks', ...compIds, 'buffs', 'skills', 'spells', 'mythic', 'resources', 'features'];
+    const order = ['header', 'checks', 'attacks', ...compIds, 'buffs', 'skills', 'spells', 'combat', 'resources', 'mythic', 'features'];
     const find = id => { for (let r = 0; r < rows.length; r++) for (let c = 0; c < rows[r].cols.length; c++) { const k = rows[r].cols[c].indexOf(id); if (k >= 0) return { r, c, k }; } return null; };
     for (const id of ids) {
       if (seen.has(id)) continue;
