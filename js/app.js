@@ -1128,6 +1128,8 @@
       if (o.rounds) cr[nm] = o.rounds; else delete cr[nm];
     }
     ch.companions.forEach(c => (c.buffs || []).forEach(b => { if (b.active) tick(b, `${b.name || 'Buff'} (${c.name || c.species || 'companion'})`, () => { b.active = false; }); }));
+    const cbs = (ch.combat && ch.combat.spells) || [];
+    cbs.slice().forEach(t => tick(t, t.name, () => { ch.combat.spells = ch.combat.spells.filter(x => x !== t); }));
     const lines = [];
     if (ended.length) lines.push('Ended: ' + ended.join(', '));
     lines.push(...notes);
@@ -1159,13 +1161,14 @@
     ch.effects.forEach((e, i) => { if (e.active) rows.push(`<div class="timed-row"><span>${esc(e.name || 'Effect')}</span>${durInput(`data-dur-path="effects/${i}"`, e.rounds, e.name)}</div>`); });
     ch.conditions.forEach(nm => rows.push(`<div class="timed-row"><span>${esc(nm)} <span class="sub">condition</span></span>${durInput(`data-dur-cond="${esc(nm)}"`, (ch.condRounds || {})[nm], nm)}</div>`));
     ch.companions.forEach((c, ci) => (c.buffs || []).forEach((b, bi) => { if (b.active) rows.push(`<div class="timed-row"><span>${esc(b.name || 'Buff')} <span class="sub">${esc(c.name || c.species || 'companion')}</span></span>${durInput(`data-dur-path="companions/${ci}/buffs/${bi}"`, b.rounds, b.name)}</div>`); }));
+    (cb.spells || []).forEach(t => rows.push(`<div class="timed-row"><span>${esc(t.name)} <span class="sub">${t.conc && !t.rounds ? 'concentration' : 'spell'}</span></span><span class="inline" style="flex-wrap:nowrap">${durInput(`data-dur-spell="${esc(t.id)}"`, t.rounds, t.name)}<button class="icon-btn" data-action="spell-end" data-id="${esc(t.id)}" aria-label="End ${esc(t.name)}" title="It's over: take it off">✕</button></span></div>`));
     const rage = rageEffects().map(({ e, i }) => { const rc = rageCounter(i); return `<div class="inline small" style="margin-top:6px"><strong>${esc(e.name)}</strong>${rc ? ` ${rc.left} round${rc.left === 1 ? '' : 's'} left today` : ''}<button class="btn small" data-action="rage-end" data-i="${i}">End ${esc(e.name)}</button></div>`; }).join('');
     return card(round ? `Combat · Round ${round}` : 'Combat', `<div class="inline">${buttons}</div>
       ${rage}
       <h3 style="margin:10px 0 6px">Attack options</h3><div class="chips">${sitChips}</div>
       ${sit.charge ? '<p class="small muted" style="margin:4px 0 0">Charging: Full rolls a single attack.</p>' : ''}
       <h3 style="margin:10px 0 6px">Timers</h3>
-      ${rows.length ? `<div class="timed-list">${rows.join('')}</div>` : '<p class="small muted">Nothing is switched on. Buff spells you cast get a timer from their duration.</p>'}`);
+      ${rows.length ? `<div class="timed-list">${rows.join('')}</div>` : '<p class="small muted">Nothing is switched on. Spells you cast get a timer from their duration.</p>'}`);
   }
 
   // ----- Damage by type: DR against physical damage, energy resistance, immunity and vulnerability
@@ -2924,7 +2927,7 @@
       }).join('')}
       <button class="btn small" data-action="add-sla" data-g="${gi}">+ ${esc(g.label)}</button>`).join(''));
     const notes = card('Spellcasting Notes', area('spellcasting/notes', { rows: 8 }));
-    return `<div class="grid two">${header}${levels}${sla}${notes}</div>`;
+    return `<div class="grid two">${header}${ext('PF_BOOK', 'card')}${levels}${sla}${notes}</div>`;
   }
 
   // ----- Effects
@@ -3290,7 +3293,10 @@
     if (el.classList && el.classList.contains('dur-input')) {
       const txt = el.value.trim(), r = txt ? parseRounds(txt) : 0;
       if (r === null) { toast('Type a number of rounds, or minutes or hours: 5, 3 min, 1 hour.'); el.value = ''; return; }
-      if (el.dataset.durCond) {
+      if (el.dataset.durSpell) {
+        const t = ((App.ch.combat || {}).spells || []).find(x => x.id === el.dataset.durSpell);
+        if (t) { if (r) { t.rounds = r; delete t.conc; } else delete t.rounds; }
+      } else if (el.dataset.durCond) {
         const cr = App.ch.condRounds = App.ch.condRounds || {};
         if (r) cr[el.dataset.durCond] = r; else delete cr[el.dataset.durCond];
       } else {
@@ -3725,6 +3731,7 @@
         toast('Combat over. Timers keep running: use Pass 1 min for time that passes.');
       },
       'rage-end': () => { endRage(+el.dataset.i); changed(true); },
+      'spell-end': () => { const cb = App.ch.combat || {}; cb.spells = (cb.spells || []).filter(x => x.id !== el.dataset.id); changed(true); },
       'conc-roll': () => rollConcentration(priv),
       'undo': () => histStep(true),
       'redo': () => histStep(false),
@@ -4185,7 +4192,7 @@
   }
   function spellPresetFor(name) {
     const P = window.PF_COMPANION.BUFF_PRESETS, n = String(name || '').trim().toLowerCase();
-    const key = Object.keys(P).sort((a, b) => b.length - a.length).find(k => n.startsWith(k.toLowerCase().replace(/ \(spell\)$/, '')));
+    const key = Object.keys(P).sort((a, b) => b.length - a.length).find(k => { const kk = k.toLowerCase().replace(/ \(spell\)$/, ''); return n === kk || n.startsWith(kk + ',') || n.startsWith(kk + ' ('); });
     return key ? JSON.parse(JSON.stringify(P[key])) : null;
   }
   // Switch on (or create) the effect for a buff spell, on the caster or a companion.
@@ -4323,12 +4330,34 @@
   function finishCast(s, dcv, ctx, lines, total, crit, fumble) {
     if (s.save) lines.push(`Save: ${s.save}${dcv !== null && dcv !== undefined ? ', DC ' + dcv : ''}`);
     if (s.duration) lines.push(`Duration: ${s.duration}`);
+    // Never set up and the sheet knows its bonuses (expeditious retreat, shield, enlarge person): it's a buff
+    if (!s.buff) { const pre = spellPresetFor(s.name); if (pre) s.buff = { on: true, target: ctx.defaultTarget || 'self', bonuses: pre }; }
+    if (!(s.buff && s.buff.on)) { const t = spellTimer(s, ctx); if (t) lines.push(t); }
     if (s.buff && s.buff.on) {
       const tn = applySpellBuff(s, ctx.defaultTarget, ctx);
       lines.push(tn ? `Buff on: ${tn}` : 'Buff target companion not found; pick a target in the spell setup.');
     }
     if (s.notes) lines.push(s.notes);
     return { lines, total, crit, fumble };
+  }
+  // A spell with a lasting duration that isn't a buff (hold person, silence, expeditious retreat set up by hand) still
+  // gets a timer on the Combat card: rounds from its duration at the caster level, or "concentration"
+  function spellTimer(s, ctx) {
+    const sp = srdSpell(s), du = String(s.duration || '').trim() || (sp && sp.du) || '';
+    if (!du || /^(instantaneous|permanent)/i.test(du)) return '';
+    const conc = /^concentration/i.test(du);
+    let rounds = conc ? null : spellRounds(du, ctx.cl || App.d.spells.cl || 1);
+    if (!conc && !rounds) return '';
+    if (rounds && ctx.extend) rounds *= 2;
+    const cb = App.ch.combat = App.ch.combat || { round: 0, sit: {} };
+    cb.spells = cb.spells || [];
+    const owner = ctx.defaultTarget && ctx.defaultTarget !== 'self' ? targetName(ctx.defaultTarget) : '';
+    const name = s.name + (owner ? ` (${owner})` : '');
+    const had = cb.spells.find(x => x.name === name);
+    const t = had || { id: M.uid(), name };
+    if (rounds) t.rounds = rounds; else { delete t.rounds; t.conc = true; }
+    if (!had) cb.spells.push(t);
+    return conc ? 'In effect while you concentrate: listed under Timers on the Combat card.' : `Timer: ${roundsText(rounds)} (Combat card).`;
   }
   // Temporary HP from a spell: the higher amount stays (they don't stack).
   function applyTempHp(t, amt) {
@@ -5115,7 +5144,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();

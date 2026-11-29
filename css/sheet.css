@@ -535,3 +535,16 @@ dialog.wide-dialog { width: min(640px, calc(100vw - 32px)); max-height: calc(100
 #undo-btn:disabled, #redo-btn:disabled { opacity: .45; }
 .comp-arch details { margin-top: 4px; }
 .comp-todo { margin: 8px 0 0; }
+
+/* Spellbook */
+.book-tools { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-bottom: 8px; }
+.book-tools input[type="search"] { flex: 1 1 240px; min-width: 0; }
+.book-tools select { width: auto; max-width: 14em; }
+.book-results { max-height: 560px; overflow-y: auto; }
+.book-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 5px 2px; border-bottom: 1px solid var(--line); }
+.book-row:last-child { border-bottom: 0; }
+.book-main .sub { margin-left: 6px; }
+.book-desc { margin-top: 1px; }
+.book-acts { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+.book-detail { grid-column: 1 / -1; background: var(--calc); border-radius: 6px; padding: 6px 8px; margin-top: 4px; }
+.book-count { margin: 0 0 4px; }
