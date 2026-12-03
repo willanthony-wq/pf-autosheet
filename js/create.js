@@ -59,7 +59,8 @@
     return { step: 0, name: '', player: '', level: 1, off: [], skillSystem: 'Standard Skills', minSkillRanks: false, woundThresholds: false,
       race: '', flex: '', alt: [], dual: ['', ''], cls: '', arch: '', choices: {}, align: '', deity: '', fcb: 'hp', fcbHp: 0, fcbText: '', fav2: '', boosts: {},
       spells: {}, sq: '', bond: '', comp: { kind: '', species: '', name: '', form: 'Biped' },
-      gear: { kit: '', armor: '', shield: '', weapons: [], items: [] }, gq: '', gtab: 'weapons', glimit: 30,
+      // Gear: weapons and items are { n, q, how, cost }; kit, armor and shield keep how/cost in acq
+      gear: { kit: '', armor: '', shield: '', weapons: [], items: [], acq: {} }, gq: '', gtab: 'weapons', glimit: 30,
       langPick: [], background: ['', '', '', '', '', ''], sex: '',
       method: 'pb', budget: 15, pb: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, rolls: [], assign: {}, manual: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
       skills: {}, spec: [{ detail: '', rank: false }, { detail: '', rank: false }, { detail: '', rank: false }], feats: {},
@@ -253,12 +254,15 @@
       const base = (table.find(x => x.name.toLowerCase() === k) || table.find(x => x.name.toLowerCase().split(' (')[0] === k) || {}).name || '';
       return { name: A.n, item: base, material: '', enh: 0, mSkill: 0, mDex: 0, weight: base ? '' : (A.w || ''), abilities: [] };
     };
-    if (g.armor) { const r = armorRow(g.armor); if (r) Object.assign(ch.armor, r); }
-    if (g.shield) { const r = armorRow(g.shield); if (r) Object.assign(ch.shield, r); }
-    for (const n of g.weapons) { const w = M.blankWeapon(); w.name = n; ch.weapons.push(w); }
+    // How each piece was got and what it cost go with it (the Gear tab's Got and Paid)
+    const lineOf = new Map(gearLines().map(l => [l.key, l]));
+    const got = key => { const l = lineOf.get(key); return l ? { how: l.how, paid: l.cost } : {}; };
+    if (g.armor) { const r = armorRow(g.armor); if (r) Object.assign(ch.armor, r, got('armor')); }
+    if (g.shield) { const r = armorRow(g.shield); if (r) Object.assign(ch.shield, r, got('shield')); }
+    g.weapons.forEach((x, i) => { const w = M.blankWeapon(); w.name = x.n; ch.weapons.push(Object.assign(w, got(`w${i}`))); });
     const kit = g.kit && KITS ? KITS.find(k => k.n === g.kit) : null;
-    if (kit) ch.inventory.push({ name: kit.n, qty: 1, weight: kit.w || '', value: kit.cost || '', carried: true, notes: kit.has });
-    for (const it of g.items) ch.inventory.push({ name: it.n, qty: it.q || 1, weight: '', value: '', carried: true, notes: '' });
+    if (kit) ch.inventory.push(Object.assign({ name: kit.n, qty: 1, weight: kit.w || '', value: kit.cost || '', carried: true, notes: kit.has }, got('kit')));
+    g.items.forEach((it, i) => ch.inventory.push(Object.assign({ name: it.n, qty: it.q || 1, weight: '', value: '', carried: true, notes: '' }, got(`g${i}`))));
     // Money left. Coins weigh 50 to the pound, so a large sum (wealth by level) is held as platinum, keeping 100 gp
     // in gold: 16,000 gp in gold would weigh 320 lb.
     const left = Math.round(Math.max(0, startingGold() - gearCost()) * 100) / 100;
@@ -358,13 +362,34 @@
     const it = sp && sp.loaded(kind) ? sp.list(kind).find(x => x.n === name) : null;
     return it && typeof it.cost === 'number' ? it.cost : 0;
   }
-  function gearCost() {
-    const g = W.gear;
-    let t = priceOf('armor', g.armor) + priceOf('armor', g.shield) + g.weapons.reduce((a, n) => a + priceOf('weapons', n), 0);
+  // How you got a piece of gear: bought at its price, crafted (raw materials are a third of the price, Core Rulebook),
+  // or free / found; a cost typed in wins
+  const HOW = [['buy', 'Bought'], ['craft', 'Crafted (⅓ price)'], ['free', 'Free / found']];
+  const round2 = x => Math.round(x * 100) / 100;
+  function defaultCost(price, how) { return how === 'free' ? 0 : how === 'craft' ? round2(price / 3) : price; }
+  // Every piece of gear chosen: { key, n, q, price (for all of them), how, cost (what you pay), set (typed in) }
+  function gearLines() {
+    const g = W.gear, out = [];
+    const line = (key, n, price, a, q) => {
+      const how = (a && a.how) || 'buy', typed = a && a.cost !== undefined && a.cost !== '' && a.cost !== null;
+      out.push({ key, n, q: q || 1, price: round2(price), how, cost: typed ? Math.max(0, +a.cost || 0) : defaultCost(round2(price), how), set: typed });
+    };
     const kit = g.kit && KITS ? KITS.find(k => k.n === g.kit) : null;
-    if (kit) t += +kit.cost || 0;
-    t += g.items.reduce((a, it) => a + priceOf('gear', it.n) * (it.q || 1), 0);
-    return Math.round(t * 100) / 100;
+    if (kit) line('kit', kit.n, +kit.cost || 0, g.acq.kit);
+    if (g.armor) line('armor', g.armor, priceOf('armor', g.armor), g.acq.armor);
+    if (g.shield) line('shield', g.shield, priceOf('armor', g.shield), g.acq.shield);
+    g.weapons.forEach((x, i) => line(`w${i}`, x.n, priceOf('weapons', x.n), x));
+    g.items.forEach((x, i) => line(`g${i}`, x.n, priceOf('gear', x.n) * (x.q || 1), x, x.q));
+    return out;
+  }
+  function gearCost() { return round2(gearLines().reduce((t, l) => t + l.cost, 0)); }
+  // The answers behind a line's key, where its how/cost live
+  function acqOf(key) {
+    const g = W.gear;
+    if (/^w\d+$/.test(key)) return g.weapons[+key.slice(1)];
+    if (/^g\d+$/.test(key)) return g.items[+key.slice(1)];
+    g.acq[key] = g.acq[key] || {};
+    return g.acq[key];
   }
   const SIMPLE = ['gauntlet', 'unarmed strike', 'dagger', 'dagger, punching', 'gauntlet, spiked', 'mace, light', 'sickle', 'club', 'mace, heavy', 'morningstar', 'shortspear',
     'longspear', 'quarterstaff', 'spear', 'blowgun', 'crossbow, heavy', 'crossbow, light', 'dart', 'javelin', 'sling', 'boar spear', 'wooden stake', 'brass knuckles'];
@@ -1039,8 +1064,15 @@
       rows = gs.slice(0, W.glimit).map(x => `<li><div class="inline"><strong>${esc(x.n)}</strong><span class="cw-spacer"></span><span class="small">${x.cost === null || x.cost === undefined ? '—' : x.cost + ' gp'}${x.w ? `, ${x.w} lb.` : ''}</span>
         <button class="btn small" data-cw-act="gear-add" data-kind="gear" data-n="${esc(x.n)}">+ Buy</button></div></li>`).join('') + (gs.length > W.glimit ? `<li><button class="btn small ghost" data-cw-act="gear-more">Show more (${gs.length - W.glimit})</button></li>` : '');
     }
-    const bought = W.gear.weapons.map((n, k) => `<span class="chip on arch-chip">${esc(n)} <span class="small">${priceOf('weapons', n)} gp</span><button class="icon-btn" data-cw-act="gear-rm" data-kind="weapon" data-k="${k}" aria-label="Remove ${esc(n)}">✕</button></span>`)
-      .concat(W.gear.items.map((it, k) => `<span class="chip on arch-chip">${esc(it.n)}${it.q > 1 ? ` ×${it.q}` : ''} <span class="small">${Math.round(priceOf('gear', it.n) * (it.q || 1) * 100) / 100} gp</span><button class="icon-btn" data-cw-act="gear-rm" data-kind="gear" data-k="${k}" aria-label="Remove ${esc(it.n)}">✕</button></span>`)).join('');
+    const lines = gearLines();
+    const yours = lines.length ? `<div class="scroll-x"><table class="cw-gear"><thead><tr><th class="l">Your gear</th><th>Price</th><th>How you got it</th><th>Cost</th><th></th></tr></thead><tbody>
+      ${lines.map(l => `<tr><td class="l">${esc(l.n)}${l.q > 1 ? ` ×${l.q}` : ''}</td><td>${l.price.toLocaleString()} gp</td>
+        <td><select data-cw="gacq:${l.key}" aria-label="How you got ${esc(l.n)}">${HOW.map(([v, t]) => `<option value="${v}"${l.how === v ? ' selected' : ''}>${t}</option>`).join('')}</select></td>
+        <td><input type="number" class="n" min="0" step="0.01" data-cw="gcost:${l.key}" value="${l.set ? l.cost : ''}" placeholder="${defaultCost(l.price, l.how)}" aria-label="What ${esc(l.n)} cost you" title="What it cost you, in gp: leave blank for the usual amount"></td>
+        <td><button class="icon-btn" data-cw-act="gear-rm" data-key="${l.key}" aria-label="Remove ${esc(l.n)}">✕</button></td></tr>`).join('')}
+      <tr class="cw-total"><td class="l">Total</td><td>${round2(lines.reduce((t, l) => t + l.price, 0)).toLocaleString()} gp</td><td></td><td><strong>${gearCost().toLocaleString()} gp</strong></td><td></td></tr></tbody></table></div>
+      <p class="small muted">Only the cost comes out of your money; the price is what it's worth (it counts toward wealth by level). Crafting: raw materials cost a third of the price, and you make the Craft checks yourself.</p>`
+      : '<p class="small muted">Nothing chosen yet.</p>';
     return `<h3>Starting money</h3><div class="inline cw-wrap">${goldOpts}${goldOpts && W.gold === 'roll' || mode === 'roll' ? ` <button class="btn small" data-cw-act="roll-gold">${+W.goldRoll ? 'Roll again' : 'Roll'}</button>` : ''}</div>
       ${mode === 'custom' || !dice && W.level === 1 ? `<label class="field" style="max-width:12em">Gold (gp)<input type="number" class="n" min="0" data-cw="goldCustom" value="${esc(W.goldCustom)}"></label>` : ''}${goldNote}
       <div class="cw-card cw-budget"><strong>${budget.toLocaleString()} gp</strong> to spend · bought <strong>${cost.toLocaleString()} gp</strong> · ${left >= 0 ? `<span class="ok-text">${(Math.round(left * 100) / 100).toLocaleString()} gp left</span>` : `<span class="warn-text">${(Math.round(-left * 100) / 100).toLocaleString()} gp over</span>`}</div>
@@ -1049,10 +1081,10 @@
       <h3>Armor and shield</h3><div class="fields cw-wide">${armorSel}${shieldSel}</div>
       ${warn.map(w => `<p class="small warn-text">⚠ ${esc(w)}</p>`).join('')}
       <h3>Weapons and gear</h3>
-      <div class="arch-cell">${bought || '<span class="small muted">Nothing bought yet.</span>'}</div>
       <div class="inline cw-tfilters"><div class="chips"><button class="chip${W.gtab === 'weapons' ? ' on' : ''}" data-cw-act="gtab" data-v="weapons">Weapons</button><button class="chip${W.gtab === 'gear' ? ' on' : ''}" data-cw-act="gtab" data-v="gear">Adventuring gear</button></div>
         <input type="search" data-cw="gq" value="${esc(W.gq)}" placeholder="${W.gtab === 'weapons' ? 'Search weapons: sword, bow…' : 'Search gear: rope, torch, healer…'}" aria-label="Search" autocomplete="off"></div>
       <ul class="cw-tlist">${rows}</ul>
+      <h3>What you have</h3>${yours}
       <p class="small muted">Magic items, ammunition and anything else: the <strong>Item Finder</strong> on the Gear tab, after you create the character.</p>`;
   }
 
@@ -1194,7 +1226,9 @@
     if ((m = /^dual:(\d)$/.exec(k))) { W.dual[+m[1]] = v; return; }
     if ((m = /^boost:(\d+)$/.exec(k))) { W.boosts[+m[1]] = v; return; }
     if ((m = /^comp:(\w+)$/.exec(k))) { W.comp[m[1]] = v; return; }
-    if ((m = /^gear:(\w+)$/.exec(k))) { W.gear[m[1]] = v; return; }
+    if ((m = /^gear:(\w+)$/.exec(k))) { if (W.gear[m[1]] !== v) delete W.gear.acq[m[1]]; W.gear[m[1]] = v; return; }
+    if ((m = /^gacq:(\w+)$/.exec(k))) { const a = acqOf(m[1]); if (a) { a.how = v; a.cost = ''; } return; }
+    if ((m = /^gcost:(\w+)$/.exec(k))) { const a = acqOf(m[1]); if (a) a.cost = v === '' ? '' : Math.max(0, +v || 0); return; }
     if ((m = /^lang:(.+)$/.exec(k))) { W.langPick = t.checked ? W.langPick.concat([m[1]]) : W.langPick.filter(x => x !== m[1]); W.languages = null; return; }
     if ((m = /^bg:(\d)$/.exec(k))) { W.background[+m[1]] = v; return; }
     if (k === 'level') { W.level = Math.max(1, Math.min(20, +v || 1)); featCache = null; return; }
@@ -1219,7 +1253,7 @@
     W[k] = v;
   }
   // Text boxes redraw when you leave them (or pick from a list); everything else redraws at once
-  const TYPED = /^(name|player|deity|languages|gender|age|height|weight|goldCustom|drawbackText|fcbHp|feat:\w+|specd:\d+|manual:\w+|comp:name|bg:\d)$/;
+  const TYPED = /^(name|player|deity|languages|gender|age|height|weight|goldCustom|drawbackText|fcbHp|feat:\w+|specd:\d+|manual:\w+|comp:name|bg:\d|gcost:\w+)$/;
   // A trait's choice is a list (redraws at once) or a text box (redraws when you leave it)
   const typed = (k, t) => TYPED.test(k) || (/^tpick:/.test(k) && t.tagName === 'INPUT') || (/^(skill|spec):/.test(k) && t.type === 'number');
   function onInput(e) {
@@ -1269,13 +1303,14 @@
     if (act === 'gtab') { W.gtab = b.dataset.v; W.gq = ''; W.glimit = 30; }
     if (act === 'gear-more') W.glimit += 30;
     if (act === 'gear-add') {
-      if (b.dataset.kind === 'weapon') W.gear.weapons = W.gear.weapons.concat([b.dataset.n]);
-      else { const it = W.gear.items.find(x => x.n === b.dataset.n); if (it) it.q = (it.q || 1) + 1; else W.gear.items = W.gear.items.concat([{ n: b.dataset.n, q: 1 }]); }
+      if (b.dataset.kind === 'weapon') W.gear.weapons = W.gear.weapons.concat([{ n: b.dataset.n, how: 'buy', cost: '' }]);
+      else { const it = W.gear.items.find(x => x.n === b.dataset.n); if (it) it.q = (it.q || 1) + 1; else W.gear.items = W.gear.items.concat([{ n: b.dataset.n, q: 1, how: 'buy', cost: '' }]); }
     }
     if (act === 'gear-rm') {
-      const k = +b.dataset.k;
-      if (b.dataset.kind === 'weapon') W.gear.weapons = W.gear.weapons.filter((x, i) => i !== k);
-      else W.gear.items = W.gear.items.filter((x, i) => i !== k);
+      const key = b.dataset.key || '', i = +key.slice(1);
+      if (/^w\d+$/.test(key)) W.gear.weapons = W.gear.weapons.filter((x, j) => j !== i);
+      else if (/^g\d+$/.test(key)) W.gear.items = W.gear.items.filter((x, j) => j !== i);
+      else if (['kit', 'armor', 'shield'].includes(key)) { W.gear[key] = ''; delete W.gear.acq[key]; }
     }
     if (act === 'trait-take' && W.traits.filter(x => x.n).length < traitSlots()) W.traits = W.traits.filter(x => x.n).concat([{ n: b.dataset.n, pick: '' }]);
     if (act === 'trait-remove') W.traits = W.traits.filter((x, k) => k !== +b.dataset.k);

@@ -644,6 +644,12 @@ dialog.create-dialog:not([open]) { display: none; }
 .cw-alts li label { cursor: pointer; }
 .cw-wide { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .cw-main textarea { width: 100%; min-height: 3em; }
+.cw-gear { width: 100%; }
+.cw-gear td, .cw-gear th { padding: 3px 6px; text-align: right; white-space: nowrap; }
+.cw-gear .l { text-align: left; white-space: normal; }
+.cw-gear select { width: auto; }
+.cw-gear input.n { width: 6em; }
+.cw-gear .cw-total td { border-top: 1px solid var(--line-strong); }
 @media (max-width: 700px) {
   .cw-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .cw-main { overflow: visible; }

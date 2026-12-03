@@ -2710,6 +2710,7 @@
           ${field('Damage override', inp(`weapons/${i}/dmgOverride`, { ph: 'e.g. 2d6+5', title: 'Replaces the calculated damage' }))}
           ${field('Weight', inp(`weapons/${i}/weight`, { type: 'num', ph: 'lb', title: 'Counts toward your load while carried' }))}
           <label class="field">Carried<input type="checkbox" data-bind="weapons/${i}/carried" data-type="bool"${w.carried !== false ? ' checked' : ''} title="Uncheck for weapons left behind (they stop counting toward your load)"></label>
+          ${(() => { const [how, paid] = gotCells(`weapons/${i}`, w, 'weapon'); const pr = gearPrice(w, 'weapon'); return field('Got', how) + `<label class="field" title="What you paid, in gp${pr ? ` (it's worth ${pr} gp)` : ''}">Paid${paid}</label>`; })()}
           ${ammoField(w, i)}
         </div>
         ${weaponMagicRow(w, i, d.weapons[i])}
@@ -2724,7 +2725,7 @@
         </div></div>`;
     }).join('');
     const weaponsCard = card('Attacks', (weapons || '<p class="muted">No weapons yet. Click <strong>+ Weapon</strong> to add one.</p>') + `<div style="margin-top:10px">${field('Attack notes', area('attackNotes', { rows: 2 }))}</div>`,
-      { tools: `<span class="small muted">BAB ${sign(d.bab)} · CMB ${sign(d.cmb)}</span><button class="btn small" data-action="add-weapon">+ Weapon</button>`, cls: 'span-2' });
+      { tools: `<span class="small muted">BAB ${sign(d.bab)} · CMB ${sign(d.cmb)}${(() => { const gp = gearPaid(ch); return gp.n ? ` · <span title="What you paid for the ${gp.n} weapon${gp.n === 1 ? '' : 's'}, armor and items marked bought, crafted or found (worth ${gp.worth} gp)">gear paid ${gp.paid} gp</span>` : ''; })()}</span><button class="btn small" data-action="add-weapon">+ Weapon</button>`, cls: 'span-2' });
 
     const toggles = card('Buffs', `<div class="chips">${ch.effects.map((e, i) =>
       `<label class="chip${e.active ? ' on' : ''}"><input type="checkbox" data-bind="effects/${i}/active" data-type="bool" data-rerender${e.active ? ' checked' : ''}>${esc(e.name || 'Buff')}</label>`).join('') || '<span class="small muted">No effects yet.</span>'}</div>
@@ -2747,6 +2748,7 @@
         <td>${inp(`${k}/mSkill`, { type: 'num', aria: 'Misc skill' })}</td><td>${inp(`${k}/mDex`, { type: 'num', aria: 'Misc max dex' })}</td>
         <td>${out(p + '/ac', 'sign')}</td><td>${out(p + '/acp')}</td><td>${out(p + '/maxDex')}</td><td>${out(p + '/asf', 'pct')}</td>
         <td>${inp(`${k}/weight`, { type: 'num', ph: (() => { const w = d.gear[k + 'Default']; return w === null ? '?' : String(w); })(), aria: 'Weight', title: 'Weight in lb. Blank uses the standard weight shown' })}</td>
+        ${gotCells(k, ch[k], 'armor').map(c => `<td>${c}</td>`).join('')}
         <td>${String(ch[k].item || ch[k].name || '').trim() ? `<button class="btn small ghost" data-action="armor-off" data-k="${k}" title="Take it off: it moves to your spare armor and shields (still carried)">Take off</button>` : ''}</td></tr>`;
     };
     // Armor and shields carried but not worn: Wear swaps one with what you have on
@@ -2765,14 +2767,15 @@
         <td colspan="2"><label class="inline small" title="Uncheck for armor left at home or on a mount: it stops counting toward your load"><input type="checkbox" data-bind="${p}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''}> carried</label></td>
         <td colspan="2"><button class="btn small" data-action="armor-wear" data-j="${j}" title="Wear this ${x.kind === 'shield' ? 'shield' : 'armor'}; what you have on now moves here">Wear</button></td>
         <td>${inp(`${p}/weight`, { type: 'num', ph: defW === null ? '?' : String(defW), aria: 'Weight' })}</td>
+        ${gotCells(p, x, 'armor').map(c => `<td>${c}</td>`).join('')}
         <td><button class="icon-btn" data-action="armor-spare-remove" data-j="${j}" aria-label="Remove" title="Remove">✕</button></td></tr>
-        <tr class="magic-tr"><td colspan="12">${armorMagicRow(x.kind === 'shield' ? 'shield' : 'armor', p, x)}</td></tr>`;
+        <tr class="magic-tr"><td colspan="14">${armorMagicRow(x.kind === 'shield' ? 'shield' : 'armor', p, x)}</td></tr>`;
     };
     const armor = card('Armor & Shield', `<div class="scroll-x"><table>
-      <thead><tr><th class="l">Name</th><th>Item</th><th>Material</th><th>Enh.</th><th title="Misc skill penalty adjustment">mSkill</th><th title="Misc max Dex adjustment">mDex</th><th>AC</th><th>ACP</th><th>Max Dex</th><th>ASF</th><th title="Weight in lb.">Wt</th><th></th></tr></thead>
-      <tbody>${armorRow('armor', 'armor', 'Armor')}<tr class="magic-tr"><td colspan="12">${armorMagicRow('armor')}</td></tr>
-        ${armorRow('shield', 'shields', 'Shield')}<tr class="magic-tr"><td colspan="12">${armorMagicRow('shield')}</td></tr>
-        ${(ch.armorSpare || []).length ? `<tr><th class="l" colspan="12">Spare armor and shields</th></tr>${ch.armorSpare.map(spareRow).join('')}` : ''}</tbody></table></div>
+      <thead><tr><th class="l">Name</th><th>Item</th><th>Material</th><th>Enh.</th><th title="Misc skill penalty adjustment">mSkill</th><th title="Misc max Dex adjustment">mDex</th><th>AC</th><th>ACP</th><th>Max Dex</th><th>ASF</th><th title="Weight in lb.">Wt</th><th title="Bought, crafted (a third of the price; half for magic armor) or found">Got</th><th title="What you paid, in gp">Paid</th><th></th></tr></thead>
+      <tbody>${armorRow('armor', 'armor', 'Armor')}<tr class="magic-tr"><td colspan="14">${armorMagicRow('armor')}</td></tr>
+        ${armorRow('shield', 'shields', 'Shield')}<tr class="magic-tr"><td colspan="14">${armorMagicRow('shield')}</td></tr>
+        ${(ch.armorSpare || []).length ? `<tr><th class="l" colspan="14">Spare armor and shields</th></tr>${ch.armorSpare.map(spareRow).join('')}` : ''}</tbody></table></div>
       <div class="inline" style="margin-top:6px"><button class="btn small" data-action="armor-spare-add" data-kind="armor">+ Armor</button><button class="btn small" data-action="armor-spare-add" data-kind="shield">+ Shield</button>
         <span class="small muted">Extra armor and shields you carry. <strong>Wear</strong> swaps one with what you have on; only what you wear counts for AC.</span></div>
       ${(d.magicDefenses || []).length ? `<p class="small" style="margin:6px 0 0"><strong>From armor abilities:</strong> ${esc(d.magicDefenses.join(', '))}</p>` : ''}
@@ -3033,6 +3036,7 @@
           <label class="mini-field" title="Charges or uses left / most it holds (wands 50, staves 10). Items with a most show on the Play tab.">Charges<span class="counter">${inp(`${p}/uses`, { type: 'num', aria: 'Charges left' })}<span class="muted">/</span>${inp(`${p}/max`, { type: 'num', aria: 'Most charges' })}</span></label>
           <label class="mini-field" title="Weight of one, in lb.">Wt${inp(`${p}/weight`, { type: 'num', aria: 'Weight each (lb.)' })}</label>
           <label class="mini-field" title="Value of one, in gp">gp${inp(`${p}/value`, { type: 'num', aria: 'Value each (gp)' })}</label>
+          ${(() => { const [how, paid] = gotCells(p, x, 'magic'); return `<label class="mini-field" title="Bought, crafted (half the price for a magic item) or found">Got${how}</label><label class="mini-field" title="What you paid for all of them, in gp">Paid${paid}</label>`; })()}
           <label class="mini-field" title="Uncheck for things stored elsewhere: they stop counting toward your load">Carried<input type="checkbox" data-bind="${p}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''} aria-label="Carried"></label>
           ${x.max !== '' && x.max !== undefined && x.max !== null ? `<label class="mini-field" title="How its charges come back: Rest refills daily items to their most and gives a staff 1 charge (its wielder spends a spell slot)">Recharge<select class="recharge-pick" data-i="${i}" aria-label="Recharge"><option value="">${rechargeOf(Object.assign({}, x, { recharge: '' })) ? 'Auto: ' + esc((RECHARGE.find(o => o.v === rechargeOf(Object.assign({}, x, { recharge: '' }))) || {}).l || '') : 'Never (auto)'}</option>${RECHARGE.map(o => `<option value="${o.v}"${x.recharge === o.v ? ' selected' : ''}>${o.l}</option>`).join('')}</select></label>` : ''}
           ${miscCounts(x) ? playFlagBtn(x, i, () => '', 'miscItems', 'Resources') : ''}
@@ -3148,6 +3152,51 @@
     const dropped = !!App.ch.carry.packDropped;
     return `<button class="btn small${mini ? ' ghost pack-btn' : ''}${dropped ? ' on' : ''}" data-action="pack-toggle" title="${dropped ? 'Pick your pack up again: its items count toward your load' : 'Drop your pack: items marked In pack stop counting toward your load'}">${dropped ? 'Pick up pack' : 'Drop pack'}</button>`;
   }
+  // How a piece of gear was got, and what was paid for it. Crafting costs a third of the price for ordinary gear
+  // (raw materials) and half for a magic item (Core Rulebook); a paid amount typed in wins.
+  const GOT = [{ v: 'buy', l: 'Bought' }, { v: 'craft', l: 'Crafted' }, { v: 'free', l: 'Found / free' }];
+  const qtyOf = x => (x.qty === '' || x.qty === undefined || x.qty === null ? 1 : +x.qty || 0);
+  // kind: 'item' (value × qty), 'magic' (a misc magic item), 'weapon' or 'armor' (priced from the rules data)
+  function gearPrice(x, kind) {
+    const B = window.PF_BUILD;
+    if (kind === 'weapon') return B && B.weaponPrice ? B.weaponPrice(x) : 0;
+    if (kind === 'armor') return B && B.armorPrice ? B.armorPrice(x) : 0;
+    return (+x.value || 0) * qtyOf(x);
+  }
+  const isMagic = (x, kind) => kind === 'magic' || ((kind === 'weapon' || kind === 'armor') && (parseInt(x.enh, 10) || 0) > 0);
+  function paidDefault(x, kind) {
+    if (!x || !x.how) return null;
+    const price = gearPrice(x, kind);
+    return Math.round((x.how === 'free' ? 0 : x.how === 'craft' ? price / (isMagic(x, kind) ? 2 : 3) : price) * 100) / 100;
+  }
+  const paidOf = (x, kind) => (x && x.how ? (x.paid !== '' && x.paid !== undefined && x.paid !== null ? +x.paid || 0 : paidDefault(x, kind)) : null);
+  // What the gear marked bought, crafted or found cost, against what it's worth
+  function gearPaid(ch) {
+    let paid = 0, worth = 0, n = 0;
+    const add = (x, kind) => { const v = paidOf(x, kind); if (v === null) return; paid += v; worth += gearPrice(x, kind); n++; };
+    (ch.inventory || []).forEach(x => add(x, 'item'));
+    (ch.miscItems || []).forEach(x => add(x, 'magic'));
+    (ch.weapons || []).forEach(x => add(x, 'weapon'));
+    [ch.armor, ch.shield].concat(ch.armorSpare || []).forEach(x => x && add(x, 'armor'));
+    return { paid: Math.round(paid * 100) / 100, worth: Math.round(worth * 100) / 100, n };
+  }
+  // Take gp from the coins (gold, then silver and copper, breaking platinum if needed). False if there isn't enough.
+  function payCoins(gp) {
+    const m = App.ch.money, cost = Math.round((+gp || 0) * 100);
+    if (cost <= 0) return true;
+    let pp = +m.pp || 0, small = Math.round((+m.gp || 0) * 100 + (+m.sp || 0) * 10 + (+m.cp || 0));
+    if (pp * 1000 + small < cost) return false;
+    if (small < cost) { const k = Math.ceil((cost - small) / 1000); pp -= k; small += k * 1000; }
+    small -= cost;
+    m.pp = pp; m.gp = Math.floor(small / 100); m.sp = Math.floor((small % 100) / 10); m.cp = small % 10;
+    return true;
+  }
+  function gotCells(p, x, kind) {
+    const ph = paidDefault(x, kind);
+    return [sel(`${p}/how`, GOT, { blank: '—', rerender: true, aria: 'How you got it' }),
+      inp(`${p}/paid`, { type: 'num', ph: ph === null ? '' : String(ph), aria: 'Paid (gp)', title: x.how ? 'What you paid for all of them, in gp. Blank: the usual amount (shown)' : 'Pick how you got it first' })];
+  }
+
   function inventoryCard() {
     const ch = App.ch, g = App.d.gear;
     const rows = ch.inventory.map((x, i) => `<tr>
@@ -3155,6 +3204,7 @@
       <td>${inp(`inventory/${i}/qty`, { type: 'num', ph: '1', aria: 'Quantity' })}</td>
       <td>${inp(`inventory/${i}/weight`, { type: 'num', aria: 'Weight each (lb.)' })}</td>
       <td>${inp(`inventory/${i}/value`, { type: 'num', aria: 'Value each (gp)' })}</td>
+      ${gotCells(`inventory/${i}`, x, 'item').map(c => `<td>${c}</td>`).join('')}
       <td><input type="checkbox" data-bind="inventory/${i}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''} aria-label="Carried" title="Uncheck for things stored elsewhere (on a mount, at home): they stop counting toward your load"></td>
       <td><input type="checkbox" data-bind="inventory/${i}/pack" data-type="bool" data-rerender${x.pack ? ' checked' : ''} aria-label="In pack" title="In your pack: it stops counting toward your load while you've dropped the pack"></td>
       <td class="l">${inp(`inventory/${i}/notes`, { ph: 'notes', aria: 'Notes' })}</td>
@@ -3164,11 +3214,11 @@
     return card('Inventory & Encumbrance', `
       <div class="coins">${['pp', 'gp', 'sp', 'cp'].map(coin).join('')}
         <label class="inline small">${chk('carry/coins')} Coins have weight (50 = 1 lb)</label>
-        <span class="small muted">Worth ${out('gear/money', 'gp', '')} · gear ${out('gear/itemValue', 'gp', '')}</span></div>
+        <span class="small muted">Worth ${out('gear/money', 'gp', '')} · gear ${out('gear/itemValue', 'gp', '')}${(() => { const gp = gearPaid(ch); return gp.n ? ` · <span title="What you paid for the ${gp.n} item${gp.n === 1 ? '' : 's'} marked bought, crafted or found (worth ${gp.worth} gp)">paid ${gp.paid} gp</span>` : ''; })()}</span></div>
       ${ext('PF_BUILD', 'wblHtml')}
       <div class="scroll-x"><table class="inventory">
-        <thead><tr><th class="l">Item</th><th>Qty</th><th title="Weight of one, in lb.">Wt (each)</th><th title="Value of one, in gp">Value (gp)</th><th title="Counts toward your load">Carried</th><th title="In your pack (drop the pack to leave these behind)">Pack</th><th class="l">Notes</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="8" class="l small muted">Nothing yet. Add items, or pick one from the list as you type to fill in its weight and price.</td></tr>'}</tbody></table></div>
+        <thead><tr><th class="l">Item</th><th>Qty</th><th title="Weight of one, in lb.">Wt (each)</th><th title="Value of one, in gp">Value (gp)</th><th title="Bought, crafted (raw materials: a third of the price) or found">Got</th><th title="What you paid for all of them, in gp">Paid</th><th title="Counts toward your load">Carried</th><th title="In your pack (drop the pack to leave these behind)">Pack</th><th class="l">Notes</th><th></th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="10" class="l small muted">Nothing yet. Add items, or pick one from the list as you type to fill in its weight and price.</td></tr>'}</tbody></table></div>
       <div class="load-grid">
         <div><div class="label">Carrying</div><table class="mini">
           <tr><td class="l">Items</td><td>${out('gear/items', 'lb')}</td></tr><tr><td class="l">Magic items</td><td>${out('gear/magic', 'lb')}</td></tr><tr><td class="l">Weapons</td><td>${out('gear/weapons', 'lb')}</td></tr>
@@ -5165,7 +5215,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, payCoins, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();

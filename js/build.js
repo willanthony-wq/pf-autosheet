@@ -257,29 +257,36 @@
   }
 
   // ----- Wealth by level (Gear tab): coins and gear values, plus weapons, armor and worn items priced from the rules data
+  // Prices from the rules data: a weapon or a piece of armor with its masterwork and magic, a worn item
+  function srdPrice(kinds, name) {
+    const SRD = window.PF_SRD;
+    if (!SRD || !String(name || '').trim()) return 0;
+    const hit = SRD.findAny ? SRD.findAny(kinds, name) : null;   // { kind, item }
+    const p = hit && hit.item ? SRD.priceOf(hit.item, name) : null;
+    return typeof p === 'number' ? p : 0;
+  }
+  const isMwk = v => /^(masterwork|mwk)$/i.test(String(v));
+  function weaponPrice(w) {
+    const MAG = window.PF_MAGIC;
+    if (!w || !String(w.name || '').trim()) return 0;
+    const base = srdPrice(['weapons'], MAG ? MAG.baseWeaponName(w.name) : w.name);
+    const e = parseInt(w.enh, 10) || 0;
+    const mag = MAG ? MAG.magicPrice(e, MAG.weaponAbilities(w).filter(a => a.b || a.gp), false) : { gp: 0 };
+    return base + (e > 0 ? 300 + mag.gp : isMwk(w.enh) ? 300 : 0);
+  }
+  function armorPrice(a) {
+    const MAG = window.PF_MAGIC;
+    if (!a || !String(a.item || a.name || '').trim()) return 0;
+    const e = parseInt(a.enh, 10) || 0;
+    const mag = MAG ? MAG.magicPrice(e, MAG.armorAbilities(a).filter(x => x.b || x.gp), true) : { gp: 0 };
+    return srdPrice(['armor'], a.item || a.name) + (e > 0 ? 150 + mag.gp : isMwk(a.enh) ? 150 : 0);
+  }
   function wealth() {
-    const { App } = U(), ch = App.ch, d = App.d, SRD = window.PF_SRD, MAG = window.PF_MAGIC;
+    const { App } = U(), ch = App.ch, d = App.d;
     let est = 0;
-    const price = (kinds, name) => {
-      if (!SRD || !String(name || '').trim()) return 0;
-      const it = SRD.findAny ? SRD.findAny(kinds, name) : null;
-      const p = it ? SRD.priceOf(it, name) : null;
-      return typeof p === 'number' ? p : 0;
-    };
-    for (const w of ch.weapons || []) {
-      if (!String(w.name || '').trim()) continue;
-      const base = price(['weapons'], MAG ? MAG.baseWeaponName(w.name) : w.name);
-      const e = parseInt(w.enh, 10) || 0;
-      const mag = MAG ? MAG.magicPrice(e, MAG.weaponAbilities(w).filter(a => a.b || a.gp), false) : { gp: 0 };
-      est += base + (e > 0 ? 300 + mag.gp : (/^(masterwork|mwk)$/i.test(String(w.enh)) ? 300 : 0));
-    }
-    for (const k of ['armor', 'shield']) {
-      const a = ch[k];
-      if (!a || !String(a.item || '').trim()) continue;
-      const e = parseInt(a.enh, 10) || 0;
-      const mag = MAG ? MAG.magicPrice(e, MAG.armorAbilities(a).filter(x => x.b || x.gp), true) : { gp: 0 };
-      est += price(['armor'], a.item) + (e > 0 ? 150 + mag.gp : 0);
-    }
+    const price = srdPrice;
+    for (const w of ch.weapons || []) est += weaponPrice(w);
+    for (const k of ['armor', 'shield']) if (ch[k] && String(ch[k].item || '').trim()) est += armorPrice(ch[k]);
     for (const s of ch.slots || []) if (String(s.item || '').trim()) est += price(['items'], s.item);
     const total = (d.gear.wealth || 0) + est;
     return { total, est, coinsGear: d.gear.wealth || 0 };
@@ -481,5 +488,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
 
-  window.PF_BUILD = { pointBuyCard, prereqCard, classNotes, wblHtml, wealth, alignCode, checkPrestige, pointBuy, openLevelUp, WBL, COST, BUDGETS, CLASS_ALIGN };
+  window.PF_BUILD = { pointBuyCard, prereqCard, classNotes, wblHtml, wealth, weaponPrice, armorPrice, alignCode, checkPrestige, pointBuy, openLevelUp, WBL, COST, BUDGETS, CLASS_ALIGN };
 })();
