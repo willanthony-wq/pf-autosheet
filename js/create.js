@@ -166,7 +166,7 @@
       case 3: return W.method === 'pb' ? pbSpent() === +W.budget : W.method === 'roll' ? ABIL.every(a => W.assign[a] !== undefined && W.assign[a] !== '') : true;
       case 4: return d.skillRanks.used >= d.skillRanks.available && d.skillRanks.available > 0;
       case 5: return featSlots(ch).every(s => String(W.feats[s.key] || '').trim());
-      case 6: return true;
+      case 6: return !!W.cls && (W.gold !== 'custom' || W.goldCustom !== '');
       default: return false;
     }
   }
@@ -254,7 +254,7 @@
       info = `<div class="cw-card"><p>d${cd.hd} hit die, ${bab} base attack bonus, ${good('fort')} Fortitude, ${good('ref')} Reflex, ${good('will')} Will, ${cd.skills} + Int skill ranks per level.
         ${cd.perDay ? `Casts spells with ${esc(cd.stat)}.` : ''}${GOLD[baseClass(W.cls)] ? ` Starting gold ${GOLD[baseClass(W.cls)]}d6 × 10 gp.` : ''}</p>
         ${at1.length ? `<p class="small"><strong>1st level:</strong> ${at1.map(esc).join(', ')}.</p>` : ''}
-        ${cls1.length ? `<p class="small muted"><strong>Class skills:</strong> ${cls1.map(esc).join(', ')}.</p>` : ''}</div>`;
+        ${cls1.length ? `<p class="small muted"><strong>Class skills:</strong> ${cls1.map(s => esc(String(s).replace(/:$/, ''))).join(', ')}.</p>` : ''}</div>`;
     }
     // Archetype
     let arch = '';

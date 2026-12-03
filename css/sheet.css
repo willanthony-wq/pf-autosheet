@@ -624,4 +624,8 @@ dialog.create-dialog:not([open]) { display: none; }
   .cw-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .cw-main { overflow: visible; }
   .cw-side { border-left: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .cw-main, .cw-side { padding-left: 12px; padding-right: 12px; }
+  .cw-abtable td, .cw-abtable th { padding: 3px 3px; }
+  .cw-abtable .tag { display: none; }
+  .cw-head, .cw-steps, .cw-actions { padding-left: 12px; padding-right: 12px; }
 }

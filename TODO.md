@@ -11,6 +11,7 @@ Top picks for table impact are marked ★.
 - [x] ★ Damage taken by type: apply DR and energy resistance automatically ("10 fire" vs. resist fire 10)
 
 ## Character building
+- [x] ★ New-character wizard: race, class, archetype and path choices, alignment, point buy or rolled scores, skills, feats you qualify for, traits, starting gold
 - [x] ★ Level-up wizard: class pick, HP, favored class bonus, skill ranks, feats at the right levels, class features, spells known reminder
 - [x] Point-buy / ability score helper with racial mods and the +1 every 4 levels
 - [x] Prerequisite check for prestige classes and archetypes (like the feat ✓/⚠ check)
