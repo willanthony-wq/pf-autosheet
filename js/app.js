@@ -699,7 +699,8 @@
         head = `${inp(`feats/${i}/level`, { ph: 'Lvl', aria: 'Level gained' })}${inp(`feats/${i}/name`, { ph: 'Power Attack', list: featListId() })}${featTags(x)}`;
         desc = area(`feats/${i}/text`, { rows: 3, ph: 'Description' }); kind = 'feat';
       } else if (key === 'slots') {
-        head = `${inp(`slots/${i}/slot`, { ph: 'slot', aria: 'Slot' })}${inp(`slots/${i}/item`, { ph: 'empty', aria: 'Item', list: 'srd-worn' }).replace('<input ', '<input data-rerender-blur ')}`;
+        head = `${inp(`slots/${i}/slot`, { ph: 'slot', aria: 'Slot' })}${inp(`slots/${i}/item`, { ph: 'empty', aria: 'Item', list: 'srd-worn' }).replace('<input ', '<input data-rerender-blur ')}`
+          + (String(x.item || '').trim() ? (() => { const [how, paid] = gotCells(`slots/${i}`, x, 'slot'); const pr = gearPrice(x, 'slot'); return `<label class="mini-field" title="Bought, crafted (half the price for a magic item) or found">Got${how}</label><label class="mini-field" title="What you paid, in gp${pr ? ` (it's worth ${pr} gp)` : ''}">Paid${paid}</label>`; })() : '');
         // Empty slots stay one line; a slot with an item gets a description box like a feat
         if (String(x.item || '').trim() || String(x.text || '').trim()) desc = `<div class="worn-desc">${area(`slots/${i}/text`, { rows: 3, ph: 'Description' })}</div>`;
         kind = 'item'; defType = 'Enhancement';
@@ -3041,7 +3042,7 @@
           ${x.max !== '' && x.max !== undefined && x.max !== null ? `<label class="mini-field" title="How its charges come back: Rest refills daily items to their most and gives a staff 1 charge (its wielder spends a spell slot)">Recharge<select class="recharge-pick" data-i="${i}" aria-label="Recharge"><option value="">${rechargeOf(Object.assign({}, x, { recharge: '' })) ? 'Auto: ' + esc((RECHARGE.find(o => o.v === rechargeOf(Object.assign({}, x, { recharge: '' }))) || {}).l || '') : 'Never (auto)'}</option>${RECHARGE.map(o => `<option value="${o.v}"${x.recharge === o.v ? ' selected' : ''}>${o.l}</option>`).join('')}</select></label>` : ''}
           ${miscCounts(x) ? playFlagBtn(x, i, () => '', 'miscItems', 'Resources') : ''}
           ${canSetup ? `<button class="btn small ghost" data-action="setup-item" data-i="${i}" title="Set it up from the spell: price, save DC, and a Use button on the Play tab">Set up as ${esc(canSetup.kind)}</button>` : ''}
-          ${removeBtn('miscItems', i, 'item')}</div>
+          ${named ? `<button class="icon-btn buy-more" data-action="buy-more" data-list="miscItems" data-i="${i}" aria-label="Buy more ${esc(x.name)}" title="Buy more (potions, scrolls…)">＋</button>` : ''}${removeBtn('miscItems', i, 'item')}</div>
         ${mg ? `<p class="small" style="margin:4px 0"><span class="tag ok">${esc(mg.label)}</span> ${esc(x.magic.spell)} · spell level ${esc(x.magic.sl)} · CL ${esc(x.magic.cl)}${x.cast && x.cast.save ? ` · save DC ${esc(x.magic.dc)}` : ''} · <strong>Use</strong> on the Play tab ${x.magic.kind === 'wand' ? 'takes a charge' : 'uses one up'}</p>
           <details class="item-cast"><summary class="small">Spell setup (dice, save, buff)</summary>${spellConfigAt(`${p}/cast`, x.cast || {}, false)}</details>` : ''}
         ${named ? area(`${p}/text`, { rows: 3, ph: 'Description' }) : ''}
@@ -3084,6 +3085,7 @@
     if (kind !== 'wand' && blankish(x.qty)) x.qty = 1;
     if (!into) App.ch.miscItems.push(x);
     changed(true);
+    if (!into) askAcquire(x, 'magic');
     toast(`${x.name}: ${x.value.toLocaleString()} gp${into ? ' (set up)' : ' added to Misc Magic Items'}.`);
   }
   // Use a wand (one charge), scroll or potion (one used up): casts its spell at the item's caster level and save DC
@@ -3168,7 +3170,7 @@
     }
     return (+x.value || 0) * qtyOf(x);
   }
-  const isMagic = (x, kind) => kind === 'magic' || ((kind === 'weapon' || kind === 'armor') && (parseInt(x.enh, 10) || 0) > 0);
+  const isMagic = (x, kind) => kind === 'magic' || kind === 'slot' || ((kind === 'weapon' || kind === 'armor') && (parseInt(x.enh, 10) || 0) > 0);
   function paidDefault(x, kind) {
     if (!x || !x.how) return null;
     const price = gearPrice(x, kind);
@@ -3183,6 +3185,7 @@
     (ch.miscItems || []).forEach(x => add(x, 'magic'));
     (ch.weapons || []).forEach(x => add(x, 'weapon'));
     [ch.armor, ch.shield].concat(ch.armorSpare || []).forEach(x => x && add(x, 'armor'));
+    (ch.slots || []).forEach(x => String(x.item || '').trim() && add(x, 'slot'));
     return { paid: Math.round(paid * 100) / 100, worth: Math.round(worth * 100) / 100, n };
   }
   // Take gp from the coins (gold, then silver and copper, breaking platinum if needed). False if there isn't enough.
@@ -3205,62 +3208,94 @@
   }
   // What did it sell for? 0 gp, half the price (the usual for selling gear), the full price, or an amount.
   // Resolves to the gp received, or null to keep the item.
-  function sellDialog(name, price) {
+  // Quantities: a row's "how many" (blank is one), and a number box for the dialogs
+  const fmtGp = x => `${(Math.round(x * 100) / 100).toLocaleString()} gp`;
+  const howMany = (name, n, max) => `<label class="inline small cw-qty">How many <input type="number" class="n" min="1"${max ? ` max="${max}"` : ''} step="1" name="qty" value="${n}" aria-label="How many"></label>${max ? ` <span class="small muted">of ${max}</span>` : ''}`;
+  // What did it sell for? 0 gp, half the price (the usual for selling gear), the full price, or an amount; with more
+  // than one, how many. Resolves to { gp, n } (gp received, how many sold), or null to keep it.
+  function sellDialog(name, unit, have) {
     return new Promise(resolve => {
       const dlg = document.createElement('dialog');
-      const g = x => `${(Math.round(x * 100) / 100).toLocaleString()} gp`;
-      const opt = (v, label, desc, dis) => `<label class="choice"><input type="radio" name="sell" value="${v}"${v === (price > 0 ? 'half' : 'none') ? ' checked' : ''}${dis ? ' disabled' : ''}><span><strong>${label}</strong>${desc ? `<br><span class="small muted">${desc}</span>` : ''}</span></label>`;
+      const many = have > 1;
+      const opt = (v, desc, dis) => `<label class="choice"><input type="radio" name="sell" value="${v}"${v === (unit > 0 ? 'half' : 'none') ? ' checked' : ''}${dis ? ' disabled' : ''}><span><strong data-lab="${v}"></strong>${desc ? `<br><span class="small muted">${desc}</span>` : ''}</span></label>`;
       dlg.innerHTML = `<h2>Remove ${esc(name)}</h2>
-        <p class="small">${price > 0 ? `It's worth ${g(price)}.` : 'The sheet doesn\'t know its price.'} If you sold it, what did you get? That goes into your coins.</p>
+        <p class="small">${unit > 0 ? `It's worth ${fmtGp(unit)}${many ? ' each' : ''}.` : 'The sheet doesn\'t know its price.'} If you sold it, what did you get? That goes into your coins.</p>
         <form method="dialog">
-          ${opt('none', 'Not sold: 0 gp', 'Lost, used up, given away or thrown out')}
-          ${opt('half', `Half price: ${price > 0 ? g(price / 2) : '?'}`, 'What most gear sells for (Core Rulebook)', !(price > 0))}
-          ${opt('full', `Full price: ${price > 0 ? g(price) : '?'}`, 'Trade goods, or a buyer who pays in full', !(price > 0))}
+          ${many ? `<p style="margin:0 0 6px">${howMany(name, have, have)}</p>` : ''}
+          ${opt('none', 'Lost, used up, given away or thrown out')}
+          ${opt('half', 'What most gear sells for (Core Rulebook)', !(unit > 0))}
+          ${opt('full', 'Trade goods, or a buyer who pays in full', !(unit > 0))}
           <label class="choice"><input type="radio" name="sell" value="amount"><span><strong>Another amount</strong>
-            <span class="inline small"><input type="number" class="n" min="0" step="0.01" name="amount" aria-label="Amount in gp"> gp</span></span></label>
-          <div class="actions"><button class="btn" value="cancel">Keep it</button><button class="btn primary" value="ok">Remove</button></div></form>`;
+            <span class="inline small"><input type="number" class="n" min="0" step="0.01" name="amount" aria-label="Amount in gp"> gp in all</span></span></label>
+          <div class="actions"><button class="btn" value="cancel">Keep it</button><button class="btn primary" value="ok" data-lab="ok"></button></div></form>`;
       document.body.appendChild(dlg);
-      const amount = dlg.querySelector('input[name=amount]');
+      const amount = dlg.querySelector('input[name=amount]'), qty = dlg.querySelector('input[name=qty]');
+      const n = () => (many ? Math.max(1, Math.min(have, Math.round(+qty.value || 1))) : 1);
+      const labels = () => {
+        const k = n(), lab = (v, t) => { const el = dlg.querySelector(`[data-lab="${v}"]`); if (el) el.textContent = t; };
+        lab('none', 'Not sold: 0 gp');
+        lab('half', `Half price: ${unit > 0 ? fmtGp(unit * k / 2) : '?'}`);
+        lab('full', `Full price: ${unit > 0 ? fmtGp(unit * k) : '?'}`);
+        lab('ok', many && k < have ? `Remove ${k}` : 'Remove');
+      };
+      labels();
+      if (qty) qty.addEventListener('input', labels);
       amount.addEventListener('input', () => { dlg.querySelector('input[value=amount]').checked = true; });
       dlg.addEventListener('close', () => {
-        const pick = (dlg.querySelector('input[name=sell]:checked') || {}).value;
-        const v = dlg.returnValue !== 'ok' ? null : pick === 'half' ? price / 2 : pick === 'full' ? price : pick === 'amount' ? Math.max(0, +amount.value || 0) : 0;
+        const pick = (dlg.querySelector('input[name=sell]:checked') || {}).value, k = n();
+        const v = dlg.returnValue !== 'ok' ? null : pick === 'half' ? unit * k / 2 : pick === 'full' ? unit * k : pick === 'amount' ? Math.max(0, +amount.value || 0) : 0;
         dlg.remove();
-        resolve(v === null ? null : Math.round(v * 100) / 100);
+        resolve(v === null ? null : { gp: Math.round(v * 100) / 100, n: k });
       });
       dlg.showModal();
     });
   }
   // How did you get it? Bought (the price), crafted (a third of it; half for magic), found (nothing) or an amount,
-  // and whether to take it from the coins. Resolves to { how, paid, pay } or null (cancel).
-  function acquireDialog(name, price, magic, cancelLabel) {
+  // how many (opts.qty: the starting number, or null for one-of-a-kind gear such as weapons and armor), and whether
+  // to take it from the coins. Resolves to { how, paid (in all), pay, qty } or null (cancel).
+  function acquireDialog(name, unit, magic, cancelLabel, opts) {
+    opts = opts || {};
     return new Promise(resolve => {
       const dlg = document.createElement('dialog');
-      const g = x => `${(Math.round(x * 100) / 100).toLocaleString()} gp`;
-      const craft = price / (magic ? 2 : 3);
+      const many = opts.qty !== undefined && opts.qty !== null;
       const coins = (+App.ch.money.pp || 0) * 10 + (+App.ch.money.gp || 0) + (+App.ch.money.sp || 0) / 10 + (+App.ch.money.cp || 0) / 100;
       const payDefault = App.ch.settings.payFromCoins !== false;
-      const opt = (v, label, desc, dis) => `<label class="choice"><input type="radio" name="got" value="${v}"${v === (price > 0 ? 'buy' : 'amount') ? ' checked' : ''}${dis ? ' disabled' : ''}><span><strong>${label}</strong>${desc ? `<br><span class="small muted">${desc}</span>` : ''}</span></label>`;
-      dlg.innerHTML = `<h2>Add ${esc(name)}</h2>
-        <p class="small">${price > 0 ? `It's worth ${g(price)}.` : 'The sheet doesn\'t know its price.'} How did you get it?</p>
+      const opt = (v, desc, dis) => `<label class="choice"><input type="radio" name="got" value="${v}"${v === (unit > 0 ? 'buy' : 'amount') ? ' checked' : ''}${dis ? ' disabled' : ''}><span><strong data-lab="${v}"></strong>${desc ? `<br><span class="small muted">${desc}</span>` : ''}</span></label>`;
+      dlg.innerHTML = `<h2>${esc(opts.title || 'Add')} ${esc(name)}</h2>
+        <p class="small">${unit > 0 ? `It's worth ${fmtGp(unit)}${many ? ' each' : ''}.` : 'The sheet doesn\'t know its price.'} How did you get ${many ? 'them' : 'it'}?</p>
         <form method="dialog">
-          ${opt('buy', `Bought: ${price > 0 ? g(price) : '?'}`, 'The full price', !(price > 0))}
-          ${opt('craft', `Crafted: ${price > 0 ? g(craft) : '?'}`, magic ? 'Half the price for a magic item (Core Rulebook)' : 'Raw materials are a third of the price (Core Rulebook); make the Craft checks yourself', !(price > 0))}
-          ${opt('free', 'Found / free: 0 gp', 'Loot, a gift, or something you already had')}
-          <label class="choice"><input type="radio" name="got" value="amount"${price > 0 ? '' : ' checked'}><span><strong>Another amount</strong>
-            <span class="inline small"><input type="number" class="n" min="0" step="0.01" name="amount" aria-label="Amount in gp"> gp</span></span></label>
-          <label class="inline small" style="margin-top:8px"><input type="checkbox" name="pay"${payDefault ? ' checked' : ''}> Take it from my coins (you have ${g(coins)})</label>
-          <div class="actions"><button class="btn" value="cancel">${esc(cancelLabel || 'Cancel')}</button><button class="btn primary" value="ok">Add</button></div></form>`;
+          ${many ? `<p style="margin:0 0 6px">${howMany(name, Math.max(1, +opts.qty || 1))} <span class="small muted">(arrows, potions, rations…)</span></p>` : ''}
+          ${opt('buy', 'The full price', !(unit > 0))}
+          ${opt('craft', magic ? 'Half the price for a magic item (Core Rulebook)' : 'Raw materials are a third of the price (Core Rulebook); make the Craft checks yourself', !(unit > 0))}
+          ${opt('free', 'Loot, a gift, or something you already had')}
+          <label class="choice"><input type="radio" name="got" value="amount"${unit > 0 ? '' : ' checked'}><span><strong>Another amount</strong>
+            <span class="inline small"><input type="number" class="n" min="0" step="0.01" name="amount" aria-label="Amount in gp"> gp in all</span></span></label>
+          <label class="inline small" style="margin-top:8px"><input type="checkbox" name="pay"${payDefault ? ' checked' : ''}> Take it from my coins (you have ${fmtGp(coins)})</label>
+          ${opts.noStop ? '' : '<label class="inline small" title="Turn it back on from the Settings tab (Rules options)"><input type="checkbox" name="stop"> Don\'t ask again for this character</label>'}
+          <div class="actions"><button class="btn" value="cancel">${esc(cancelLabel || 'Cancel')}</button><button class="btn primary" value="ok">${esc(opts.ok || 'Add')}</button></div></form>`;
       document.body.appendChild(dlg);
-      const amount = dlg.querySelector('input[name=amount]');
+      const amount = dlg.querySelector('input[name=amount]'), qty = dlg.querySelector('input[name=qty]');
+      const n = () => (many ? Math.max(1, Math.round(+qty.value || 1)) : 1);
+      const craftOf = x => x / (magic ? 2 : 3);
+      const labels = () => {
+        const k = n(), lab = (v, t) => { const el = dlg.querySelector(`[data-lab="${v}"]`); if (el) el.textContent = t; };
+        lab('buy', `Bought: ${unit > 0 ? fmtGp(unit * k) : '?'}`);
+        lab('craft', `Crafted: ${unit > 0 ? fmtGp(craftOf(unit * k)) : '?'}`);
+        lab('free', 'Found / free: 0 gp');
+      };
+      labels();
+      if (qty) qty.addEventListener('input', labels);
       amount.addEventListener('input', () => { dlg.querySelector('input[value=amount]').checked = true; });
       dlg.addEventListener('close', () => {
-        const how = (dlg.querySelector('input[name=got]:checked') || {}).value;
+        const how = (dlg.querySelector('input[name=got]:checked') || {}).value, k = n();
         const pay = dlg.querySelector('input[name=pay]').checked;
+        const stop = dlg.querySelector('input[name=stop]');
+        if (stop && stop.checked) App.ch.settings.askAcquire = false;
         let out = null;
         if (dlg.returnValue === 'ok' && how) {
-          const paid = how === 'buy' ? price : how === 'craft' ? craft : how === 'free' ? 0 : Math.max(0, +amount.value || 0);
-          out = { how: how === 'amount' ? 'buy' : how, paid: Math.round(paid * 100) / 100, pay };
+          const total = unit * k;
+          const paid = how === 'buy' ? total : how === 'craft' ? craftOf(total) : how === 'free' ? 0 : Math.max(0, +amount.value || 0);
+          out = { how: how === 'amount' ? 'buy' : how, paid: Math.round(paid * 100) / 100, pay, qty: many ? k : null };
           App.ch.settings.payFromCoins = pay;   // remembered for next time
         }
         dlg.remove();
@@ -3269,28 +3304,60 @@
       dlg.showModal();
     });
   }
-  // Record how a row was got, and take the cost from the coins when asked. Returns a sentence for a toast.
+  // Take the cost from the coins when asked; a sentence for a toast
+  function chargeFor(a) {
+    if (!a || !(a.paid > 0)) return '';
+    if (!a.pay) return ` Paid ${a.paid.toLocaleString()} gp (coins unchanged).`;
+    return payCoins(a.paid) ? ` Paid ${a.paid.toLocaleString()} gp from your coins.` : ` Not enough coins for ${a.paid.toLocaleString()} gp: change your coins by hand.`;
+  }
+  // Record how a row was got (and how many), and pay for it
   function settleAcquire(row, a) {
     if (!row || !a) return '';
     row.how = a.how; row.paid = a.paid;
-    if (!a.pay || !(a.paid > 0)) return a.paid > 0 ? ` Paid ${a.paid.toLocaleString()} gp (coins unchanged).` : '';
-    return payCoins(a.paid) ? ` Paid ${a.paid.toLocaleString()} gp from your coins.` : ` Not enough coins for ${a.paid.toLocaleString()} gp: change your coins by hand.`;
+    if (a.qty) row.qty = a.qty;
+    return chargeFor(a);
   }
-  // A row just filled from the rules data by typing or picking its name: ask how you got it (once)
-  const ACQ_PATHS = /^(inventory|miscItems|weapons)\/(\d+)\/name$/;
-  async function askAcquire(bind) {
-    const m = ACQ_PATHS.exec(bind);
-    if (!m) return;
-    const list = m[1], row = App.ch[list] && App.ch[list][+m[2]];
-    if (!row || row.how || row.acqAsked || !String(row.name || '').trim()) return;
-    const kind = list === 'inventory' ? 'item' : list === 'miscItems' ? 'magic' : 'weapon';
+  // One acquire step for every way gear arrives on the sheet: a typed or picked name (inventory, misc magic items,
+  // weapons, worn items), armor and shields picked from the armor list, the wand/scroll/potion maker. The Item Finder
+  // asks before it adds. It asks once per row, never for a row that already says how it was got (the wizard,
+  // imports), and not at all when "Ask how I got new gear" is off (Settings tab).
+  const askOn = () => App.ch && App.ch.settings.askAcquire !== false;
+  // Items you can have several of are priced each (their value); weapons, armor and worn items one at a time
+  const COUNTED = { item: true, magic: true };
+  async function askAcquire(row, kind) {
+    if (!askOn() || !row || row.how || row.acqAsked) return;
+    const name = String(row.name || row.item || '').trim();
+    if (!name) return;
     row.acqAsked = true;   // ask once per row, even if you skip
-    const price = gearPrice(row, kind);
-    const a = await acquireDialog(row.name, price, isMagic(row, kind), 'Skip');
+    const counted = COUNTED[kind];
+    const a = await acquireDialog(name, counted ? +row.value || 0 : gearPrice(row, kind), isMagic(row, kind), 'Skip', { qty: counted ? qtyOf(row) || 1 : null });
     if (!a) { changed(true); return; }
     const msg = settleAcquire(row, a);
     changed(true);
     if (msg) toast(msg.trim());
+  }
+  // Buy more of something you have (ammunition, potions, rations): more of them, and what they cost
+  async function buyMore(list, i) {
+    const row = (App.ch[list] || [])[i], kind = list === 'miscItems' ? 'magic' : 'item';
+    if (!row || !String(row.name || '').trim()) return;
+    const a = await acquireDialog(row.name, +row.value || 0, isMagic(row, kind), 'Cancel', { qty: 1, title: 'Buy more', ok: 'Buy', noStop: true });
+    if (!a) return;
+    const had = qtyOf(row);
+    row.qty = had + (a.qty || 1);
+    // Paid keeps adding up when the row already says how you got it; otherwise it starts from this purchase
+    if (row.how) row.paid = Math.round(((paidOf(row, kind) || 0) + a.paid) * 100) / 100;
+    else { row.how = a.how; row.paid = a.paid; }
+    const msg = chargeFor(a);
+    changed(true);
+    toast(`${row.name}: ${had} → ${row.qty}.${msg}`);
+  }
+  // Which row and kind a bound field belongs to, when it names a piece of gear
+  function acquireTarget(path) {
+    let m;
+    if ((m = /^(inventory|miscItems|weapons)\/(\d+)\/name$/.exec(path))) return { row: App.ch[m[1]][+m[2]], kind: { inventory: 'item', miscItems: 'magic', weapons: 'weapon' }[m[1]] };
+    if ((m = /^(armor|shield)\/item$/.exec(path))) return { row: App.ch[m[1]], kind: 'armor' };
+    if ((m = /^armorSpare\/(\d+)\/item$/.exec(path))) return { row: (App.ch.armorSpare || [])[+m[1]], kind: 'armor' };
+    return null;
   }
   const SELL_KIND = { inventory: 'item', miscItems: 'magic', weapons: 'weapon', slots: 'slot', armorSpare: 'armor' };
   async function removeGear(list, i) {
@@ -3298,12 +3365,20 @@
     if (!x) return;
     const kind = SELL_KIND[list], name = String((list === 'slots' ? x.item : x.name || x.item) || '').trim();
     if (!kind || !name) { arr.splice(i, 1); changed(true); return; }
-    const got = await sellDialog(name, gearPrice(x, kind));
-    if (got === null) return;
-    arr.splice(i, 1);
-    addCoins(got);
+    const counted = COUNTED[kind], have = counted ? qtyOf(x) : 1;
+    const r = await sellDialog(name, counted ? +x.value || 0 : gearPrice(x, kind), have);
+    if (r === null) return;
+    if (r.n >= have) arr.splice(i, 1);
+    else {
+      // Some of them: the rest stay, and what was paid shrinks with them
+      const paid = paidOf(x, kind);
+      x.qty = have - r.n;
+      if (paid !== null) x.paid = Math.round(paid * (have - r.n) / have * 100) / 100;
+    }
+    addCoins(r.gp);
     changed(true);
-    toast(got > 0 ? `Sold ${name} for ${got.toLocaleString()} gp: added to your coins.` : `${name} removed.`);
+    const what = r.n < have ? `${r.n} ${name}` : name;
+    toast(r.gp > 0 ? `Sold ${what} for ${r.gp.toLocaleString()} gp: added to your coins.` : `${what} removed.`);
   }
 
   function gotCells(p, x, kind) {
@@ -3323,7 +3398,7 @@
       <td><input type="checkbox" data-bind="inventory/${i}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''} aria-label="Carried" title="Uncheck for things stored elsewhere (on a mount, at home): they stop counting toward your load"></td>
       <td><input type="checkbox" data-bind="inventory/${i}/pack" data-type="bool" data-rerender${x.pack ? ' checked' : ''} aria-label="In pack" title="In your pack: it stops counting toward your load while you've dropped the pack"></td>
       <td class="l">${inp(`inventory/${i}/notes`, { ph: 'notes', aria: 'Notes' })}</td>
-      <td>${removeBtn('inventory', i, 'item')}</td></tr>`).join('');
+      <td class="row-btns">${String(x.name || '').trim() ? `<button class="icon-btn buy-more" data-action="buy-more" data-list="inventory" data-i="${i}" aria-label="Buy more ${esc(x.name)}" title="Buy more (ammunition, potions, rations…)">＋</button>` : ''}${removeBtn('inventory', i, 'item')}</td></tr>`).join('');
     const coin = k => `<label class="field coin">${k}${inp('money/' + k, { type: 'num', aria: k + ' coins' })}</label>`;
     const auto = ch.movement.encumbrance === 'Auto';
     return card('Inventory & Encumbrance', `
@@ -3382,7 +3457,8 @@
     const rules = card('Rules options', `<div class="fields" style="grid-template-columns: 1fr">
         ${field('Skill system', sel('settings/skillSystem', M.SKILL_SYSTEMS, { blank: false, rerender: true }))}</div>
       <p class="inline"><label class="inline">${chk('settings/woundThresholds', { rerender: true })} Unchained wound thresholds</label></p>
-      <p class="inline"><label class="inline">${chk('settings/minSkillRanks', { rerender: true })} Minimum 4 + Int skill ranks per level</label></p>`);
+      <p class="inline"><label class="inline">${chk('settings/minSkillRanks', { rerender: true })} Minimum 4 + Int skill ranks per level</label></p>
+      <p class="inline"><label class="inline" title="When you add gear (Item Finder, a typed or picked item, armor from the list, the wand/scroll/potion maker), ask whether you bought, crafted or found it, and take the cost from your coins"><input type="checkbox" data-action="toggle-ask-acquire"${App.ch.settings.askAcquire !== false ? ' checked' : ''}> Ask how I got new gear (bought, crafted, found)</label></p>`);
     const data = card('Character file', `<p class="small">Characters save automatically in this browser. Export a file to back up, move to another device, or share with your GM.</p>
       <p class="inline"><button class="btn" data-action="export">Export .json</button><button class="btn" data-action="import">Import .json or .xlsx</button>
       <button class="btn" data-action="duplicate">Duplicate</button><button class="btn danger" data-action="delete-char">Delete character</button></p>
@@ -3566,8 +3642,14 @@
       const bind = el.dataset.bind;
       srdAutofill(bind).then(filled => {
         const m = bind.match(/^slots\/(\d+)\/item$/);
+        const worn = m ? String(App.ch.slots[+m[1]].item || '').trim() : '';
         const moved = m ? placeWorn(+m[1]) : false;
-        setTimeout(() => { if (filled || moved) changed(true); else if (blurRender) render(); if (filled) askAcquire(bind); }, 0);
+        setTimeout(() => {
+          if (filled || moved) changed(true); else if (blurRender) render();
+          // The worn item may have moved to its slot's row: find it by name
+          const t = m ? (worn ? { row: App.ch.slots.find(x => String(x.item || '').trim() === worn && !x.how && !x.acqAsked), kind: 'slot' } : null) : acquireTarget(bind);
+          if (t && t.row) askAcquire(t.row, t.kind);
+        }, 0);
       });
       return;
     }
@@ -3578,6 +3660,7 @@
     if (!(el.tagName === 'SELECT' || el.type === 'checkbox')) return;
     applyBind(el);
     if (el.hasAttribute('data-rerender') || el.closest('.chip')) render(); else updateOutputs();
+    if (el.tagName === 'SELECT' && el.value) { const t = acquireTarget(el.dataset.bind); if (t && t.row) askAcquire(t.row, t.kind); }
   });
 
   document.addEventListener('click', e => {
@@ -3718,6 +3801,8 @@
       'boost-remove': () => { const w = App.ch.weapons[+el.dataset.i]; if (w) delete w.boost; changed(true); },
       'armor-spare-add': () => { App.ch.armorSpare = (App.ch.armorSpare || []).concat({ kind: el.dataset.kind === 'shield' ? 'shield' : 'armor', name: '', item: '', material: '', enh: 0, mSkill: 0, mDex: 0, weight: '', abilities: [], carried: true }); changed(true); },
       'armor-spare-remove': () => removeGear('armorSpare', +el.dataset.j),
+      'buy-more': () => buyMore(el.dataset.list, +el.dataset.i),
+      'toggle-ask-acquire': () => { App.ch.settings.askAcquire = !!el.checked; changed(true); toast(el.checked ? 'Adding gear will ask how you got it.' : 'Adding gear won\'t ask how you got it (set Got and Paid on the row yourself).'); },
       'armor-wear': () => {
         const j = +el.dataset.j, x = App.ch.armorSpare[j];
         if (!x) return;
@@ -5333,7 +5418,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, payCoins, acquireDialog, settleAcquire, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, payCoins, acquireDialog, settleAcquire, askAcquireOn: () => askOn(), actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();

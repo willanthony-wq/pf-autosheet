@@ -279,7 +279,10 @@
     if (!a || !String(a.item || a.name || '').trim()) return 0;
     const e = parseInt(a.enh, 10) || 0;
     const mag = MAG ? MAG.magicPrice(e, MAG.armorAbilities(a).filter(x => x.b || x.gp), true) : { gp: 0 };
-    return srdPrice(['armor'], a.item || a.name) + (e > 0 ? 150 + mag.gp : isMwk(a.enh) ? 150 : 0);
+    // The Combat tab's shield list says "Heavy Shield"; the rules data has "Shield, heavy steel" (steel: the dearer one)
+    const SHIELD = { 'light shield': 'Shield, light steel', 'heavy shield': 'Shield, heavy steel', 'tower shield': 'Shield, tower' };
+    const base = srdPrice(['armor'], a.name) || srdPrice(['armor'], a.item) || srdPrice(['armor'], SHIELD[String(a.item || '').toLowerCase()] || '');
+    return base + (e > 0 ? 150 + mag.gp : isMwk(a.enh) ? 150 : 0);
   }
   function wealth() {
     const { App } = U(), ch = App.ch, d = App.d;

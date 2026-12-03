@@ -118,6 +118,8 @@
   function dest(it) {
     if (/^(Weapon ability|Armor ability|Construct modification|Special material)$/.test(it.k || '')) return null;
     if (it.k === 'Food, lodging and services' && !(+it.w > 0)) return null;
+    // Ammunition is counted in the inventory, where attacks use it up (the weapon's "Uses up")
+    if (/^(arrows?|bolts?|bullets?|darts?, blowgun|bamboo shafts?|kestros darts?|atlatl darts?)\b/i.test(it.n)) return { to: 'gear', label: '+ Gear', title: 'Add it to your inventory (Gear tab): attacks with the weapon that shoots it use it up' };
     if ((it.wp && !it.ar) || it.k === 'Magic weapon') return { to: 'weapon', label: '+ Weapon', title: 'Add it to your weapons (Combat tab)' };
     if (it.ar || it.k === 'Magic armor' || /^(armor|shield)$/.test(slotOf(it))) return { to: 'armor', label: '+ Armor', title: 'Add it to your spare armor and shields (Combat tab), ready to wear' };
     const s = slotOf(it);
@@ -337,7 +339,10 @@
     if (!d) return;
     // How did you get it? Bought, crafted, found or an amount, taken from the coins if you say so (Cancel: not added)
     const price = S().priceOf(it, it.n);
-    const acq = UI.acquireDialog ? await UI.acquireDialog(it.n, price > 0 ? price : 0, !!it._magic, 'Cancel') : { how: '', paid: 0, pay: false };
+    const ask = UI.acquireDialog && (!UI.askAcquireOn || UI.askAcquireOn());   // off on the Settings tab: just add it
+    // Inventory and misc magic items can come several at a time (arrows, potions); weapons, armor and worn items one
+    const counted = !['weapon', 'armor', 'slot'].includes(d.to);
+    const acq = ask ? await UI.acquireDialog(it.n, price > 0 ? price : 0, !!it._magic, 'Cancel', { qty: counted ? 1 : null }) : { how: '', paid: 0, pay: false };
     if (!acq) return;
     const before = { inv: ch.inventory.length, misc: (ch.miscItems || []).length, w: ch.weapons.length, spare: (ch.armorSpare || []).length, slots: ch.slots.length };
     const pay = () => {

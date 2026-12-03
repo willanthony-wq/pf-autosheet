@@ -662,3 +662,8 @@ dialog.create-dialog:not([open]) { display: none; }
 /* Companion level-up to-do on its Play card */
 .comp-todo-play { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 10px; }
 .comp-todo-play .comp-todo { margin: 0; flex: 1 1 260px; }
+
+/* Buy more (inventory and misc magic items) */
+.row-btns { white-space: nowrap; }
+.icon-btn.buy-more:hover { color: var(--good); }
+.cw-qty input.n { width: 5em; }
