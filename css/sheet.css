@@ -647,3 +647,6 @@ dialog.create-dialog:not([open]) { display: none; }
   .cw-abtable .tag { display: none; }
   .cw-head, .cw-steps, .cw-actions { padding-left: 12px; padding-right: 12px; }
 }
+/* Companion level-up to-do on its Play card */
+.comp-todo-play { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 0 0 10px; }
+.comp-todo-play .comp-todo { margin: 0; flex: 1 1 260px; }

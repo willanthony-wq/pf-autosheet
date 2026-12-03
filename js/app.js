@@ -1328,6 +1328,8 @@
     'sickening spell': { adj: 2, note: 'sickens' }, 'toppling spell': { adj: 1, note: 'trip on damage' }, 'threnodic spell': { adj: 2, note: 'affects undead' }, 'echoing spell': { adj: 3, note: 'cast again once' },
     'burning spell': { adj: 2, note: 'acid/fire keeps burning' }, 'concussive spell': { adj: 2, note: 'sonic deafens/staggers' }, 'piercing spell': { adj: 1, note: 'SR -5' },
     'tenacious spell': { adj: 1, note: 'illusion lingers' }, 'jinxed spell': { adj: 1, note: '' }, 'logical spell': { adj: 1, note: '' },
+    // Heighten: you pick how many levels; the spell really is that level (save DC and level-based effects)
+    'heighten spell': { adj: 0, heighten: true, note: 'cast as a higher-level spell: higher save DC and level-based effects' },
   };
   const ROD_KINDS = { lesser: 3, normal: 6, greater: 9 };
   function metamagicOptions() {
@@ -1352,9 +1354,14 @@
     App.mm = App.mm || new Set();
     return `<div class="mm-row small"><strong title="Applies to your next cast, then switches off">Metamagic next cast</strong>${opts.map(o => {
       const on = App.mm.has(o.key), x = o.rod !== undefined ? App.ch.miscItems[o.rod] : null;
+      if (o.heighten) {
+        const h = heightenBy();
+        return `<button class="chip small${on ? ' on' : ''}" data-action="mm-toggle" data-k="${esc(o.key)}" aria-pressed="${on}" title="${esc(o.note)}">${esc(o.name)}${on ? '' : ' +?'}</button>${on ? `<label class="inline small" title="How many levels higher to cast it (the slot and the save DC go up by this much)">by <select id="mm-heighten" aria-label="Heighten by how many levels" style="width:auto">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<option value="${n}"${n === h ? ' selected' : ''}>+${n}</option>`).join('')}</select></label>` : ''}`;
+      }
       return `<button class="chip small${on ? ' on' : ''}" data-action="mm-toggle" data-k="${esc(o.key)}" aria-pressed="${on}" title="${esc(o.note || '')}${o.rod !== undefined ? ` · rod: no higher slot, spells up to level ${o.maxLevel}` : ''}">${esc(o.name)}${o.rod !== undefined ? (x && x.uses !== '' && x.uses !== undefined ? ` (${esc(x.uses)} left)` : '') : ` +${o.adj}`}</button>`;
     }).join('')}</div>`;
   }
+  const heightenBy = () => Math.max(1, Math.min(9, +App.mmHeighten || 1));
   function pickedMetamagic() {
     const set = App.mm || new Set();
     return metamagicOptions().filter(o => set.has(o.key));
@@ -2496,9 +2503,12 @@
       const ex = k => `data-explain="c${ci}:${k}" tabindex="0"`, xi = ' <span class="explain-i" aria-hidden="true">ⓘ</span>';
       const save = (k, l) => `<div class="save-btn explain" ${ex(k)} aria-label="${l} save: show what makes this number"><span class="label">${l}${xi}</span>${rollBtn(l + ' save', `${dp}/saves/${k}/total`, { who })}</div>`;
       const xTile = (l, v, k) => `<div class="tile explain" ${ex(k)} aria-label="${l}: show what makes this number"><div class="label">${l}${xi}</div><div class="value">${v}</div></div>`;
-      const fp = foldParts('comp:' + (c.id || ci), `${esc(dc.hp.current)} / ${esc(dc.hp.max)} HP · AC ${esc(dc.ac.total)}`);
+      // What it still needs after a level (feats, ability increases, tricks, evolution points), also when folded
+      const todo = companionTodo(ci);
+      const fp = foldParts('comp:' + (c.id || ci), `${esc(dc.hp.current)} / ${esc(dc.hp.max)} HP · AC ${esc(dc.ac.total)}${todo.length ? ` · <span class="warn-text">${todo.length} to do</span>` : ''}`);
       return `<section class="card span-all comp-card${fp.cls}"><header>${fp.btn}<h2${fp.h2}>${esc(c.name || c.species || c.kind)}</h2><span class="muted small">${esc(sub)}</span>${fp.sum}<span class="spacer"></span>
           <button class="btn small ghost" data-action="comp-edit" data-c="${ci}">Edit</button></header>
+        ${todo.length ? `<div class="comp-todo-play">${companionTodoHtml(ci)}<button class="btn small" data-action="comp-edit" data-c="${ci}" title="Open this companion on the Companion tab">Do it on the Companion tab</button></div>` : ''}
         <div class="comp-play">
           <div><span class="big">${dc.hp.current} / ${dc.hp.max} HP</span>
             <div class="hp-bar${pct < 50 ? ' low' : ''}"><span style="width:${pct}%"></span></div>
@@ -3324,6 +3334,7 @@
       return;
     }
     if (el.id === 'add-condition' && el.value) { App.ch.conditions.push(el.value); changed(true); return; }
+    if (el.id === 'mm-heighten') { App.mmHeighten = +el.value || 1; return; }
     if (el.id === 'feat-type-filter') { App.featType = el.value || ''; render(); return; }
     if (el.classList && el.classList.contains('mythic-add') && el.value) { addMythicAbility(el.value); return; }
     if (el.classList && el.classList.contains('boost-add') && el.value) {
@@ -4235,7 +4246,9 @@
     if (tooHighRod) { toast(`${tooHighRod.name} works on spells up to level ${tooHighRod.maxLevel}.`); return; }
     const rodEmpty = mm.find(o => o.rod !== undefined && /^\d+$/.test(String(App.ch.miscItems[o.rod].uses)) && +App.ch.miscItems[o.rod].uses <= 0);
     if (rodEmpty) { toast(`${rodEmpty.name} has no uses left today.`); return; }
-    const adj = mm.reduce((t, o) => t + (o.adj || 0), 0), slotL = L + adj;
+    const hgt = mm.some(o => o.heighten) ? heightenBy() : 0, effL = L + hgt;
+    if (effL > 9) { toast(`Heightened by ${hgt}, ${s.name} would be level ${effL}: the highest is 9.`); return; }
+    const adj = mm.reduce((t, o) => t + (o.adj || 0), 0) + hgt, slotL = L + adj;
     if (slotL > 9) { toast(`That needs a level ${slotL} slot: too high.`); return; }
     const d = App.d, notes = [];
     const lv = App.ch.spellcasting.levels[slotL];
@@ -4245,8 +4258,8 @@
     if (usingPrep) s.cast = castCount(s) + 1;
     mm.forEach(o => { if (o.rod !== undefined) { const x = App.ch.miscItems[o.rod]; if (/^\d+$/.test(String(x.uses))) x.uses = +x.uses - 1; } });
     App.mm = new Set();
-    const dcv = d.spells.levels[L].dc, cl = d.spells.cl;
-    const head = `Level ${L} spell${adj ? ` in a level ${slotL} slot` : ''} · DC ${dcv} · CL ${cl}${mm.length ? ' · ' + mm.map(o => o.name).join(', ') : ''}${notes.length ? ' · ' + notes.join(', ') : ''}`;
+    const dcv = d.spells.levels[effL].dc, cl = d.spells.cl;
+    const head = `Level ${L} spell${hgt ? `, heightened to level ${effL}` : ''}${adj ? ` in a level ${slotL} slot` : ''} · DC ${dcv} · CL ${cl}${mm.length ? ' · ' + mm.map(o => o.name).join(', ') : ''}${notes.length ? ' · ' + notes.join(', ') : ''}`;
     // Arcane spell failure (Still Spell avoids it)
     const asf = spellFailure();
     if (asf > 0 && !mm.some(o => o.still)) {
@@ -4258,9 +4271,10 @@
       }
       notes.push(`spell failure ${asf}%: rolled ${roll}, cast`);
     }
-    const ctx = { extend: mm.some(o => o.extend), empower: mm.some(o => o.empower), maximize: mm.some(o => o.maximize), intensified: mm.some(o => o.intensified) };
+    const ctx = { level: effL, extend: mm.some(o => o.extend), empower: mm.some(o => o.empower), maximize: mm.some(o => o.maximize), intensified: mm.some(o => o.intensified) };
     const r = resolveCast(s, cl, dcv, head + (asf > 0 && !mm.some(o => o.still) ? ` · ${notes[notes.length - 1]}` : ''), ctx);
-    if (mm.some(o => !o.empower && !o.maximize && !o.extend && !o.intensified && o.note)) r.lines.push('Metamagic: ' + mm.filter(o => o.note).map(o => `${o.name} (${o.note})`).join(', '));
+    if (mm.some(o => !o.empower && !o.maximize && !o.extend && !o.intensified && !o.heighten && o.note)) r.lines.push('Metamagic: ' + mm.filter(o => o.note && !o.heighten).map(o => `${o.name} (${o.note})`).join(', '));
+    if (hgt) r.lines.push(`Heightened: it counts as a level ${effL} spell for its save DC, beating globes and similar effects, and anything else that depends on spell level.`);
     if (adj && (!isPreparedCaster() || castsFromPrepared())) r.lines.push(mm.some(o => /quicken/i.test(o.name)) ? 'Quickened: a swift action.' : 'Spontaneous metamagic: casting takes a full-round action (unless it already took longer).');
     changed(true);
     emit({ title: `${who()} casts ${s.name}`, total: r.total, kind: r.total === null ? 'info' : undefined, lines: r.lines, crit: r.crit, fumble: r.fumble }, priv);

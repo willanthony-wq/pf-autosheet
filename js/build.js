@@ -89,17 +89,44 @@
     }
     return out.length ? `<ul class="small notes-list" style="margin:8px 0 0">${out.join('')}</ul>` : '';
   }
-  function castable(kind) {
-    const { App } = U(), d = App.d, cls = App.ch.spellcasting.className;
-    if (!cls || !d.spells || !d.spells.data) return -1;
-    const arc = ARCANE.test(cls);
-    if (kind === 'arcane' && !arc) return -1;
-    if (kind === 'extract' && !/alchemist|investigator/i.test(cls)) return -1;
-    if (kind === 'divine' && (arc || /alchemist|investigator/i.test(cls))) return -1;
+  // Every casting class the character has, with the highest spell level it casts. The sheet tracks one casting class
+  // (Spells tab), so each other class is worked out by running the numbers as if it were that one: its own levels,
+  // casting ability and bonus spells. Worked out once per recalculation.
+  let CAST = { d: null, list: [] };
+  const kindOf = cls => (/alchemist|investigator/i.test(cls) ? 'extract' : ARCANE.test(cls) ? 'arcane' : 'divine');
+  function maxLevel(sp) {
     let mx = -1;
-    d.spells.levels.forEach((l, L) => { if (l.perDay !== null && (L === 0 || l.perDay === '∞' || +l.perDay > 0)) mx = Math.max(mx, L); });
+    if (sp && sp.data) sp.levels.forEach((l, L) => { if (l.perDay !== null && (L === 0 || l.perDay === '∞' || +l.perDay > 0)) mx = Math.max(mx, L); });
     return mx;
   }
+  function castingClasses() {
+    const { App, E } = U(), d = App.d;
+    if (CAST.d === d) return CAST.list;
+    const list = [], seen = new Set(), main = App.ch.spellcasting.className;
+    for (const c of App.ch.classes) {
+      const name = String(c.name || '').trim();
+      if (!name || !(+c.level > 0) || seen.has(name)) continue;
+      seen.add(name);
+      let sp = null;
+      if (name === main) sp = d.spells;
+      else {
+        try {
+          const copy = JSON.parse(JSON.stringify(App.ch));
+          copy.spellcasting.className = name;
+          sp = E.compute(copy).spells;
+        } catch (e) { sp = null; }
+      }
+      const mx = maxLevel(sp);
+      if (mx >= 0) list.push({ cls: name, kind: kindOf(name), max: mx });
+    }
+    CAST = { d, list };
+    return list;
+  }
+  function castable(kind) {
+    const list = castingClasses().filter(x => kind === 'any' || x.kind === kind);
+    return list.length ? Math.max(...list.map(x => x.max)) : -1;
+  }
+  const castingText = kind => castingClasses().filter(x => x.kind === kind).map(x => `${x.cls} ${ord(x.max)}`).join(', ');
   function featAlts(t) {
     const m = /^(.*?)\s*\((.+)\)$/.exec(t);
     if (m && /\bor\b|,/.test(m[2])) return m[2].split(/\s*,\s*|\s+or\s+/i).filter(Boolean).map(x => `${m[1]} (${x.trim()})`);
@@ -160,7 +187,12 @@
       }
       case 'bab': return typeof r.n === 'number' ? res(d.bab >= r.n, `yours is +${d.bab}`) : res(null);
       case 'spells': {
-        if (r.both) return res(null);
+        // Both kinds (mystic theurge: 2nd-level divine and 2nd-level arcane), from different classes
+        if (r.both) {
+          const [div, arc] = r.both, hd = castable('divine'), ha = castable('arcane');
+          const say = (k, h) => (h < 0 ? `no ${k} spells` : `${k} up to ${ord(h)}-level (${castingText(k)})`);
+          return res(hd >= div && ha >= arc, `${say('divine', hd)}; ${say('arcane', ha)}`);
+        }
         const kind = r.arcane !== undefined ? 'arcane' : r.divine !== undefined ? 'divine' : r.extract !== undefined ? 'extract' : r.any !== undefined ? 'any' : null;
         if (!kind) return res(null);
         const need = r[kind], have = castable(kind);

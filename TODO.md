@@ -39,7 +39,7 @@ Top picks for table impact are marked ★.
 - [x] Companion level-up prompting tricks, feats and ability increases
 
 ## Next ideas
-- [ ] OGL section 15 notices for the books behind the companion archetypes, Unchained eidolons and prestige classes
-- [ ] Heighten Spell on cast (pick the level to raise it to)
-- [ ] Mystic theurge's dual spellcasting in the prestige check (the sheet tracks one casting class)
-- [ ] Companion level-up to-do on the companion's Play card too
+- [x] OGL section 15 notices for the books behind the companion archetypes, Unchained eidolons and prestige classes
+- [x] Heighten Spell on cast (pick the level to raise it to)
+- [x] Mystic theurge's dual spellcasting in the prestige check (the sheet tracks one casting class)
+- [x] Companion level-up to-do on the companion's Play card too
