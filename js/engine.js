@@ -748,6 +748,19 @@
     }
   }
 
+  // A class level's row of a spell table. The medium's tables start with a header row (0 1 2 3… or 1 2 3 4…), so
+  // their rows sit one lower.
+  function tableRow(t, level) {
+    const head = t[0] || [];
+    const isHeader = typeof head[0] === 'number' && [1, 2, 3].every(i => head[i] === head[0] + i);
+    return isHeader ? (t[level] || t[t.length - 1]) : t[level - 1];
+  }
+  // 0-level spells known, which the spells-known tables leave out (Core Rulebook and APG class tables)
+  const SORC0 = [4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9];
+  const BARD0 = [4, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6];
+  const INQ0 = [4, 5, 5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6];
+  const CANTRIPS_KNOWN = { Sorcerer: SORC0, Oracle: SORC0, Psychic: SORC0, Bard: BARD0, Skald: BARD0, Inquisitor: INQ0, Summoner: INQ0, 'Summoner (Unchained)': INQ0 };
+
   function computeSpells(ch, d) {
     const sc = ch.spellcasting;
     const cls = d.classes.find(c => c.name && c.name === sc.className && c.data);
@@ -757,16 +770,22 @@
     const cl = classLevel + n(sc.clMisc) + d.effectTotals.cl;
     const perDayTable = data ? (data.perDayTable || (data.perDay ? D.spellTables[data.perDay] : null)) : null;
     const knownTable = data ? (data.knownTable || (data.known && D.spellTables[data.known] ? D.spellTables[data.known] : null)) : null;
+    // The spreadsheet's spells-known tables (O268 sorcerer/oracle/psychic, O314 bard and others, N406 bloodrager…) list
+    // 1st- to 9th-level spells only: their first column is 1st level, not cantrips
+    const knownFrom1st = !data || !data.knownTable ? /^[ON]\d+$/.test(String(data && data.known || '')) : false;
+    const cantrips = data ? CANTRIPS_KNOWN[data.name] : null;
     const levels = [];
     for (let L = 0; L <= 9; L++) {
       let perDay = null, known = null;
-      if (perDayTable && classLevel >= 1) {
-        const raw = perDayTable[classLevel - 1][L];
+      const pd = perDayTable && classLevel >= 1 ? tableRow(perDayTable, classLevel) : null;
+      if (pd) {
+        const raw = pd[L];
         if (raw === 'inf') perDay = '∞';
         else if (typeof raw === 'number') perDay = raw + (L >= 1 ? Math.max(0, Math.ceil((castMod - L + 1) / 4)) : 0);
       }
-      if (knownTable && classLevel >= 1) {
-        const raw = knownTable[classLevel - 1][L];
+      const kn = knownTable && classLevel >= 1 ? tableRow(knownTable, classLevel) : null;
+      if (kn) {
+        const raw = knownFrom1st ? (L === 0 ? (cantrips ? cantrips[classLevel - 1] : null) : kn[L - 1]) : kn[L];
         known = raw === 'inf' ? '∞' : (typeof raw === 'number' ? raw : null);
       }
       const ov = sc.levels[L] && sc.levels[L].perDayOverride;

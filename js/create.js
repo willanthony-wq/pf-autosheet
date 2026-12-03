@@ -259,10 +259,15 @@
     const kit = g.kit && KITS ? KITS.find(k => k.n === g.kit) : null;
     if (kit) ch.inventory.push({ name: kit.n, qty: 1, weight: kit.w || '', value: kit.cost || '', carried: true, notes: kit.has });
     for (const it of g.items) ch.inventory.push({ name: it.n, qty: it.q || 1, weight: '', value: '', carried: true, notes: '' });
-    const left = Math.max(0, startingGold() - gearCost());
-    ch.money.gp = Math.floor(left);
-    ch.money.sp = Math.floor((left * 10) % 10);
-    ch.money.cp = Math.round((left * 100) % 10);
+    // Money left. Coins weigh 50 to the pound, so a large sum (wealth by level) is held as platinum, keeping 100 gp
+    // in gold: 16,000 gp in gold would weigh 320 lb.
+    const left = Math.round(Math.max(0, startingGold() - gearCost()) * 100) / 100;
+    const pp = left >= 1000 ? Math.floor((left - 100) / 10) : 0;
+    const rest = Math.round((left - pp * 10) * 100) / 100;
+    ch.money.pp = pp;
+    ch.money.gp = Math.floor(rest);
+    ch.money.sp = Math.floor((rest * 10) % 10);
+    ch.money.cp = Math.round((rest * 100) % 10);
     return ch;
   }
   // Run fn with the sheet looking at the draft (prerequisite and trait checks read App.ch / App.d)
@@ -513,10 +518,11 @@
         <tr><td class="l">Feats</td><td>${fdone} of ${fs.length}</td></tr>
         <tr><td class="l">Traits</td><td>${pickedTraits().length} of ${traitSlots()}</td></tr>
         ${casterLevels(d).length ? `<tr><td class="l">Spells</td><td>${Object.values(W.spells).reduce((a, x) => a + x.length, 0)} chosen</td></tr>` : ''}
-        <tr><td class="l">Gold left</td><td>${ch.money.gp} gp${ch.money.sp ? ` ${ch.money.sp} sp` : ''}</td></tr>
+        <tr><td class="l">Money left</td><td>${moneyText(ch)}</td></tr>
       </tbody></table>
       ${W.method === 'pb' ? pbStatus() : ''}`;
   }
+  const moneyText = ch => [['pp', ch.money.pp], ['gp', ch.money.gp], ['sp', ch.money.sp], ['cp', ch.money.cp]].filter(([k, v], i) => v || k === 'gp').map(([k, v]) => `${(+v || 0).toLocaleString()} ${k}`).join(' ');
   function pbSpent() { return ABIL.reduce((t, a) => t + (COST()[W.pb[a]] || 0), 0); }
   function pbStatus() {
     const left = W.budget - pbSpent();
@@ -1170,7 +1176,7 @@
         ${ch.companions.length ? `<tr><td class="l">Companion</td><td>${esc(ch.companions.map(c => [c.name, c.species || c.baseForm, c.kind].filter(Boolean).join(', ')).join('; '))}</td></tr>` : ''}
         <tr><td class="l">Gear</td><td>${esc([ch.armor.name, ch.shield.name].concat(ch.weapons.map(w => w.name), ch.inventory.map(x => x.name + (x.qty > 1 ? ` ×${x.qty}` : ''))).filter(Boolean).join(', ') || '—')}</td></tr>
         <tr><td class="l">Languages</td><td>${esc(ch.languages || '—')}</td></tr>
-        <tr><td class="l">Money left</td><td>${ch.money.gp} gp${ch.money.sp ? ` ${ch.money.sp} sp` : ''}${ch.money.cp ? ` ${ch.money.cp} cp` : ''}</td></tr>
+        <tr><td class="l">Money left</td><td>${moneyText(ch)}</td></tr>
       </tbody></table>
       <p class="small muted">Create adds the character to this browser's list, fills in class features, feat, spell, weapon and companion details with their standard bonuses, and lists what's left.</p>`;
   }
@@ -1307,7 +1313,7 @@
     const TAB = { [ST.race]: 'race', [ST.feats]: 'feats', [ST.skills]: 'skills' };
     for (const [k, t] of left) todo.push([TAB[k] || 'character', t]);
     const bought = App.ch.weapons.length || App.ch.armor.name || App.ch.inventory.length;
-    todo.push(['features', bought ? `Spend the rest of your money (${App.ch.money.gp} gp) on the Gear tab: the Item Finder has ammunition, potions and the rest` : `Buy your gear with ${App.ch.money.gp} gp: the Item Finder on the Gear tab adds weapons, armor and kit`]);
+    todo.push(['features', bought ? `Spend the rest of your money (${moneyText(App.ch)}) on the Gear tab: the Item Finder has ammunition, potions and the rest` : `Buy your gear with ${moneyText(App.ch)}: the Item Finder on the Gear tab adds weapons, armor and kit`]);
     if (App.ch.weapons.length) todo.push(['combat', 'Check your weapons on the Combat tab (a deity\'s favored weapon, ammunition, which hand)']);
     if (d.spells && d.spells.data && !Object.values(W.spells).some(x => x.length)) todo.push(['spells', 'Choose your spells on the Spells tab: the Spellbook finds and adds them']);
     else if (d.spells && d.spells.data && spellMode(d0) === 'prepared') todo.push(['spells', 'Prepare your spells for the day on the Spells tab']);
