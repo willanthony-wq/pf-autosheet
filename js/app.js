@@ -487,7 +487,7 @@
     const cf = card('Class Features', featureList('classFeatures'),
       { cls: 'span-2', tools: `<button class="btn small ghost" data-action="srd-class-features" title="Adds the features your classes get up to your level (Core, APG, ACG and other Paizo base classes), with their rules text">Add for my level</button><button class="btn small" data-action="add" data-list="classFeatures">+ Feature</button>` });
     const mythic = srcOn('MA') || +(ch.mythic && ch.mythic.tier) > 0 ? mythicCard() : '';
-    return `<div class="grid two">${identity}${classes}${abilities}${ext('PF_BUILD', 'pointBuyCard')}${hp}${saves}${defenses}${ext('PF_BUILD', 'prereqCard')}${traits}${ext('PF_TRAITBOOK', 'card')}${cf}${mythic}</div>${classFeatureNames()}`;
+    return `<div class="grid two">${ext('PF_CREATE', 'todoCard')}${identity}${classes}${abilities}${ext('PF_BUILD', 'pointBuyCard')}${hp}${saves}${defenses}${ext('PF_BUILD', 'prereqCard')}${traits}${ext('PF_TRAITBOOK', 'card')}${cf}${mythic}</div>${classFeatureNames()}`;
   }
 
   // Archetypes chosen for a class, with a picker of that class's archetypes from the rules data
@@ -5151,7 +5151,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();
