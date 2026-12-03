@@ -321,7 +321,6 @@
         ${filterSelect(F('slot'), st.f.slot, 'Any slot')}
         ${filterSelect(F('price'), st.f.price, 'Any price')}
         <select id="ib-sort" aria-label="Sort by">${SORTS.map(([v, l]) => `<option value="${v}"${st.sort === v ? ' selected' : ''}>${l}</option>`).join('')}</select>
-        <label class="inline small" title="Adding an item takes its price from your coins and marks it bought (on the Inventory and Misc Magic Items cards)">${U().chk('settings/payFromCoins')} Pay from my coins</label>
       </div>
       <details class="book-filters ib-filters"${st.more ? ' open' : ''}><summary class="small">More filters <span id="ib-fcount" class="muted">${nOn ? `(${nOn} on)` : ''}</span></summary>
         <div class="book-filter-grid">${FILTERS.filter(x => !MAIN.includes(x.k)).map(x => filterSelect(x, st.f[x.k])).join('')}</div>
@@ -336,19 +335,20 @@
     if (!it) return;
     const d = dest(it);
     if (!d) return;
-    // Pay from my coins: the price comes off the coins and the row is marked bought
-    const before = { inv: ch.inventory.length, misc: (ch.miscItems || []).length, w: ch.weapons.length, spare: (ch.armorSpare || []).length };
+    // How did you get it? Bought, crafted, found or an amount, taken from the coins if you say so (Cancel: not added)
+    const price = S().priceOf(it, it.n);
+    const acq = UI.acquireDialog ? await UI.acquireDialog(it.n, price > 0 ? price : 0, !!it._magic, 'Cancel') : { how: '', paid: 0, pay: false };
+    if (!acq) return;
+    const before = { inv: ch.inventory.length, misc: (ch.miscItems || []).length, w: ch.weapons.length, spare: (ch.armorSpare || []).length, slots: ch.slots.length };
     const pay = () => {
-      if (!(ch.settings && ch.settings.payFromCoins)) return '';
-      const price = S().priceOf(it, it.n);
-      if (!(price > 0)) return '';
-      if (!UI.payCoins(price)) return ` Not enough coins to pay ${price.toLocaleString()} gp: change your coins by hand.`;
+      if (!acq.how) return '';
       const row = ch.inventory.length > before.inv ? ch.inventory[ch.inventory.length - 1]
         : (ch.miscItems || []).length > before.misc ? ch.miscItems[ch.miscItems.length - 1]
         : ch.weapons.length > before.w ? ch.weapons[ch.weapons.length - 1]
-        : (ch.armorSpare || []).length > before.spare ? ch.armorSpare[ch.armorSpare.length - 1] : null;
-      if (row) { row.how = 'buy'; row.paid = price; }
-      return ` Paid ${price.toLocaleString()} gp.`;
+        : (ch.armorSpare || []).length > before.spare ? ch.armorSpare[ch.armorSpare.length - 1]
+        : ch.slots.find(x => x.item === it.n) || null;
+      if (row) row.acqAsked = true;
+      return UI.settleAcquire(row || {}, acq);
     };
     const fill = async path => { try { await srdAutofill(path, true); } catch (e) { /* stays as typed */ } };
     let msg;

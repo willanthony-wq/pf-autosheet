@@ -3231,6 +3231,67 @@
       dlg.showModal();
     });
   }
+  // How did you get it? Bought (the price), crafted (a third of it; half for magic), found (nothing) or an amount,
+  // and whether to take it from the coins. Resolves to { how, paid, pay } or null (cancel).
+  function acquireDialog(name, price, magic, cancelLabel) {
+    return new Promise(resolve => {
+      const dlg = document.createElement('dialog');
+      const g = x => `${(Math.round(x * 100) / 100).toLocaleString()} gp`;
+      const craft = price / (magic ? 2 : 3);
+      const coins = (+App.ch.money.pp || 0) * 10 + (+App.ch.money.gp || 0) + (+App.ch.money.sp || 0) / 10 + (+App.ch.money.cp || 0) / 100;
+      const payDefault = App.ch.settings.payFromCoins !== false;
+      const opt = (v, label, desc, dis) => `<label class="choice"><input type="radio" name="got" value="${v}"${v === (price > 0 ? 'buy' : 'amount') ? ' checked' : ''}${dis ? ' disabled' : ''}><span><strong>${label}</strong>${desc ? `<br><span class="small muted">${desc}</span>` : ''}</span></label>`;
+      dlg.innerHTML = `<h2>Add ${esc(name)}</h2>
+        <p class="small">${price > 0 ? `It's worth ${g(price)}.` : 'The sheet doesn\'t know its price.'} How did you get it?</p>
+        <form method="dialog">
+          ${opt('buy', `Bought: ${price > 0 ? g(price) : '?'}`, 'The full price', !(price > 0))}
+          ${opt('craft', `Crafted: ${price > 0 ? g(craft) : '?'}`, magic ? 'Half the price for a magic item (Core Rulebook)' : 'Raw materials are a third of the price (Core Rulebook); make the Craft checks yourself', !(price > 0))}
+          ${opt('free', 'Found / free: 0 gp', 'Loot, a gift, or something you already had')}
+          <label class="choice"><input type="radio" name="got" value="amount"${price > 0 ? '' : ' checked'}><span><strong>Another amount</strong>
+            <span class="inline small"><input type="number" class="n" min="0" step="0.01" name="amount" aria-label="Amount in gp"> gp</span></span></label>
+          <label class="inline small" style="margin-top:8px"><input type="checkbox" name="pay"${payDefault ? ' checked' : ''}> Take it from my coins (you have ${g(coins)})</label>
+          <div class="actions"><button class="btn" value="cancel">${esc(cancelLabel || 'Cancel')}</button><button class="btn primary" value="ok">Add</button></div></form>`;
+      document.body.appendChild(dlg);
+      const amount = dlg.querySelector('input[name=amount]');
+      amount.addEventListener('input', () => { dlg.querySelector('input[value=amount]').checked = true; });
+      dlg.addEventListener('close', () => {
+        const how = (dlg.querySelector('input[name=got]:checked') || {}).value;
+        const pay = dlg.querySelector('input[name=pay]').checked;
+        let out = null;
+        if (dlg.returnValue === 'ok' && how) {
+          const paid = how === 'buy' ? price : how === 'craft' ? craft : how === 'free' ? 0 : Math.max(0, +amount.value || 0);
+          out = { how: how === 'amount' ? 'buy' : how, paid: Math.round(paid * 100) / 100, pay };
+          App.ch.settings.payFromCoins = pay;   // remembered for next time
+        }
+        dlg.remove();
+        resolve(out);
+      });
+      dlg.showModal();
+    });
+  }
+  // Record how a row was got, and take the cost from the coins when asked. Returns a sentence for a toast.
+  function settleAcquire(row, a) {
+    if (!row || !a) return '';
+    row.how = a.how; row.paid = a.paid;
+    if (!a.pay || !(a.paid > 0)) return a.paid > 0 ? ` Paid ${a.paid.toLocaleString()} gp (coins unchanged).` : '';
+    return payCoins(a.paid) ? ` Paid ${a.paid.toLocaleString()} gp from your coins.` : ` Not enough coins for ${a.paid.toLocaleString()} gp: change your coins by hand.`;
+  }
+  // A row just filled from the rules data by typing or picking its name: ask how you got it (once)
+  const ACQ_PATHS = /^(inventory|miscItems|weapons)\/(\d+)\/name$/;
+  async function askAcquire(bind) {
+    const m = ACQ_PATHS.exec(bind);
+    if (!m) return;
+    const list = m[1], row = App.ch[list] && App.ch[list][+m[2]];
+    if (!row || row.how || row.acqAsked || !String(row.name || '').trim()) return;
+    const kind = list === 'inventory' ? 'item' : list === 'miscItems' ? 'magic' : 'weapon';
+    row.acqAsked = true;   // ask once per row, even if you skip
+    const price = gearPrice(row, kind);
+    const a = await acquireDialog(row.name, price, isMagic(row, kind), 'Skip');
+    if (!a) { changed(true); return; }
+    const msg = settleAcquire(row, a);
+    changed(true);
+    if (msg) toast(msg.trim());
+  }
   const SELL_KIND = { inventory: 'item', miscItems: 'magic', weapons: 'weapon', slots: 'slot', armorSpare: 'armor' };
   async function removeGear(list, i) {
     const arr = get(list), x = Array.isArray(arr) ? arr[i] : null;
@@ -3506,7 +3567,7 @@
       srdAutofill(bind).then(filled => {
         const m = bind.match(/^slots\/(\d+)\/item$/);
         const moved = m ? placeWorn(+m[1]) : false;
-        setTimeout(() => { if (filled || moved) changed(true); else if (blurRender) render(); }, 0);
+        setTimeout(() => { if (filled || moved) changed(true); else if (blurRender) render(); if (filled) askAcquire(bind); }, 0);
       });
       return;
     }
@@ -5272,7 +5333,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, payCoins, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), SOURCES, payCoins, acquireDialog, settleAcquire, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();
