@@ -638,6 +638,12 @@ dialog.create-dialog:not([open]) { display: none; }
 .cw-todo { list-style: none; margin: 0; padding: 0; }
 .cw-todo li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .cw-todo li.done span { text-decoration: line-through; color: var(--muted); }
+.cw-wrap { flex-wrap: wrap; gap: 4px 12px; }
+.cw-budget { font-size: 14px; }
+.cw-alts li.on { background: var(--calc); }
+.cw-alts li label { cursor: pointer; }
+.cw-wide { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.cw-main textarea { width: 100%; min-height: 3em; }
 @media (max-width: 700px) {
   .cw-body { grid-template-columns: minmax(0, 1fr); overflow-y: auto; }
   .cw-main { overflow: visible; }

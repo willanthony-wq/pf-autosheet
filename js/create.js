@@ -1,5 +1,5 @@
-// New-character wizard: race and background (alignment, deity, traits), class, ability scores, feats, skills, starting
-// gold and details, then a review.
+// New-character wizard: the game's rules and starting level, race and background (alternate racial traits, alignment,
+// deity, traits), class, ability scores, feats, skills, spells, a companion, gear, details, then a review.
 // It builds a draft character from its answers on every change (so the numbers on the side are the sheet's own), and
 // Create hands the draft to the sheet. Uses the sheet's internals through window.PF_UI.
 (function () {
@@ -9,8 +9,10 @@
   const ABIL = ['str', 'dex', 'con', 'int', 'wis', 'cha'];
   const SHORT = { str: 'Str', dex: 'Dex', con: 'Con', int: 'Int', wis: 'Wis', cha: 'Cha' };
   // Feats come before skills: feats and traits change skill bonuses and add class skills
-  const STEPS = ['Start', 'Race & background', 'Class', 'Abilities', 'Feats', 'Skills', 'Gold & details', 'Review'];
-  const ST = { name: 0, race: 1, cls: 2, abil: 3, feats: 4, skills: 5, gold: 6, review: 7 };
+  // Spells and Companion show only for a class that has them by the starting level
+  const STEPS = ['Start', 'Race & background', 'Class', 'Abilities', 'Feats', 'Skills', 'Spells', 'Companion', 'Gear', 'Details', 'Review'];
+  const ST = { name: 0, race: 1, cls: 2, abil: 3, feats: 4, skills: 5, spells: 6, comp: 7, gear: 8, details: 9, review: 10 };
+  const BOOST_LEVELS = [4, 8, 12, 16, 20];
   const TRAIT_PAGE = 25;
   // Skill systems, explained on the Start step
   const SKILL_HELP = {
@@ -44,14 +46,26 @@
 
   let W = null;           // the wizard's answers
   let featCache = null;   // { sig, list: [{ n, t, ok }] }
+  // Alternate racial traits and racial favored class options (data/srd/race-options.json), and class kits (kits.json)
+  let RO = null, KITS = null;
+  function loadExtras() {
+    const get = f => fetch(`data/srd/${f}`).then(r => (r.ok ? r.json() : null)).catch(() => null);
+    if (!RO) get('race-options.json').then(j => { RO = j || {}; if (W) draw(); });
+    if (!KITS) get('kits.json').then(j => { KITS = j || []; if (W) draw(); });
+  }
+  const raceOpts = () => (RO && W.race && RO[W.race]) || { alt: [], fcb: [] };
 
   function fresh() {
-    return { step: 0, name: '', player: '', off: [], skillSystem: 'Standard Skills', minSkillRanks: false, woundThresholds: false, race: '', flex: '', cls: '', arch: '', choices: {}, align: '', deity: '', fcb: 'hp',
+    return { step: 0, name: '', player: '', level: 1, off: [], skillSystem: 'Standard Skills', minSkillRanks: false, woundThresholds: false,
+      race: '', flex: '', alt: [], dual: ['', ''], cls: '', arch: '', choices: {}, align: '', deity: '', fcb: 'hp', fcbHp: 0, fcbText: '', fav2: '', boosts: {},
+      spells: {}, sq: '', bond: '', comp: { kind: '', species: '', name: '', form: 'Biped' },
+      gear: { kit: '', armor: '', shield: '', weapons: [], items: [] }, gq: '', gtab: 'weapons', glimit: 30,
+      langPick: [], background: ['', '', '', '', '', ''], sex: '',
       method: 'pb', budget: 15, pb: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 }, rolls: [], assign: {}, manual: { str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10 },
       skills: {}, spec: [{ detail: '', rank: false }, { detail: '', rank: false }, { detail: '', rank: false }], feats: {},
       // Traits: { n: name, pick: the choice it asks for }; a drawback (when the GM allows one) gives a third
       traits: [], drawback: false, drawbackText: '', tq: '', tcat: '', ttopic: '', tcan: 'yes', tlimit: TRAIT_PAGE,
-      gold: 'avg', goldRoll: '', goldCustom: '', hpFormula: 'Average round up (1st level max)', languages: null, gender: '', age: '', height: '', weight: '', xpTrack: 'Medium' };
+      gold: 'auto', goldRoll: '', goldCustom: '', hpFormula: 'Average round up (1st level max)', languages: null, gender: '', age: '', height: '', weight: '', xpTrack: 'Medium' };
   }
 
   // ----- The draft: a whole character made from the answers
@@ -64,10 +78,14 @@
   }
   function racePreset() { return W.race && window.PF_RACES ? window.PF_RACES.find(W.race) : null; }
   function classData(ch) { return W.cls ? U().E.getClass(ch, W.cls) : null; }
+  const wbl = () => (W.level > 1 ? window.PF_BUILD.WBL[W.level] || 0 : 0);
+  function goldMode() { return W.gold === 'auto' ? (W.level > 1 ? 'wbl' : 'avg') : W.gold; }
   function classGold() {
-    const dice = GOLD[baseClass(W.cls)];
-    if (W.gold === 'custom' || !dice) return Math.max(0, Math.round(+W.goldCustom || 0));
-    if (W.gold === 'roll' && +W.goldRoll) return +W.goldRoll;
+    const dice = GOLD[baseClass(W.cls)], mode = goldMode();
+    if (mode === 'custom') return Math.max(0, Math.round(+W.goldCustom || 0));
+    if (mode === 'wbl') return wbl();
+    if (!dice) return Math.max(0, Math.round(+W.goldCustom || 0));
+    if (mode === 'roll' && +W.goldRoll) return +W.goldRoll;
     return dice * 35;
   }
   // A trait that sets your starting money (Rich Parents: 900 gp) wins when it's more
@@ -148,23 +166,42 @@
     const i = ch.info;
     i.name = W.name.trim() || 'New character';
     Object.assign(i, { player: W.player, alignment: W.align, deity: W.deity, gender: W.gender, ageYears: W.age, height: W.height, weight: W.weight, hpFormula: W.hpFormula, xpTrack: W.xpTrack });
+    const L = W.level;
+    i.xp = ((M.XP.table[W.xpTrack] || M.XP.table.Medium)[L - 1]) || 0;
+    W.background.forEach((a, k) => { if (ch.background[k]) ch.background[k].a = a; });
     Object.assign(ch.settings, { disabledSources: W.off.slice(), skillSystem: W.skillSystem, minSkillRanks: !!W.minSkillRanks, woundThresholds: !!W.woundThresholds });
     const hit = racePreset();
     if (hit) {
       U().applyRaceTo(ch, hit.preset, hit.name, 'all');
       if (ch.race.flex && ABIL.includes(W.flex)) ch.race.flexAbility = W.flex;
+      applyAlt(ch);
+      // Half-elf Multitalented: two favored classes
+      const mt = ch.racialFeatures.find(f => /^multitalented$/i.test(f.name));
+      if (mt && W.cls && W.fav2) mt.text = `Favored classes: ${W.cls} and ${W.fav2}. ${mt.text}`;
     }
     const sc = scores();
     for (const a of ABIL) ch.abilities[a].base = sc[a];
     if (W.method === 'pb') ch.build.pointBuy = W.budget;
+    // Ability increases at 4th, 8th… level: the base score goes up and the build records which
+    for (const lv of BOOST_LEVELS.filter(x => x <= L)) {
+      const a = W.boosts[lv];
+      if (!ABIL.includes(a)) continue;
+      ch.abilities[a].base += 1;
+      ch.build.boosts[lv] = a;
+    }
     if (W.cls) {
-      ch.classes[0] = { name: W.cls, level: 1, archetypes: W.arch ? [W.arch] : [], choices: Object.entries(W.choices).flatMap(([g, ns]) => ns.filter(Boolean).map(n => ({ g, n }))) };
-      if (W.fcb === 'hp') ch.fcb.hp = 1; else if (W.fcb === 'skills') ch.fcb.skills = 1;
+      ch.classes[0] = { name: W.cls, level: L, archetypes: W.arch ? [W.arch] : [], choices: Object.entries(W.choices).flatMap(([g, ns]) => ns.filter(Boolean).map(n => ({ g, n }))) };
+      // Favored class bonus, once per level: hit points, skill ranks, a split of the two, or the race's option
+      if (W.fcb === 'hp') ch.fcb.hp = L;
+      else if (W.fcb === 'skills') ch.fcb.skills = L;
+      else if (W.fcb === 'split') { const h = Math.max(0, Math.min(L, Math.round(+W.fcbHp || 0))); ch.fcb.hp = h; ch.fcb.skills = L - h; }
+      else if (W.fcb === 'racial' && W.fcbText) ch.fcb.other = `${W.cls} ×${L}: ${W.fcbText}`;
       const cd = classData(ch);
       if (cd && cd.perDay && cd.stat) { ch.spellcasting.className = W.cls; ch.spellcasting.ability = String(cd.stat).toLowerCase(); }
     }
-    for (const [n, on] of Object.entries(W.skills)) if (on) ch.skills[n] = { ranks: 1, misc: 0 };
-    W.spec.forEach((s, k) => { if (ch.specialty[k]) { ch.specialty[k].detail = s.detail; ch.specialty[k].ranks = s.rank ? 1 : 0; } });
+    const rk = v => Math.max(0, Math.min(L, v === true ? 1 : Math.round(+v || 0)));
+    for (const [n, v] of Object.entries(W.skills)) if (rk(v)) ch.skills[n] = { ranks: rk(v), misc: 0 };
+    W.spec.forEach((s, k) => { if (ch.specialty[k]) { ch.specialty[k].detail = s.detail; ch.specialty[k].ranks = rk(s.rank); } });
     // Feats and traits with their usual bonuses, so the skill bonuses and other numbers show them
     const sp = S(), F = window.PF_FEATS;
     const skills = ((window.PF_DATA.skillLists || {})['Standard Skills'] || []).filter(s => !/:$/.test(s));
@@ -178,7 +215,7 @@
       try { bonuses = (F && F.suggest('feat', name, skills, cls, it ? it.b || it.d : '')) || []; } catch (e) { bonuses = []; }
       // The rules data's spelling, unless the name carries a choice ("Skill Focus (Stealth)", "Weapon Focus (longsword)")
       const keepTyped = slot.fixed || !it || /\(.+\)\s*$/.test(name) && !/\(.+\)\s*$/.test(it.n);
-      ch.feats.push({ level: '1', name: keepTyped ? name : it.n, text: '', bonuses });
+      ch.feats.push({ level: String(slot.lv || 1), name: keepTyped ? name : it.n, text: '', bonuses });
     }
     for (const t of pickedTraits()) {
       ch.traits.push(traitRow(t, skills, cls));
@@ -191,8 +228,41 @@
       }
     }
     if (W.drawback && W.drawbackText.trim()) ch.traits.push({ kind: 'Drawback', text: W.drawbackText.trim(), bonuses: [] });
-    ch.languages = W.languages !== null ? W.languages : ch.languages;
-    ch.money.gp = startingGold();
+    ch.languages = W.languages !== null ? W.languages : [ch.languages].concat(W.langPick).filter(Boolean).join(', ');
+    // Spells chosen on the Spells step
+    for (const [lv, names] of Object.entries(W.spells)) {
+      const row = ch.spellcasting.levels[+lv];
+      if (row) row.spells = names.map(n => ({ id: M.uid(), name: n, prepared: '' }));
+    }
+    // A companion, familiar or eidolon
+    const ci = compInfo();
+    if (ci && W.comp.kind && (W.comp.species || W.comp.kind === 'Eidolon')) {
+      const CP = window.PF_COMPANION, c = CP.blankCompanion(W.comp.kind);
+      c.name = W.comp.name || ''; c.species = W.comp.kind === 'Eidolon' ? '' : W.comp.species;
+      if (W.comp.kind === 'Eidolon') { c.baseForm = W.comp.form || 'Biped'; c.unchained = /unchained/i.test(W.cls); if (CP.applyBaseForm) { try { CP.applyBaseForm(c); } catch (e) { /* keep the defaults */ } } }
+      ch.companions.push(c);
+    }
+    // Gear bought on the Gear step, paid from the starting money
+    const g = W.gear;
+    const armorRow = name => {
+      const A = (S() && S().loaded('armor') && S().list('armor').find(x => x.n === name)) || null;
+      if (!A) return null;
+      const D = U().D, shield = A.k === 'shield';
+      const k = name.toLowerCase().replace(/^shield, (light|heavy|tower)\b.*$/, '$1 shield').replace(/^buckler.*/, 'buckler');
+      const table = shield ? D.shields : D.armor;
+      const base = (table.find(x => x.name.toLowerCase() === k) || table.find(x => x.name.toLowerCase().split(' (')[0] === k) || {}).name || '';
+      return { name: A.n, item: base, material: '', enh: 0, mSkill: 0, mDex: 0, weight: base ? '' : (A.w || ''), abilities: [] };
+    };
+    if (g.armor) { const r = armorRow(g.armor); if (r) Object.assign(ch.armor, r); }
+    if (g.shield) { const r = armorRow(g.shield); if (r) Object.assign(ch.shield, r); }
+    for (const n of g.weapons) { const w = M.blankWeapon(); w.name = n; ch.weapons.push(w); }
+    const kit = g.kit && KITS ? KITS.find(k => k.n === g.kit) : null;
+    if (kit) ch.inventory.push({ name: kit.n, qty: 1, weight: kit.w || '', value: kit.cost || '', carried: true, notes: kit.has });
+    for (const it of g.items) ch.inventory.push({ name: it.n, qty: it.q || 1, weight: '', value: '', carried: true, notes: '' });
+    const left = Math.max(0, startingGold() - gearCost());
+    ch.money.gp = Math.floor(left);
+    ch.money.sp = Math.floor((left * 10) % 10);
+    ch.money.cp = Math.round((left * 100) % 10);
     return ch;
   }
   // Run fn with the sheet looking at the draft (prerequisite and trait checks read App.ch / App.d)
@@ -203,20 +273,142 @@
     try { return fn(); } finally { App.ch = keep[0]; App.d = keep[1]; }
   }
 
-  // Feats at 1st level: the usual one, plus a race's or class's bonus feat
+  // Feats by the starting level: one at 1st level and every odd level, a race's bonus feat (unless an alternate racial
+  // trait replaced it), and the class's bonus feats
   function featSlots(ch) {
-    const slots = [{ key: 'lvl1', label: '1st-level feat' }];
-    const hit = racePreset();
-    const rf = hit ? hit.preset.features.map(f => String(f[0]).toLowerCase()) : [];
-    if (rf.includes('bonus feat')) slots.push({ key: 'race', label: `${hit.name} bonus feat` });
-    if (rf.includes('adaptability')) slots.push({ key: 'adapt', label: 'Adaptability (Skill Focus as a bonus feat)', fixed: 'Skill Focus', skill: true });
+    const L = W.level, slots = [];
+    for (let lv = 1; lv <= L; lv += 2) slots.push({ key: lv === 1 ? 'lvl1' : `g${lv}`, lv, label: `${ord(lv)}-level feat` });
+    const rf = (ch.racialFeatures || []).map(f => String(f.name).toLowerCase());
+    if (rf.includes('bonus feat')) slots.push({ key: 'race', lv: 1, label: `${W.race} bonus feat` });
+    if (rf.includes('adaptability')) slots.push({ key: 'adapt', lv: 1, label: 'Adaptability (Skill Focus as a bonus feat)', fixed: 'Skill Focus', skill: true });
     const sp = S();
     if (W.cls && sp && sp.loaded('classes')) {
-      const cf = sp.classFeatures(W.cls, 1);
-      const bonus = cf ? cf.features.find(f => f.level === 1 && /^bonus feats?\b/i.test(f.name)) : null;
-      if (bonus) slots.push({ key: 'class', label: `${W.cls} bonus feat${/^fighter/i.test(W.cls) ? ' (a combat feat)' : /^monk/i.test(W.cls) ? ' (from the monk list)' : ''}` });
+      const kind = /^fighter/i.test(W.cls) ? ' (a combat feat)' : /^monk/i.test(W.cls) ? ' (from the monk list)' : /^wizard/i.test(W.cls) ? ' (metamagic, item creation or Spell Mastery)' : '';
+      let before = 0;
+      for (let lv = 1; lv <= L; lv++) {
+        const cf = sp.classFeatures(W.cls, lv);
+        const b = cf ? cf.features.find(f => /^bonus feats?$/i.test(f.base || f.name.replace(/\s*\(.*$/, ''))) : null;
+        const n = b ? (+((/\(×(\d+)\)/.exec(b.name) || [])[1]) || 1) : 0;
+        for (let k = before; k < n; k++) slots.push({ key: k === 0 ? 'class' : `class${lv}`, lv, label: `${W.cls} bonus feat, ${ord(lv)} level${kind}` });
+        before = Math.max(before, n);
+      }
     }
     return slots;
+  }
+
+  // ----- Alternate racial traits: each replaces (or changes) standard racial traits
+  const norm = s => String(s || '').toLowerCase().replace(/[^a-z0-9+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  function altClash(a, chosen) {
+    const mine = (a.r || []).map(norm);
+    return chosen.filter(n => n !== a.n).map(n => raceOpts().alt.find(x => x.n === n)).filter(Boolean).find(b => (b.r || []).map(norm).some(r => mine.includes(r)));
+  }
+  function applyAlt(ch) {
+    const r = ch.race, F = window.PF_FEATS;
+    for (const n of W.alt) {
+      const a = raceOpts().alt.find(x => x.n === n);
+      if (!a) continue;
+      const gone = (a.r || []).map(norm);
+      const hits = name => gone.some(g => { const k = norm(name); return k === g || k.startsWith(g + ' ') || g.startsWith(k + ' ') || k.replace(/s$/, '') === g.replace(/s$/, ''); });
+      ch.racialFeatures = ch.racialFeatures.filter(f => !hits(f.name));
+      r.bonuses = r.bonuses.filter(b => !hits(b.label));
+      if (gone.some(g => /^skilled$/.test(g)) && /human/i.test(W.race)) r.skillRanksPerLevel = 0;
+      if (gone.some(g => /ability score/.test(g))) { r.flex = false; r.flexAbility = ''; }
+      if (gone.some(g => /vision|darkvision/.test(g))) r.senses = r.senses.split(/,\s*/).filter(x => !gone.some(g => norm(x).startsWith(g))).join(', ');
+      ch.racialFeatures.push({ name: a.n, text: a.d });
+      // Dual Talent: +2 to two ability scores instead of one
+      if (/^dual talent$/i.test(a.n)) W.dual.filter(x => ABIL.includes(x)).forEach(x => { r.abilityMods[x] = (r.abilityMods[x] || 0) + 2; });
+      let found = [];
+      try { found = F ? F.detect(a.d, 'Racial', a.n) : []; } catch (e) { found = []; }
+      r.bonuses = r.bonuses.concat(found.map(b => Object.assign({ label: a.n, skill: '', weapon: '', text: '', active: true }, b)));
+    }
+  }
+
+  // ----- What the class has by the starting level
+  function casterLevels(d) {
+    if (!d || !d.spells || !d.spells.data || !W.cls || d.spells.className !== W.cls) return [];
+    return d.spells.levels.filter(l => (l.perDay !== null && (l.level === 0 || l.perDay === '∞' || +l.perDay > 0)) || (typeof l.known === 'number' && l.known > 0));
+  }
+  const FAMILIARS = ['Bat', 'Cat', 'Hawk', 'Lizard', 'Monkey', 'Owl', 'Rat', 'Raven', 'Toad', 'Viper', 'Weasel', 'Fox', 'Goat', 'Hedgehog', 'Pig', 'Rabbit', 'Scorpion', 'Spider', 'Thrush', 'Turtle'];
+  // { kinds: the companions it can have, choice: a bond that's a companion or something else, label }
+  function compInfo() {
+    const sp = S();
+    if (!W.cls || !sp || !sp.loaded('classes')) return null;
+    const cf = sp.classFeatures(W.cls, W.level);
+    const has = re => cf && cf.features.some(f => re.test(f.name));
+    if (has(/^eidolon/i)) return { kinds: ['Eidolon'], label: 'Eidolon' };
+    if (has(/^witch's familiar/i)) return { kinds: ['Familiar'], label: "Witch's familiar" };
+    if (has(/^arcane bond/i)) return { kinds: ['Familiar'], choice: ['Familiar', 'Bonded object'], label: 'Arcane bond' };
+    if (has(/^nature bond/i)) return { kinds: ['Animal Companion'], choice: ['Animal companion', 'Domain'], label: 'Nature bond' };
+    if (has(/^hunter's bond/i)) return { kinds: ['Animal Companion'], choice: ['Animal companion', 'Allies'], label: "Hunter's bond" };
+    if (has(/^animal companion/i)) return { kinds: ['Animal Companion'], label: 'Animal companion' };
+    if (has(/^mount$/i)) return { kinds: ['Animal Companion'], label: 'Mount' };
+    if (has(/^divine bond/i)) return { kinds: ['Animal Companion'], choice: ['Mount', 'Weapon'], label: 'Divine bond' };
+    return null;
+  }
+  const bondIsCompanion = ci => !ci.choice || (W.bond || ci.choice[0]) === ci.choice[0];
+
+  // ----- Gear: what it costs, and what the class (and race) is proficient with
+  function priceOf(kind, name) {
+    const sp = S();
+    const it = sp && sp.loaded(kind) ? sp.list(kind).find(x => x.n === name) : null;
+    return it && typeof it.cost === 'number' ? it.cost : 0;
+  }
+  function gearCost() {
+    const g = W.gear;
+    let t = priceOf('armor', g.armor) + priceOf('armor', g.shield) + g.weapons.reduce((a, n) => a + priceOf('weapons', n), 0);
+    const kit = g.kit && KITS ? KITS.find(k => k.n === g.kit) : null;
+    if (kit) t += +kit.cost || 0;
+    t += g.items.reduce((a, it) => a + priceOf('gear', it.n) * (it.q || 1), 0);
+    return Math.round(t * 100) / 100;
+  }
+  const SIMPLE = ['gauntlet', 'unarmed strike', 'dagger', 'dagger, punching', 'gauntlet, spiked', 'mace, light', 'sickle', 'club', 'mace, heavy', 'morningstar', 'shortspear',
+    'longspear', 'quarterstaff', 'spear', 'blowgun', 'crossbow, heavy', 'crossbow, light', 'dart', 'javelin', 'sling', 'boar spear', 'wooden stake', 'brass knuckles'];
+  const EXOTIC = ['axe, orc double', 'bolas', 'chain, spiked', 'crossbow, hand', 'crossbow, repeating heavy', 'crossbow, repeating light', 'curve blade, elven', 'flail, dire',
+    'hammer, gnome hooked', 'kama', 'net', 'nunchaku', 'sai', 'shuriken (5)', 'siangham', 'sling staff, halfling', 'sword, bastard', 'sword, two-bladed', 'urgrosh, dwarven',
+    'waraxe, dwarven', 'whip', 'katana', 'wakizashi', 'nodachi', 'double crossbow', 'chakram', 'kusarigama (sickle and chain)', 'kyoketsu shoge', 'urumi', 'meteor hammer'];
+  const isAmmo = n => /^(arrows?|bolts?|bullets?|darts, blowgun|bamboo shaft|kestros dart|atlatl dart)\b/i.test(n);
+  function weaponGroup(w) {
+    const n = w.n.toLowerCase();
+    if (SIMPLE.includes(n)) return 'simple';
+    if (EXOTIC.includes(n) || /pistol|musket|rifle|shotgun|blunderbuss|pepperbox|revolver|culverin|hackbut|buckler gun|fire lance/.test(n)) return 'exotic';
+    return w.s === 'CRB' || w.s === 'APG' ? 'martial' : '';
+  }
+  // "Crossbow, light" -> "light crossbow"
+  const plainName = n => String(n).toLowerCase().replace(/\s*\(.*$/, '').replace(/^([^,]+),\s*(.+)$/, '$2 $1');
+  function proficiency(ch) {
+    const sp = S(), out = { simple: false, martial: false, named: [], armor: [], shields: false, tower: false, text: '' };
+    const cls = sp && sp.loaded('classes') ? sp.classFeatureText('weapon and armor proficiency', [W.cls]) : '';
+    const t = String(cls || '');
+    out.text = t;
+    out.simple = /all simple|simple and martial|simple weapons/i.test(t);
+    out.martial = /martial weapons/i.test(t) && !/not .{0,20}martial/i.test(t);
+    // Only the sentences that grant proficiency ("…can cast while wearing medium armor" isn't one), without weapon names
+    const armorTxt = t.replace(/([.!?])\s+/g, '$1\n').split('\n').filter(x => /proficient (with|in)/i.test(x) && !/not proficient with any (type of )?armor|but not with any type of armor/i.test(x)).join(' ')
+      .replace(/(heavy|light) (crossbow|mace|pick|hammer|shield)s?/gi, '');
+    if (/all (types of )?armor/i.test(armorTxt)) out.armor = ['light', 'medium', 'heavy'];
+    else ['light', 'medium', 'heavy'].forEach(k => { if (new RegExp(`\\b${k}\\b[^.]*armor|\\b${k} armor`, 'i').test(armorTxt)) out.armor.push(k); });
+    out.shields = /shields/i.test(t) && !/(not|nor) (proficient )?with (any )?(type of )?(armor or )?shields?|but not (with )?shields|not with any type of armor or shield|not proficient with any armor or shields/i.test(t);
+    out.buckler = out.shields || /\bbucklers\b/i.test(t);
+    out.tower = /including tower|tower shields?\)/i.test(t) && !/except tower/i.test(t);
+    // Weapons named by the class, the race's weapon familiarity, or a trait
+    const named = t + ' ' + (ch.racialFeatures || []).map(f => f.text).join(' ');
+    out.named = named.toLowerCase();
+    return out;
+  }
+  function weaponOk(w, pr) {
+    const pn = plainName(w.n), base = pn.split(' ').pop().replace(/s$/, '');
+    // Weapon familiarity: "'dwarven' weapons are martial weapons" (for you)
+    const fam = [...String(pr.named).matchAll(/["“']([a-z-]+)["”'] weapons are martial/g)].map(m => m[1]);
+    const g = fam.some(x => w.n.toLowerCase().includes(x)) && weaponGroup(w) === 'exotic' ? 'martial' : weaponGroup(w);
+    if (pr.named && (pr.named.includes(pn) || pr.named.includes(pn + 's') || pr.named.includes(w.n.toLowerCase()))) return true;
+    if (g === 'simple') return pr.simple;
+    if (g === 'martial') return pr.martial || null;
+    if (g === 'exotic') return false;
+    return pr.martial ? null : pr.simple ? null : (pr.named.includes(base) ? null : false);
+  }
+  function armorOk(a, pr) {
+    if (a.k === 'shield') return /tower/i.test(a.n) ? pr.tower : /buckler/i.test(a.n) ? pr.buckler : pr.shields;
+    return pr.armor.includes(a.k);
   }
 
   // ----- Drawing
@@ -249,24 +441,40 @@
     // Steps draw with the draft as the sheet's current character (class lists, prerequisite and trait checks read it)
     let body = '<p class="warn-text">Something went wrong working out the numbers. Try another choice.</p>';
     if (d) {
-      try { body = withDraft(ch, d, () => [stepName, stepRace, stepClass, stepAbilities, stepFeats, stepSkills, stepDetails, stepReview][W.step](ch, d)); } catch (err) {
+      if (!shown(W.step, ch, d)) W.step = nextStep(W.step, 1, ch, d);
+      try { body = withDraft(ch, d, () => [stepName, stepRace, stepClass, stepAbilities, stepFeats, stepSkills, stepSpells, stepComp, stepGear, stepDetails, stepReview][W.step](ch, d)); } catch (err) {
         console.error(err);
         body = `<p class="warn-text">This step couldn't be drawn (${esc(err.message)}). Try another step.</p>`;
       }
     }
-    const nav = STEPS.map((s, k) => `<button class="cw-tab${k === W.step ? ' on' : ''}${done(k, ch, d) ? ' done' : ''}" data-cw-act="go" data-k="${k}"${k === W.step ? ' aria-current="step"' : ''}>${k + 1}. ${esc(s)}</button>`).join('');
+    let num = 0;
+    const nav = STEPS.map((s, k) => (shown(k, ch, d) ? `<button class="cw-tab${k === W.step ? ' on' : ''}${done(k, ch, d) ? ' done' : ''}" data-cw-act="go" data-k="${k}"${k === W.step ? ' aria-current="step"' : ''}>${++num}. ${esc(s)}</button>` : '')).join('');
+    const nx = nextStep(W.step, 1, ch, d);
     dlg.innerHTML = `<div class="cw-head"><h2>New character</h2><button class="icon-btn" data-cw-act="close" aria-label="Close">✕</button></div>
       <nav class="cw-steps" aria-label="Steps">${nav}</nav>
       <div class="cw-body"><div class="cw-main">${body}</div><aside class="cw-side">${d ? side(ch, d) : ''}</aside></div>
       <div class="actions cw-actions">${W.step === 0 ? '<button class="btn ghost" data-cw-act="blank" title="Skip the wizard and fill in the sheet yourself">Blank sheet instead</button>' : `<button class="btn" data-cw-act="back">← Back</button>`}
         <span class="cw-spacer"></span>
-        ${W.step < STEPS.length - 1 ? `<button class="btn primary" data-cw-act="next">Next: ${esc(STEPS[W.step + 1])} →</button>` : `<button class="btn primary" data-cw-act="create">Create ${esc(W.name.trim() || 'character')}</button>`}</div>`;
+        ${W.step < ST.review ? `<button class="btn primary" data-cw-act="next" data-k="${nx}">Next: ${esc(STEPS[nx])} →</button>` : `<button class="btn primary" data-cw-act="create">Create ${esc(W.name.trim() || 'character')}</button>`}</div>`;
+    const back = dlg.querySelector('[data-cw-act="back"]');
+    if (back) back.dataset.k = nextStep(W.step, -1, ch, d);
     const main = dlg.querySelector('.cw-main');
     if (main) main.scrollTop = scroll;
     if (focus) {
       const el = dlg.querySelector(`[data-cw="${CSS.escape(focus.k)}"]`);
       if (el) { el.focus(); try { if (focus.s !== null && focus.s !== undefined) el.setSelectionRange(focus.s, focus.e); } catch (err) { /* not a text box */ } }
     }
+  }
+  // Spells and Companion only for a class that has them by the starting level
+  function shown(k, ch, d) {
+    if (k === ST.spells) return casterLevels(d).length > 0;
+    if (k === ST.comp) return !!compInfo();
+    return true;
+  }
+  function nextStep(k, dir, ch, d) {
+    let n = k + dir;
+    while (n > 0 && n < ST.review && !shown(n, ch, d)) n += dir;
+    return Math.max(0, Math.min(ST.review, n));
   }
   // A step counts as done when its main choice is made
   function done(k, ch, d) {
@@ -278,14 +486,17 @@
       case ST.abil: return W.method === 'pb' ? pbSpent() === +W.budget : W.method === 'roll' ? ABIL.every(a => W.assign[a] !== undefined && W.assign[a] !== '') : true;
       case ST.feats: return featSlots(ch).every(s => String(W.feats[s.key] || '').trim());
       case ST.skills: return d.skillRanks.used >= d.skillRanks.available && d.skillRanks.available > 0;
-      case ST.gold: return !!W.cls && (W.gold !== 'custom' || W.goldCustom !== '');
+      case ST.spells: return spellProblems(d).length === 0;
+      case ST.comp: { const ci = compInfo(); return !!ci && (!bondIsCompanion(ci) || !!(W.comp.kind && (W.comp.species || W.comp.kind === 'Eidolon'))); }
+      case ST.gear: return !!W.cls && (W.gear.armor || W.gear.weapons.length || W.gear.kit) && gearCost() <= startingGold();
+      case ST.details: return !!(W.age || W.height || W.background.some(Boolean));
       default: return false;
     }
   }
 
   function side(ch, d) {
     const { esc } = U();
-    const cls = W.cls ? `${W.cls}${W.arch ? ` (${W.arch})` : ''} 1` : 'no class yet';
+    const cls = W.cls ? `${W.cls}${W.arch ? ` (${W.arch})` : ''} ${W.level}` : 'no class yet';
     const ab = ABIL.map(a => `<div class="cw-ab"><span class="muted small">${SHORT[a]}</span><strong>${d.abilities[a].score}</strong><span class="small">${sg(d.abilities[a].mod)}</span></div>`).join('');
     const left = d.skillRanks.available - d.skillRanks.used;
     const fs = featSlots(ch), fdone = fs.filter(s => String(W.feats[s.key] || '').trim()).length;
@@ -301,7 +512,8 @@
         <tr><td class="l">Skill ranks</td><td>${!W.cls ? '<span class="muted">pick a class</span>' : left === 0 ? '<span class="ok-text">all spent</span>' : left > 0 ? `${left} left` : `<span class="warn-text">${-left} over</span>`}</td></tr>
         <tr><td class="l">Feats</td><td>${fdone} of ${fs.length}</td></tr>
         <tr><td class="l">Traits</td><td>${pickedTraits().length} of ${traitSlots()}</td></tr>
-        <tr><td class="l">Gold</td><td>${ch.money.gp} gp</td></tr>
+        ${casterLevels(d).length ? `<tr><td class="l">Spells</td><td>${Object.values(W.spells).reduce((a, x) => a + x.length, 0)} chosen</td></tr>` : ''}
+        <tr><td class="l">Gold left</td><td>${ch.money.gp} gp${ch.money.sp ? ` ${ch.money.sp} sp` : ''}</td></tr>
       </tbody></table>
       ${W.method === 'pb' ? pbStatus() : ''}`;
   }
@@ -328,7 +540,9 @@
       <div class="fields">
         <label class="field">Character name<input type="text" data-cw="name" value="${esc(W.name)}" placeholder="e.g. Seoni" autocomplete="off"></label>
         <label class="field">Player<input type="text" data-cw="player" value="${esc(W.player)}" autocomplete="off"></label>
+        <label class="field">Starting level<select data-cw="level">${Array.from({ length: 20 }, (_, k) => `<option value="${k + 1}"${W.level === k + 1 ? ' selected' : ''}>${ord(k + 1)}</option>`).join('')}</select></label>
       </div>
+      ${W.level > 1 ? `<p class="small muted">Starting at ${ord(W.level)} level in one class: the steps give you every feat, ability increase, skill rank, favored class bonus and spell up to there, and gold by the Core Rulebook's wealth by level (${(window.PF_BUILD.WBL[W.level] || 0).toLocaleString()} gp). For more than one class, create the character at the level of your first class, then use <strong>Level up</strong>.</p>` : ''}
       <h3>Your game's rules</h3>
       <p class="small muted">Set these first: they decide which races, classes, archetypes, feats and traits the later steps offer, and how skills work. Ask your GM if you're not sure. They're on the Settings tab afterwards.</p>
       <div class="fields">
@@ -376,7 +590,24 @@
       <div class="cw-align" role="radiogroup" aria-label="Alignment">${al}</div>
       ${alignClash() ? `<p class="small warn-text">⚠ A ${esc(W.cls)} must be ${esc(req[1])}.</p>` : '<p class="small muted">Some classes need a particular alignment (a paladin is lawful good, a monk lawful, a barbarian not lawful, a druid partly neutral): the Class step tells you.</p>'}
       <label class="field">Deity <span class="muted small">(optional: clerics, warpriests, inquisitors and paladins serve one, and faith traits often name one)</span><input type="text" data-cw="deity" value="${esc(W.deity)}" autocomplete="off"></label>
+      ${altSection(ch)}
       ${traitsSection(ch)}`;
+  }
+  function altSection(ch) {
+    const { esc, M } = U();
+    if (!W.race) return '';
+    if (!RO) return '<h3>Alternate racial traits</h3><p class="small muted">Loading…</p>';
+    const alts = raceOpts().alt;
+    if (!alts.length) return '';
+    const rows = alts.map(a => {
+      const on = W.alt.includes(a.n), clash = !on && altClash(a, W.alt);
+      return `<li class="${on ? 'on' : ''}"><label class="inline"><input type="checkbox" data-cw="alt:${esc(a.n)}"${on ? ' checked' : ''}${clash ? ' disabled' : ''}> <strong>${esc(a.n)}</strong></label>
+        ${a.r ? `<span class="small muted">replaces ${esc(a.r.join(', '))}</span>` : a.m ? `<span class="small muted">changes ${esc(a.m.join(', '))}</span>` : ''}${clash ? `<span class="small warn-text">already replaced by ${esc(clash.n)}</span>` : ''}
+        <div class="small muted">${esc(a.d)}</div>
+        ${on && /^dual talent$/i.test(a.n) ? `<div class="inline small">+2 to <select data-cw="dual:0">${['', ...ABIL].map(x => `<option value="${x}"${W.dual[0] === x ? ' selected' : ''}>${x ? M.ABILITY_NAMES[x] : '—'}</option>`).join('')}</select> and <select data-cw="dual:1">${['', ...ABIL].map(x => `<option value="${x}"${W.dual[1] === x ? ' selected' : ''}>${x ? M.ABILITY_NAMES[x] : '—'}</option>`).join('')}</select></div>` : ''}</li>`;
+    }).join('');
+    return `<details class="cw-books"${W.alt.length || W.altOpen ? ' open' : ''}><summary><strong>Alternate racial traits</strong> <span class="small muted">${W.alt.length ? `${W.alt.length} chosen` : `${alts.length} for ${esc(W.race)}: trade a standard racial trait for another (Advanced Race Guide)`}</span></summary>
+      <ul class="cw-tlist cw-alts">${rows}</ul></details>`;
   }
   function alignClash() { const req = window.PF_BUILD.CLASS_ALIGN[W.cls]; return !!(req && W.align && !req[0].includes(W.align)); }
 
@@ -516,11 +747,18 @@
     const alNote = alignClash() ? `<div class="cw-card warn small"><span class="warn-text">⚠ A ${esc(W.cls)} must be ${esc(req[1])}; you picked ${esc(W.align)}.</span> <button class="btn small ghost" data-cw-act="go" data-k="${ST.race}">Change alignment</button></div>`
       : req ? `<p class="small muted">A ${esc(W.cls)} must be ${esc(req[1])}${W.align ? `: ${esc(W.align)} is fine` : ''}.</p>` : '';
     const deityNote = W.cls && /^(cleric|warpriest|inquisitor)/i.test(W.cls) && !W.deity.trim() ? `<p class="small muted">A ${esc(W.cls)} serves a deity: add one on the Race & background step.</p>` : '';
-    const fcb = [['hp', '+1 hit point'], ['skills', '+1 skill rank'], ['none', 'Neither (I\'ll pick another bonus later)']].map(([v, l]) => `<label class="inline"><input type="radio" name="cw-fcb" data-cw="fcb" value="${v}"${W.fcb === v ? ' checked' : ''}> ${l}</label>`).join('');
+    const racial = raceOpts().fcb.filter(f => baseClass(W.cls).toLowerCase() === f.c.toLowerCase());
+    const per = W.level > 1 ? ' each level' : '';
+    const fcb = [['hp', `+1 hit point${per}`], ['skills', `+1 skill rank${per}`]].concat(W.level > 1 ? [['split', 'Some of each']] : [], racial.length ? [['racial', `${W.race} option`]] : [], [['none', 'None for now']])
+      .map(([v, l]) => `<label class="inline"><input type="radio" name="cw-fcb" data-cw="fcb" value="${v}"${W.fcb === v ? ' checked' : ''}> ${esc(l)}</label>`).join('')
+      + (W.fcb === 'split' ? ` <label class="inline small"><input type="number" class="n" min="0" max="${W.level}" data-cw="fcbHp" value="${W.fcbHp}"> levels for hit points, ${W.level - Math.max(0, Math.min(W.level, +W.fcbHp || 0))} for skill ranks</label>` : '')
+      + (W.fcb === 'racial' && racial.length ? `<div>${racial.map(f => `<label class="inline small"><input type="radio" name="cw-fcbt" data-cw="fcbText" value="${esc(f.d)}"${W.fcbText === f.d ? ' checked' : ''}> ${esc(f.d)}</label>`).join('<br>')}</div><p class="small muted">The sheet notes it; adjust the numbers it changes yourself.</p>` : '');
+    const multi = (ch.racialFeatures || []).some(f => /^multitalented$/i.test(f.name)) ? `<label class="field">Second favored class <span class="muted small">(half-elf Multitalented)</span><select data-cw="fav2"><option value="">— choose —</option>${opts.filter(o => o.v !== W.cls).map(o => `<option${o.v === W.fav2 ? ' selected' : ''}>${esc(o.v)}</option>`).join('')}</select></label>` : '';
     return `<h3>Class</h3>
       <label class="field">Class<select data-cw="cls"><option value="">— choose a class —</option>${sel}</select></label>
       ${alNote}${deityNote}${info}${arch}${choices}
-      ${W.cls ? `<div class="field"><span>Favored class bonus <span class="muted small">(${esc(W.cls)} is your favored class)</span></span><div class="inline">${fcb}</div></div>` : ''}`;
+      ${W.cls ? `<div class="field"><span>Favored class bonus <span class="muted small">(${esc(W.cls)} is your favored class)</span></span><div class="inline cw-wrap">${fcb}</div></div>${multi}` : ''}
+      ${W.level > 1 && W.cls ? `<p class="small muted">Talents, powers, exploits and other picks after 1st level are on your Getting started list: choose them on the Character tab's Classes card.</p>` : ''}`;
   }
 
   function stepAbilities(ch, d) {
@@ -552,7 +790,9 @@
       table = ABIL.map(a => `<tr>${name(a)}<td><input type="number" class="n" min="1" max="30" data-cw="manual:${a}" value="${W.manual[a]}" aria-label="${M.ABILITY_NAMES[a]}"></td>${raceCell(a)}${final(a)}</tr>`).join('');
       table = `<table class="cw-abtable"><thead><tr><th class="l">Ability</th><th>Base</th><th>Race</th><th>Score</th><th>Mod</th></tr></thead><tbody>${table}</tbody></table>`;
     }
+    const boosts = BOOST_LEVELS.filter(x => x <= W.level).map(lv => `<label class="field">${ord(lv)} level<select data-cw="boost:${lv}"><option value="">— +1 to —</option>${ABIL.map(a => `<option value="${a}"${W.boosts[lv] === a ? ' selected' : ''}>${M.ABILITY_NAMES[a]}</option>`).join('')}</select></label>`).join('');
     return `<h3>Ability scores</h3><div class="chips">${method}</div>${tools}${table}
+      ${boosts ? `<h3>Ability increases</h3><p class="small muted">+1 to one score at 4th level and every 4 levels after. The table above shows your scores with them.</p><div class="fields">${boosts}</div>` : ''}
       ${key.length ? `<p class="small muted">A ${esc(W.cls)} leans on ${key.map(a => M.ABILITY_NAMES[a]).join(', then ')}.</p>` : ''}`;
   }
   // A usual point-buy spread: the key ability high, the next two decent, the rest at 10 or a little lower
@@ -581,15 +821,18 @@
     const r = d.skillRanks, left = r.available - r.used;
     const row = (s, ctl, label) => `<tr class="${s.ranks ? 'on' : ''}"><td class="cw-ck">${ctl}</td><td class="l">${label}${s.isClass ? ` <span class="tag" title="Class skill: +3 once it has a rank${s.fromClass ? '' : ' (from a trait)'}">${s.fromClass ? 'class' : 'class: trait'}</span>` : ''}${s.background ? ' <span class="tag" title="A background skill: background ranks can go here">background</span>' : ''}${s.trained && !s.ranks ? ' <span class="small muted" title="Can\'t be used without a rank">trained only</span>' : ''}</td><td class="small muted">${esc(s.ability)}</td><td>${s.total === null ? '—' : sg(s.total)}</td></tr>`;
     const shown = s => !W.classOnly || s.isClass || s.ranks;
-    const main = d.skills.filter(shown).map(s => row(s, `<input type="checkbox" data-cw="skill:${esc(s.name)}"${s.ranks ? ' checked' : ''} aria-label="A rank in ${esc(s.name)}">`, esc(s.label || s.name))).join('');
-    const spec = (d.specialty || []).map((s, k) => (shown(s) ? row(s, `<input type="checkbox" data-cw="spec:${k}"${s.ranks ? ' checked' : ''} aria-label="A rank in ${esc(s.name)}">`,
+    // One rank each at 1st level (a tick box); up to your level in each after that (a number)
+    const ctl = (key, s) => W.level === 1 ? `<input type="checkbox" data-cw="${key}"${s.ranks ? ' checked' : ''} aria-label="A rank in ${esc(s.name)}">`
+      : `<input type="number" class="n" min="0" max="${W.level}" data-cw="${key}" value="${s.ranks || 0}" aria-label="Ranks in ${esc(s.name)}">`;
+    const main = d.skills.filter(shown).map(s => row(s, ctl(`skill:${s.name}`, s), esc(s.label || s.name))).join('');
+    const spec = (d.specialty || []).map((s, k) => (shown(s) ? row(s, ctl(`spec:${k}`, s),
       `${esc(s.name)} <input type="text" class="cw-spec" data-cw="specd:${k}" value="${esc(W.spec[k].detail)}" placeholder="which?" aria-label="${esc(s.name)} what">`) : '')).join('');
     const bgLeft = r.background ? r.bgAvailable - r.bgUsed : 0;
     const bg = r.background ? `<p>Background skills (<span class="tag">background</span>): <strong>${r.bgAvailable}</strong> more ranks for those only: ${bgLeft > 0 ? `<strong>${bgLeft}</strong> left` : '<span class="ok-text">✓ all spent</span>'}. Background ranks beyond these come out of your ${r.available} adventuring ranks.</p>` : '';
     return `<h3>Skills</h3>
-      <p>You have <strong>${r.available}</strong> ${r.background ? 'adventuring ' : ''}skill rank${r.available === 1 ? '' : 's'} at 1st level: ${left === 0 ? '<span class="ok-text">✓ all spent</span>' : left > 0 ? `<strong>${left}</strong> left` : `<span class="warn-text">${-left} too many</span>`}.${r.background ? '' : ''}
+      <p>You have <strong>${r.available}</strong> ${r.background ? 'adventuring ' : ''}skill rank${r.available === 1 ? '' : 's'}${W.level === 1 ? ' at 1st level' : ` by ${ord(W.level)} level`}: ${left === 0 ? '<span class="ok-text">✓ all spent</span>' : left > 0 ? `<strong>${left}</strong> left` : `<span class="warn-text">${-left} too many</span>`}.${r.background ? '' : ''}
       ${bg}
-        <span class="small muted">At 1st level a skill can have one rank. A class skill gets +3 once it has a rank.</span></p>
+        <span class="small muted">${W.level === 1 ? 'At 1st level a skill can have one rank.' : `A skill can have up to ${W.level} ranks (your level).`} A class skill gets +3 once it has a rank.</span></p>
       <label class="inline small"><input type="checkbox" data-cw="classOnly"${W.classOnly ? ' checked' : ''}> Class skills only</label>
       <div class="scroll-x"><table class="cw-skills"><thead><tr><th></th><th class="l">Skill</th><th>Ability</th><th>Bonus</th></tr></thead>
         <tbody>${main}${spec}</tbody></table></div>`;
@@ -645,32 +888,225 @@
       ${slots}${dl}`;
   }
 
+  // ----- Spells: what a caster knows or keeps in a spellbook at the starting level
+  // { mode: 'known' (spontaneous, a count), 'book' (spellbook, witch familiar, formula book), 'prepared' (knows the whole list) }
+  function spellMode(d) {
+    const data = d.spells && d.spells.data;
+    if (!data) return 'none';
+    if (data.known === 'Spellbook' || /^witch|^occultist/i.test(W.cls)) return 'book';
+    if (data.known && data.known !== 'Divine') return 'known';
+    return 'prepared';
+  }
+  // How many spells of a level the step asks for (null: no set number)
+  function spellTarget(d, l) {
+    const mode = spellMode(d), intMod = d.abilities.int.mod;
+    if (mode === 'known') return typeof l.known === 'number' ? l.known : null;
+    if (mode === 'book') {
+      if (l.level === 0) return null;   // every cantrip
+      if (/^alchemist|^investigator/i.test(W.cls)) return l.level === 1 ? 2 + intMod : null;
+      return l.level === 1 ? 3 + intMod + (W.level > 1 ? 0 : 0) : null;
+    }
+    return null;
+  }
+  function classSpells(L) {
+    const sp = S();
+    if (!sp || !sp.loaded('spells')) return [];
+    const has = sp.hasSpellList(W.cls);
+    return sp.list('spells').filter(x => U().srdOn(x) && (has ? sp.spellLevel(x, W.cls) === L : false)).sort((a, b) => a.n.localeCompare(b.n));
+  }
+  function spellProblems(d) {
+    const out = [];
+    for (const l of casterLevels(d)) {
+      const want = spellTarget(d, l), have = (W.spells[l.level] || []).length;
+      if (want !== null && have < want) out.push(`${want - have} ${l.level ? ord(l.level) + '-level' : '0-level'} spell${want - have === 1 ? '' : 's'} to choose`);
+    }
+    return out;
+  }
+  function stepSpells(ch, d) {
+    const { esc } = U();
+    const sp = S();
+    if (sp && !sp.loaded('spells')) { sp.ensure(['spells']).then(() => { if (W && W.step === ST.spells) draw(); }); return '<h3>Spells</h3><p class="small muted">Loading spells…</p>'; }
+    const mode = spellMode(d), levels = casterLevels(d), intMod = d.abilities.int.mod;
+    const intro = mode === 'known' ? `A ${esc(W.cls)} knows a set number of spells and casts any of them with the day's slots. Pick the ones you know.`
+      : mode === 'book' ? (/^witch/i.test(W.cls) ? 'A witch keeps her spells in her familiar: every 0-level spell, plus 3 + Int 1st-level spells at 1st level (and 2 more each level after).'
+        : /^alchemist|^investigator/i.test(W.cls) ? `A${/^a/i.test(W.cls) ? 'n' : 'n'} ${esc(W.cls)}'s formula book starts with ${2 + intMod} 1st-level formulae (2 + Int), and gains one each time a new formula level opens.`
+        : `A ${esc(W.cls)}'s spellbook starts with every 0-level spell and ${3 + intMod} 1st-level spells (3 + Int); each level after adds 2 spells of levels you can cast.`)
+      : `A ${esc(W.cls)} can prepare any ${esc(W.cls.toLowerCase())} spell each day. Pick the ones you usually prepare (up to your slots), or leave this for the Spells tab.`;
+    const q = String(W.sq || '').toLowerCase();
+    const blocks = levels.map(l => {
+      const L = l.level, mine = W.spells[L] || [], want = spellTarget(d, l);
+      const all = classSpells(L);
+      const list = all.filter(x => !mine.includes(x.n) && (!q || (x.n + ' ' + (x.d || '') + ' ' + (x.sc || '')).toLowerCase().includes(q)));
+      const slots = l.perDay === null ? '' : l.perDay === '∞' ? 'at will' : `${l.perDay}/day`;
+      const head = `${L ? ord(L) + '-level' : '0-level'} <span class="small muted">${[slots, want !== null ? `pick ${want}` : mode === 'book' && L === 0 ? 'every one' : ''].filter(Boolean).join(' · ')}</span>`;
+      const chips = mine.map(n => `<span class="chip on arch-chip">${esc(n)}<button class="icon-btn" data-cw-act="spell-rm" data-l="${L}" data-n="${esc(n)}" aria-label="Remove ${esc(n)}">✕</button></span>`).join('');
+      const full = want !== null && mine.length >= want;
+      const allBtn = mode === 'book' && L === 0 && all.length > mine.length ? `<button class="btn small" data-cw-act="spell-all" data-l="0">Add all ${all.length}</button>` : '';
+      const rows = list.slice(0, q ? 40 : 25).map(x => `<li><div class="inline"><strong>${esc(x.n)}</strong><span class="tag">${esc(x.sc || '')}</span><span class="cw-spacer"></span><button class="btn small" data-cw-act="spell-add" data-l="${L}" data-n="${esc(x.n)}"${full ? ' disabled title="That\'s all for this level: remove one first"' : ''}>+ Add</button></div><div class="small muted">${esc(x.d || '')}</div></li>`).join('');
+      return `<div class="cw-card"><h4 class="cw-h4" style="margin-top:0">${head}</h4>
+        <div class="arch-cell">${chips || '<span class="small muted">None yet.</span>'}${allBtn}</div>
+        ${all.length ? `<ul class="cw-tlist">${rows}</ul>${list.length > (q ? 40 : 25) ? `<p class="small muted">${list.length - (q ? 40 : 25)} more: search to narrow them down.</p>` : ''}` : '<p class="small muted">No spells of this level in the rules data for this class.</p>'}</div>`;
+    }).join('');
+    const extra = /^cleric|^warpriest|^druid/i.test(W.cls) ? '<p class="small muted">Domain and bloodline spells come with your class choices: Create adds them.</p>' : /^sorcerer|^bloodrager/i.test(W.cls) ? '<p class="small muted">Bloodline spells are added with your bloodline when you create the character.</p>' : '';
+    return `<h3>Spells</h3><p class="small">${intro}</p>${extra}
+      <input type="search" data-cw="sq" value="${esc(W.sq)}" placeholder="Search spells: fire, heal, invisibility…" aria-label="Search spells" autocomplete="off" style="max-width:24em;margin-bottom:6px">
+      ${blocks}`;
+  }
+
+  // ----- Companion: an animal companion, mount, familiar or eidolon
+  function stepComp(ch, d) {
+    const { esc } = U();
+    const ci = compInfo(), sp = S();
+    if (!ci) return '<h3>Companion</h3><p class="small muted">Your class has no companion at this level.</p>';
+    if (sp && !sp.loaded('companions')) sp.ensure(['companions']).then(() => { if (W && W.step === ST.comp) draw(); });
+    const bond = ci.choice ? `<div class="field"><span>${esc(ci.label)}</span><div class="inline">${ci.choice.map((c, k) => `<label class="inline"><input type="radio" name="cw-bond" data-cw="bond" value="${esc(c)}"${(W.bond || ci.choice[0]) === c ? ' checked' : ''}> ${esc(c)}</label>`).join('')}</div></div>` : '';
+    if (!bondIsCompanion(ci)) {
+      const other = W.bond;
+      return `<h3>${esc(ci.label)}</h3>${bond}<p class="small muted">${other === 'Domain' ? 'Pick the domain on the Class step.' : other === 'Bonded object' ? 'A bonded object (amulet, ring, staff, wand or weapon) lets you cast one spell from your spellbook once a day. Add it on the Gear tab after you create the character.' : 'Its rules are in your class features.'}</p>`;
+    }
+    const kind = ci.kinds[0];
+    if (W.comp.kind !== kind) W.comp.kind = kind;
+    let pick = '';
+    if (kind === 'Animal Companion') {
+      const list = sp && sp.loaded('companions') ? sp.list('companions').filter(x => U().srdOn(x)).map(x => x.n) : [];
+      const mount = /mount/i.test(ci.label) || /^cavalier|^samurai|^paladin/i.test(W.cls);
+      const good = mount ? list.filter(n => /horse|pony|camel|wolf|dog|boar|bird|dinosaur|elk|deinonychus|velociraptor/i.test(n)) : list;
+      pick = `<label class="field">${mount ? 'Mount' : 'Animal'}<select data-cw="comp:species"><option value="">— choose —</option>${(good.length ? good : list).map(n => `<option${n === W.comp.species ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        ${mount ? '<p class="small muted">A Medium rider usually takes a horse (or a camel); a Small one a pony or a wolf.</p>' : ''}`;
+      const it = W.comp.species && sp && sp.loaded('companions') ? sp.find('companions', W.comp.species) : null;
+      if (it && it.start) pick += `<div class="cw-card small"><strong>${esc(it.n)}</strong>: ${esc(it.start.size)}, speed ${esc(it.start.speed)}, AC ${esc(it.start.ac)}, ${esc(it.start.atk)}; ${esc(it.start.ab)}; ${esc(it.start.sq || '')}${it.adv ? `<br>At ${ord(it.adv.l || 7)} level: ${esc(it.adv.size || '')} ${esc(it.adv.atk || '')} ${esc(it.adv.ab || '')} ${esc(it.adv.sq || '')}` : ''}</div>`;
+    } else if (kind === 'Familiar') {
+      pick = `<label class="field">Familiar<select data-cw="comp:species"><option value="">— choose —</option>${FAMILIARS.map(n => `<option${n === W.comp.species ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <p class="small muted">Each familiar grants its master a bonus (a cat +3 Stealth, a toad +3 hit points, a rat +2 Fortitude…): it's added with the familiar.</p>`;
+    } else {
+      const forms = Object.keys((window.PF_COMPANION && window.PF_COMPANION.BASE_FORMS) || { Biped: 1, Quadruped: 1, Serpentine: 1 });
+      pick = `<label class="field">Base form<select data-cw="comp:form">${forms.map(n => `<option${n === W.comp.form ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+        <p class="small muted">Spend its evolution points on the Companion tab after you create the character.</p>`;
+    }
+    return `<h3>${esc(ci.label)}</h3>${bond}${pick}
+      <label class="field">Name <span class="muted small">(optional)</span><input type="text" data-cw="comp:name" value="${esc(W.comp.name)}" autocomplete="off"></label>
+      <p class="small muted">Its statistics, saves and tricks are worked out on the Companion tab, which follows your level.</p>`;
+  }
+
+  // ----- Gear: starting money, a class kit, armor, a shield, weapons and other gear, with proficiency checks
+  function stepGear(ch, d) {
+    const { esc } = U();
+    const sp = S();
+    if (sp && !(sp.loaded('weapons') && sp.loaded('armor') && sp.loaded('gear'))) { sp.ensure(['weapons', 'armor', 'gear']).then(() => { if (W && W.step === ST.gear) draw(); }); return '<h3>Gear</h3><p class="small muted">Loading gear…</p>'; }
+    const dice = GOLD[baseClass(W.cls)], mode = goldMode(), budget = startingGold(), cost = gearCost(), left = budget - cost;
+    const radio = (v, l) => `<label class="inline"><input type="radio" name="cw-gold" data-cw="gold" value="${v}"${mode === v ? ' checked' : ''}> ${l}</label>`;
+    const goldOpts = [W.level > 1 ? radio('wbl', `Wealth by level: ${wbl().toLocaleString()} gp`) : '',
+      dice ? radio('avg', `Average for a ${esc(W.cls)}: ${dice * 35} gp`) : '',
+      dice ? radio('roll', `Roll ${dice}d6 × 10${+W.goldRoll ? `: <strong>${W.goldRoll} gp</strong>` : ''}`) : '', radio('custom', 'Another amount')].join('');
+    const tg = pickedTraits().find(t => t.info && t.info.gold);
+    const goldNote = tg ? `<p class="small">${tg.info.gold > classGold() ? `<span class="ok-text">✓</span> <strong>${esc(tg.it.n)}</strong>: you start with ${tg.info.gold} gp instead.` : `${esc(tg.it.n)} gives ${tg.info.gold} gp, less than this, so it doesn't change anything.`}</p>` : '';
+    const pr = proficiency(ch);
+    const prText = [pr.simple ? (pr.martial ? 'simple and martial weapons' : 'simple weapons') : 'only the weapons your class names',
+      pr.armor.length ? `${pr.armor.join(', ')} armor` : 'no armor', pr.tower ? 'all shields' : pr.shields ? 'shields (not tower shields)' : pr.buckler ? 'bucklers' : 'no shields'].join('; ');
+    // Kit
+    const myKit = KITS ? KITS.find(k => k.who.toLowerCase() === baseClass(W.cls).toLowerCase()) : null;
+    const kitSel = KITS ? `<label class="field">Kit<select data-cw="gear:kit"><option value="">— no kit —</option>${KITS.filter(k => U().srdOn(k)).map(k => `<option value="${esc(k.n)}"${k.n === W.gear.kit ? ' selected' : ''}>${esc(k.n)} (${k.cost || '?'} gp)${myKit && k.n === myKit.n ? ' ★ your class' : ''}</option>`).join('')}</select></label>` : '';
+    const kit = W.gear.kit && KITS ? KITS.find(k => k.n === W.gear.kit) : null;
+    // Armor and shield
+    const armors = sp.list('armor').filter(a => U().srdOn(a) && !/spikes|gauntlet/i.test(a.n));
+    const opt = (a, cur) => { const ok = armorOk(a, pr); return `<option value="${esc(a.n)}"${a.n === cur ? ' selected' : ''}>${esc(a.n)}: ${a.cost} gp, +${a.ac}${a.md !== null && a.md !== undefined && a.k !== 'shield' ? `, max Dex +${a.md}` : ''}${a.acp ? `, ${a.acp} ACP` : ''}${a.asf ? `, ${a.asf}% ASF` : ''}${ok ? '' : ' ⚠ not proficient'}</option>`; };
+    const armorSel = `<label class="field">Armor<select data-cw="gear:armor"><option value="">— none —</option>${['light', 'medium', 'heavy'].map(k => `<optgroup label="${k}">${armors.filter(a => a.k === k).map(a => opt(a, W.gear.armor)).join('')}</optgroup>`).join('')}</select></label>`;
+    const shieldSel = `<label class="field">Shield<select data-cw="gear:shield"><option value="">— none —</option>${armors.filter(a => a.k === 'shield').map(a => opt(a, W.gear.shield)).join('')}</select></label>`;
+    const warn = [];
+    const A = W.gear.armor && armors.find(a => a.n === W.gear.armor), Sh = W.gear.shield && armors.find(a => a.n === W.gear.shield);
+    if (A && !armorOk(A, pr)) warn.push(`Not proficient with ${A.k} armor: its armor check penalty applies to attack rolls and to Str- and Dex-based skills.`);
+    if (Sh && !armorOk(Sh, pr)) warn.push(`Not proficient with ${Sh.n.toLowerCase()}: its armor check penalty applies to attack rolls.`);
+    if ((A && A.asf || Sh && Sh.asf) && d.spells && d.spells.data && /^(wizard|sorcerer|witch|arcanist|summoner|magus|bard|bloodrager|skald)/i.test(W.cls)) warn.push(`Arcane spell failure: ${(A ? A.asf : 0) + (Sh ? Sh.asf : 0)}% (bards, magi, bloodragers and skalds ignore it in light armor).`);
+    if (/^druid/i.test(W.cls) && A && !/hide|leather|padded|wooden|studded/i.test(A.n)) warn.push('Druids may not wear metal armor.');
+    if (/^monk/i.test(W.cls) && (A || Sh)) warn.push('A monk in armor or with a shield loses the AC bonus, fast movement and flurry of blows.');
+    // Weapons and other gear: a search list
+    const q = String(W.gq || '').toLowerCase();
+    let rows = '';
+    if (W.gtab === 'weapons') {
+      const ws = sp.list('weapons').filter(w => U().srdOn(w) && !isAmmo(w.n) && (!q || w.n.toLowerCase().includes(q))).map(w => ({ w, ok: weaponOk(w, pr) }))
+        .sort((a, b) => (b.ok === true) - (a.ok === true) || a.w.n.localeCompare(b.w.n));
+      rows = ws.slice(0, W.glimit).map(({ w, ok }) => `<li><div class="inline"><strong>${esc(w.n)}</strong><span class="small">${esc(w.dm || '')} ${esc(w.cr && w.cr !== '20' ? w.cr + '/' : '')}${esc(w.x || '')}${w.rg ? `, ${esc(w.rg)} ft.` : ''}, ${esc(w.ty || '')}</span><span class="tag">${esc(weaponGroup(w) || w.s)}</span>
+        ${ok === true ? '<span class="small ok-text">✓ proficient</span>' : ok === false ? '<span class="small warn-text">⚠ not proficient (−4)</span>' : '<span class="small muted">? check</span>'}<span class="cw-spacer"></span><span class="small">${w.cost === null || w.cost === undefined ? '—' : w.cost + ' gp'}</span>
+        <button class="btn small" data-cw-act="gear-add" data-kind="weapon" data-n="${esc(w.n)}">+ Buy</button></div></li>`).join('') + (ws.length > W.glimit ? `<li><button class="btn small ghost" data-cw-act="gear-more">Show more (${ws.length - W.glimit})</button></li>` : '');
+    } else {
+      const gs = sp.list('gear').filter(x => U().srdOn(x) && (!q || x.n.toLowerCase().includes(q)));
+      rows = gs.slice(0, W.glimit).map(x => `<li><div class="inline"><strong>${esc(x.n)}</strong><span class="cw-spacer"></span><span class="small">${x.cost === null || x.cost === undefined ? '—' : x.cost + ' gp'}${x.w ? `, ${x.w} lb.` : ''}</span>
+        <button class="btn small" data-cw-act="gear-add" data-kind="gear" data-n="${esc(x.n)}">+ Buy</button></div></li>`).join('') + (gs.length > W.glimit ? `<li><button class="btn small ghost" data-cw-act="gear-more">Show more (${gs.length - W.glimit})</button></li>` : '');
+    }
+    const bought = W.gear.weapons.map((n, k) => `<span class="chip on arch-chip">${esc(n)} <span class="small">${priceOf('weapons', n)} gp</span><button class="icon-btn" data-cw-act="gear-rm" data-kind="weapon" data-k="${k}" aria-label="Remove ${esc(n)}">✕</button></span>`)
+      .concat(W.gear.items.map((it, k) => `<span class="chip on arch-chip">${esc(it.n)}${it.q > 1 ? ` ×${it.q}` : ''} <span class="small">${Math.round(priceOf('gear', it.n) * (it.q || 1) * 100) / 100} gp</span><button class="icon-btn" data-cw-act="gear-rm" data-kind="gear" data-k="${k}" aria-label="Remove ${esc(it.n)}">✕</button></span>`)).join('');
+    return `<h3>Starting money</h3><div class="inline cw-wrap">${goldOpts}${goldOpts && W.gold === 'roll' || mode === 'roll' ? ` <button class="btn small" data-cw-act="roll-gold">${+W.goldRoll ? 'Roll again' : 'Roll'}</button>` : ''}</div>
+      ${mode === 'custom' || !dice && W.level === 1 ? `<label class="field" style="max-width:12em">Gold (gp)<input type="number" class="n" min="0" data-cw="goldCustom" value="${esc(W.goldCustom)}"></label>` : ''}${goldNote}
+      <div class="cw-card cw-budget"><strong>${budget.toLocaleString()} gp</strong> to spend · bought <strong>${cost.toLocaleString()} gp</strong> · ${left >= 0 ? `<span class="ok-text">${(Math.round(left * 100) / 100).toLocaleString()} gp left</span>` : `<span class="warn-text">${(Math.round(-left * 100) / 100).toLocaleString()} gp over</span>`}</div>
+      <p class="small"><strong>You're proficient with:</strong> ${esc(prText)}.${/^cleric|^warpriest/i.test(W.cls) ? ' Also your deity\'s favored weapon.' : ''}</p>
+      <h3>Kit</h3>${kitSel}${kit ? `<p class="small muted">${esc(kit.has)}.</p>` : myKit ? `<p class="small muted">The ${esc(myKit.n)} has the basics for a ${esc(W.cls)} (${myKit.cost} gp).</p>` : ''}
+      <h3>Armor and shield</h3><div class="fields cw-wide">${armorSel}${shieldSel}</div>
+      ${warn.map(w => `<p class="small warn-text">⚠ ${esc(w)}</p>`).join('')}
+      <h3>Weapons and gear</h3>
+      <div class="arch-cell">${bought || '<span class="small muted">Nothing bought yet.</span>'}</div>
+      <div class="inline cw-tfilters"><div class="chips"><button class="chip${W.gtab === 'weapons' ? ' on' : ''}" data-cw-act="gtab" data-v="weapons">Weapons</button><button class="chip${W.gtab === 'gear' ? ' on' : ''}" data-cw-act="gtab" data-v="gear">Adventuring gear</button></div>
+        <input type="search" data-cw="gq" value="${esc(W.gq)}" placeholder="${W.gtab === 'weapons' ? 'Search weapons: sword, bow…' : 'Search gear: rope, torch, healer…'}" aria-label="Search" autocomplete="off"></div>
+      <ul class="cw-tlist">${rows}</ul>
+      <p class="small muted">Magic items, ammunition and anything else: the <strong>Item Finder</strong> on the Gear tab, after you create the character.</p>`;
+  }
+
+  // ----- Details: languages, looks, age and background
+  // Core Rulebook: bonus languages each race may pick, starting age and height/weight (Tables 7-1 to 7-3)
+  const LANGS = ['Abyssal', 'Aklo', 'Aquan', 'Auran', 'Celestial', 'Common', 'Draconic', 'Druidic', 'Dwarven', 'Elven', 'Giant', 'Gnoll', 'Gnome', 'Goblin', 'Halfling', 'Ignan', 'Infernal', 'Orc', 'Sylvan', 'Terran', 'Undercommon'];
+  const RACE_LANGS = { Dwarf: 'Giant Gnome Goblin Orc Terran Undercommon', Elf: 'Celestial Draconic Gnoll Gnome Goblin Orc Sylvan', Gnome: 'Draconic Dwarven Elven Giant Goblin Orc',
+    'Half-Orc': 'Abyssal Draconic Giant Gnoll Goblin', Halfling: 'Dwarven Elven Gnome Goblin' };
+  const AGE = { Human: [15, '1d4', '1d6', '2d6'], Dwarf: [40, '3d6', '5d6', '7d6'], Elf: [110, '4d6', '6d6', '10d6'], Gnome: [40, '4d6', '6d6', '9d6'],
+    'Half-Elf': [20, '1d6', '2d6', '3d6'], 'Half-Orc': [14, '1d4', '1d6', '2d6'], Halfling: [20, '2d4', '3d6', '4d6'] };
+  // [base height in inches, base weight, height dice, weight multiplier] for male, then female
+  const HW = { Human: [[58, 120, '2d10', 5], [53, 85, '2d10', 5]], Dwarf: [[45, 150, '2d4', 7], [43, 120, '2d4', 7]], Elf: [[64, 100, '2d8', 3], [64, 90, '2d6', 3]],
+    Gnome: [[36, 35, '2d4', 1], [34, 30, '2d4', 1]], 'Half-Elf': [[58, 110, '2d8', 5], [55, 90, '2d8', 5]], 'Half-Orc': [[58, 150, '2d12', 7], [53, 110, '2d12', 7]],
+    Halfling: [[32, 30, '2d4', 1], [30, 25, '2d4', 1]] };
+  const INTUITIVE = /^(barbarian|oracle|rogue|sorcerer|bloodrager|swashbuckler|kineticist|vigilante|slayer)/i, TRAINED = /^(alchemist|cleric|druid|inquisitor|magus|monk|wizard|arcanist|investigator|occultist|psychic|warpriest|shaman|hunter)/i;
+  const rollDice = spec => { const m = /^(\d+)d(\d+)$/.exec(spec); let t = 0; for (let k = 0; k < +m[1]; k++) t += 1 + Math.floor(Math.random() * +m[2]); return t; };
+  const feetIn = x => `${Math.floor(x / 12)} ft. ${x % 12} in.`;
   function stepDetails(ch, d) {
     const { esc, M } = U();
-    const dice = GOLD[baseClass(W.cls)];
     const intMod = d.abilities.int.mod;
-    const gold = dice ? [['avg', `Average: ${dice * 35} gp`], ['roll', `Roll ${dice}d6 × 10${+W.goldRoll ? `: <strong>${W.goldRoll} gp</strong>` : ''}`], ['custom', 'Another amount']]
-      .map(([v, l]) => `<label class="inline"><input type="radio" name="cw-gold" data-cw="gold" value="${v}"${W.gold === v ? ' checked' : ''}> ${l}</label>`).join('') + (W.gold === 'roll' ? ` <button class="btn small" data-cw-act="roll-gold">${+W.goldRoll ? 'Roll again' : 'Roll'}</button>` : '')
-      : '<span class="small muted">The sheet doesn\'t know this class\'s starting gold: type it below.</span>';
-    const custom = !dice || W.gold === 'custom' ? `<label class="field" style="max-width:12em">Gold (gp)<input type="number" class="n" min="0" data-cw="goldCustom" value="${esc(W.goldCustom)}"></label>` : '';
-    const langs = W.languages !== null ? W.languages : ch.languages;
-    const tg = pickedTraits().find(t => t.info && t.info.gold);
-    const goldNote = tg ? `<p class="small">${tg.info.gold > classGold() ? `<span class="ok-text">✓</span> <strong>${esc(tg.it.n)}</strong>: you start with ${tg.info.gold} gp instead.` : `${esc(tg.it.n)} gives ${tg.info.gold} gp, less than this, so your class's gold is used.`}</p>` : '';
-    const sentenceWith = (txt, re) => (String(txt).replace(/([.!?])\s+/g, '$1\n').split('\n').find(x => re.test(x)) || '').trim();
+    const raceLangs = String(racePreset() ? racePreset().preset.languages || '' : '').split(/,\s*/).filter(Boolean);
+    const allowed = RACE_LANGS[W.race] ? RACE_LANGS[W.race].split(' ') : LANGS.filter(l => !['Druidic'].includes(l));
+    const lin = (ch.skills.Linguistics && ch.skills.Linguistics.ranks) || 0;
+    const extra = Math.max(0, intMod) + lin + (/^cleric/i.test(W.cls) ? 0 : 0);
+    const free = /^druid/i.test(W.cls) ? ['Druidic'] : [];
+    const picks = W.langPick.length;
+    const langBoxes = allowed.filter(l => !raceLangs.includes(l)).map(l => `<label class="inline small"><input type="checkbox" data-cw="lang:${esc(l)}"${W.langPick.includes(l) ? ' checked' : ''}${!W.langPick.includes(l) && picks >= extra ? ' disabled' : ''}> ${esc(l)}</label>`).join('');
     const tl = pickedTraits().filter(t => t.info && t.info.lang);
-    const langNote = tl.length ? `<p class="small">${tl.map(t => `<strong>${esc(t.it.n)}</strong>: ${esc(sentenceWith(t.it.d, /language/i))}`).join('<br>')}</p>` : '';
-    return `<h3>Starting gold</h3><div class="inline">${gold}</div>${custom}${goldNote}
-      <p class="small muted">You'll spend it on the Gear tab: the <strong>Item Finder</strong> adds weapons, armor and gear from the rules, and puts each one in the right place.</p>
-      <h3>Languages</h3>
-      <label class="field">Languages<input type="text" data-cw="languages" value="${esc(langs)}" autocomplete="off"></label>
-      <p class="small muted">Your race's languages, plus ${intMod > 0 ? `<strong>${intMod}</strong> bonus language${intMod === 1 ? '' : 's'} for your Intelligence (your race lists which)` : 'no bonus languages (Intelligence modifier 0 or less)'}.</p>${langNote}
-      <h3>About you <span class="small muted">(optional)</span></h3>
+    const sentenceWith = (txt, re) => (String(txt).replace(/([.!?])\s+/g, '$1\n').split('\n').find(x => re.test(x)) || '').trim();
+    const classLang = /^cleric/i.test(W.cls) ? 'Clerics may also take Abyssal, Celestial or Infernal.' : /^wizard/i.test(W.cls) ? 'Wizards may also take Draconic.' : /^druid/i.test(W.cls) ? 'Druids also speak Druidic (added for you) and may take Sylvan.' : '';
+    const canRoll = !!AGE[W.race];
+    const hwBtn = canRoll ? `<button class="btn small" data-cw-act="roll-look" title="Core Rulebook tables for your race${W.sex ? '' : ' (pick male or female for height and weight)'}">Roll age, height and weight</button>` : '<span class="small muted">Random age, height and weight tables are for the core races.</span>';
+    return `<h3>Languages</h3>
+      <p class="small">You speak ${esc(raceLangs.concat(free).join(', ') || 'your race\'s languages')}${extra ? `, and can learn <strong>${extra}</strong> more (${intMod > 0 ? `Int +${intMod}` : ''}${intMod > 0 && lin ? ' and ' : ''}${lin ? `${lin} Linguistics rank${lin === 1 ? '' : 's'}` : ''}): ${picks} of ${extra} chosen` : ' (no bonus languages: Intelligence modifier 0 or less)'}.${RACE_LANGS[W.race] ? ` A ${esc(W.race)} picks from these.` : ''} ${esc(classLang)}</p>
+      ${extra ? `<div class="source-grid">${langBoxes}</div>` : ''}
+      ${tl.length ? `<p class="small">${tl.map(t => `<strong>${esc(t.it.n)}</strong>: ${esc(sentenceWith(t.it.d, /language/i))}`).join('<br>')}</p>` : ''}
+      <label class="field">Languages as they'll appear<input type="text" data-cw="languages" value="${esc(W.languages !== null ? W.languages : [raceLangs.join(', ')].concat(free, W.langPick).filter(Boolean).join(', '))}" autocomplete="off"></label>
+      <h3>About you</h3>
+      <div class="inline small">${['male', 'female'].map(x => `<label class="inline"><input type="radio" name="cw-sex" data-cw="sex" value="${x}"${W.sex === x ? ' checked' : ''}> ${x === 'male' ? 'Male' : 'Female'} build</label>`).join('')} ${hwBtn}</div>
       <div class="fields">
         <label class="field">Gender<input type="text" data-cw="gender" value="${esc(W.gender)}" autocomplete="off"></label>
         <label class="field">Age<input type="text" data-cw="age" value="${esc(W.age)}" autocomplete="off"></label>
         <label class="field">Height<input type="text" data-cw="height" value="${esc(W.height)}" autocomplete="off"></label>
         <label class="field">Weight<input type="text" data-cw="weight" value="${esc(W.weight)}" autocomplete="off"></label>
-      </div>`;
+      </div>
+      <h3>Background <span class="small muted">(optional: it goes on the Notes tab)</span></h3>
+      ${M.BACKGROUND_QUESTIONS.map((q, k) => `<label class="field">${esc(q)}<textarea data-cw="bg:${k}" rows="2">${esc(W.background[k] || '')}</textarea></label>`).join('')}`;
+  }
+  // Age by class type, then height and weight (Core Rulebook)
+  function rollLook() {
+    const a = AGE[W.race], hw = HW[W.race];
+    if (!a) return;
+    const col = INTUITIVE.test(W.cls) ? 1 : TRAINED.test(W.cls) ? 3 : 2;
+    W.age = String(a[0] + rollDice(a[col]));
+    if (hw) {
+      const [bh, bw, dice, mult] = hw[W.sex === 'female' ? 1 : 0];
+      const h = rollDice(dice);
+      W.height = feetIn(bh + h);
+      W.weight = `${bw + h * mult} lbs.`;
+    }
   }
 
   // What's missing before (or after) Create
@@ -707,6 +1143,14 @@
     const left = d.skillRanks.available - d.skillRanks.used;
     if (left > 0) out.push([ST.skills, `${left} skill rank${left === 1 ? '' : 's'} not spent`]);
     if (left < 0) out.push([ST.skills, `${-left} skill rank${left === -1 ? '' : 's'} too many`]);
+    if (W.alt.some(n => /^dual talent$/i.test(n)) && W.dual.filter(x => ABIL.includes(x)).length < 2) out.push([ST.race, 'Dual Talent: pick two ability scores']);
+    const missingBoosts = BOOST_LEVELS.filter(x => x <= W.level && !ABIL.includes(W.boosts[x]));
+    if (missingBoosts.length) out.push([ST.abil, `Ability increase at ${missingBoosts.map(ord).join(', ')} level not chosen`]);
+    for (const t of spellProblems(d)) out.push([ST.spells, t]);
+    const ci = compInfo();
+    if (ci && bondIsCompanion(ci) && !(W.comp.species || W.comp.kind === 'Eidolon')) out.push([ST.comp, `${ci.label}: choose ${ci.kinds[0] === 'Familiar' ? 'a familiar' : 'an animal'}`]);
+    const over = gearCost() - startingGold();
+    if (over > 0) out.push([ST.gear, `Gear costs ${Math.round(over * 100) / 100} gp more than you have`]);
     return out;
   }
   function stepReview(ch, d) {
@@ -716,16 +1160,19 @@
     return `<h3>Review</h3>
       ${probs.length ? `<div class="cw-card warn"><p class="small"><strong>Not finished</strong> (you can still create the character and finish on the sheet):</p><ul class="small">${probs.map(([k, t]) => `<li>${esc(t)} <button class="btn small ghost" data-cw-act="go" data-k="${k}">Go</button></li>`).join('')}</ul></div>` : '<p class="ok-text">✓ Everything the wizard asks for is filled in.</p>'}
       <table class="mini cw-review"><tbody>
-        <tr><td class="l">Race</td><td>${esc(W.race || '—')}${ch.race.flex && W.flex ? ` (+2 ${esc(SHORT[W.flex])})` : ''}</td></tr>
-        <tr><td class="l">Class</td><td>${esc(W.cls ? `${W.cls} 1` : '—')}${W.arch ? ` · ${esc(W.arch)}` : ''}${Object.values(W.choices).flat().filter(Boolean).length ? ` · ${esc(Object.values(W.choices).flat().filter(Boolean).join(', '))}` : ''}</td></tr>
+        <tr><td class="l">Race</td><td>${esc(W.race || '—')}${ch.race.flex && W.flex ? ` (+2 ${esc(SHORT[W.flex])})` : ''}${W.alt.length ? ` · ${esc(W.alt.join(', '))}` : ''}</td></tr>
+        <tr><td class="l">Class</td><td>${esc(W.cls ? `${W.cls} ${W.level}` : '—')}${W.arch ? ` · ${esc(W.arch)}` : ''}${Object.values(W.choices).flat().filter(Boolean).length ? ` · ${esc(Object.values(W.choices).flat().filter(Boolean).join(', '))}` : ''}</td></tr>
         <tr><td class="l">Alignment</td><td>${esc(W.align || '—')}${W.deity ? ` · ${esc(W.deity)}` : ''}</td></tr>
         <tr><td class="l">Skills</td><td>${esc(skills.join(', ') || '—')}</td></tr>
         <tr><td class="l">Feats</td><td>${esc(ch.feats.map(f => f.name).join(', ') || '—')}</td></tr>
         <tr><td class="l">Traits</td><td>${esc(ch.traits.map(t => (t.kind === 'Drawback' ? 'Drawback: ' : '') + String(t.text).split(':')[0]).join(', ') || '—')}</td></tr>
+        ${casterLevels(d).length ? `<tr><td class="l">Spells</td><td>${esc(Object.entries(W.spells).filter(([, v]) => v.length).map(([L, v]) => `${+L ? ord(+L) : '0'}: ${v.join(', ')}`).join(' · ') || '—')}</td></tr>` : ''}
+        ${ch.companions.length ? `<tr><td class="l">Companion</td><td>${esc(ch.companions.map(c => [c.name, c.species || c.baseForm, c.kind].filter(Boolean).join(', ')).join('; '))}</td></tr>` : ''}
+        <tr><td class="l">Gear</td><td>${esc([ch.armor.name, ch.shield.name].concat(ch.weapons.map(w => w.name), ch.inventory.map(x => x.name + (x.qty > 1 ? ` ×${x.qty}` : ''))).filter(Boolean).join(', ') || '—')}</td></tr>
         <tr><td class="l">Languages</td><td>${esc(ch.languages || '—')}</td></tr>
-        <tr><td class="l">Gold</td><td>${ch.money.gp} gp</td></tr>
+        <tr><td class="l">Money left</td><td>${ch.money.gp} gp${ch.money.sp ? ` ${ch.money.sp} sp` : ''}${ch.money.cp ? ` ${ch.money.cp} cp` : ''}</td></tr>
       </tbody></table>
-      <p class="small muted">Create adds the character to this browser's list, fills in class features, feat and trait text with their standard bonuses, and lists what's left (gear, spells…).</p>`;
+      <p class="small muted">Create adds the character to this browser's list, fills in class features, feat, spell, weapon and companion details with their standard bonuses, and lists what's left.</p>`;
   }
 
   // ----- Events
@@ -734,8 +1181,19 @@
     if ((m = /^choice:(.+):(\d+)$/.exec(k))) { const a = (W.choices[m[1]] || []).slice(); a[+m[2]] = v; W.choices[m[1]] = a; return; }
     if ((m = /^assign:(\w+)$/.exec(k))) { W.assign[m[1]] = v; return; }
     if ((m = /^manual:(\w+)$/.exec(k))) { W.manual[m[1]] = Math.max(1, Math.min(30, Math.round(+v || 0))) || 10; return; }
-    if ((m = /^skill:(.+)$/.exec(k))) { W.skills[m[1]] = t.checked; return; }
-    if ((m = /^spec:(\d+)$/.exec(k))) { W.spec[+m[1]].rank = t.checked; return; }
+    const rank = () => (t.type === 'checkbox' ? (t.checked ? 1 : 0) : Math.max(0, Math.min(W.level, Math.round(+v || 0))));
+    if ((m = /^skill:(.+)$/.exec(k))) { W.skills[m[1]] = rank(); return; }
+    if ((m = /^spec:(\d+)$/.exec(k))) { W.spec[+m[1]].rank = rank(); return; }
+    if ((m = /^alt:(.+)$/.exec(k))) { W.alt = t.checked ? W.alt.concat([m[1]]) : W.alt.filter(x => x !== m[1]); W.altOpen = true; featCache = null; return; }
+    if ((m = /^dual:(\d)$/.exec(k))) { W.dual[+m[1]] = v; return; }
+    if ((m = /^boost:(\d+)$/.exec(k))) { W.boosts[+m[1]] = v; return; }
+    if ((m = /^comp:(\w+)$/.exec(k))) { W.comp[m[1]] = v; return; }
+    if ((m = /^gear:(\w+)$/.exec(k))) { W.gear[m[1]] = v; return; }
+    if ((m = /^lang:(.+)$/.exec(k))) { W.langPick = t.checked ? W.langPick.concat([m[1]]) : W.langPick.filter(x => x !== m[1]); W.languages = null; return; }
+    if ((m = /^bg:(\d)$/.exec(k))) { W.background[+m[1]] = v; return; }
+    if (k === 'level') { W.level = Math.max(1, Math.min(20, +v || 1)); featCache = null; return; }
+    if (k === 'fcbHp') { W.fcbHp = Math.max(0, Math.min(W.level, Math.round(+v || 0))); return; }
+    if (k === 'gq') W.glimit = 30;
     if ((m = /^specd:(\d+)$/.exec(k))) { W.spec[+m[1]].detail = v; return; }
     if ((m = /^feat:(\w+)$/.exec(k))) { W.feats[m[1]] = v; return; }
     if ((m = /^book:(.+)$/.exec(k))) { W.off = t.checked ? W.off.filter(x => x !== m[1]) : W.off.concat([m[1]]); W.booksOpen = true; featCache = null; return; }
@@ -749,14 +1207,15 @@
     }
     if (['tq', 'tcat', 'ttopic', 'tcan'].includes(k)) W.tlimit = TRAIT_PAGE;
     if (k === 'cls' && v !== W.cls) { W.arch = ''; W.choices = {}; W.feats.class = ''; }
-    if (k === 'race' && v !== W.race) { W.flex = ''; W.languages = null; W.feats.race = ''; W.feats.adapt = ''; }
+    if (k === 'race' && v !== W.race) { W.flex = ''; W.languages = null; W.feats.race = ''; W.feats.adapt = ''; W.alt = []; W.dual = ['', '']; W.langPick = []; if (W.fcb === 'racial') W.fcb = 'hp'; W.fcbText = ''; }
+    if (k === 'cls' && v !== W.cls) { W.spells = {}; W.bond = ''; W.comp = { kind: '', species: '', name: '', form: 'Biped' }; W.fav2 = W.fav2 === v ? '' : W.fav2; if (W.fcb === 'racial') W.fcb = 'hp'; W.fcbText = ''; }
     if (k === 'budget') v = +v;
     W[k] = v;
   }
   // Text boxes redraw when you leave them (or pick from a list); everything else redraws at once
-  const TYPED = /^(name|player|deity|languages|gender|age|height|weight|goldCustom|drawbackText|feat:\w+|specd:\d+|manual:\w+)$/;
+  const TYPED = /^(name|player|deity|languages|gender|age|height|weight|goldCustom|drawbackText|fcbHp|feat:\w+|specd:\d+|manual:\w+|comp:name|bg:\d)$/;
   // A trait's choice is a list (redraws at once) or a text box (redraws when you leave it)
-  const typed = (k, t) => TYPED.test(k) || (/^tpick:/.test(k) && t.tagName === 'INPUT');
+  const typed = (k, t) => TYPED.test(k) || (/^tpick:/.test(k) && t.tagName === 'INPUT') || (/^(skill|spec):/.test(k) && t.type === 'number');
   function onInput(e) {
     const t = e.target, k = t.dataset && t.dataset.cw;
     if (!k || !W) return;
@@ -780,8 +1239,7 @@
     if (act === 'close') { if (confirmLeave()) dialogEl().close(); return; }
     if (act === 'blank') { dialogEl().close(); U().newBlankCharacter(); return; }
     if (act === 'go') W.step = +b.dataset.k;
-    if (act === 'next') W.step = Math.min(STEPS.length - 1, W.step + 1);
-    if (act === 'back') W.step = Math.max(0, W.step - 1);
+    if (act === 'next' || act === 'back') W.step = +b.dataset.k;
     if (act === 'method') W.method = b.dataset.v;
     if (act === 'pb') { const a = b.dataset.a; W.pb[a] = Math.max(7, Math.min(18, W.pb[a] + +b.dataset.v)); }
     if (act === 'pb-reset') ABIL.forEach(a => { W.pb[a] = 10; });
@@ -797,7 +1255,22 @@
       W.assign = {};
       order.concat(rest).forEach((a, k) => { W.assign[a] = String(byVal[k].i); });
     }
-    if (act === 'roll-gold') { const n = GOLD[baseClass(W.cls)] || 0; let t = 0; for (let k = 0; k < n; k++) t += d6(); W.goldRoll = String(t * 10); }
+    if (act === 'roll-gold') { const n = GOLD[baseClass(W.cls)] || 0; let t = 0; for (let k = 0; k < n; k++) t += d6(); W.goldRoll = String(t * 10); W.gold = 'roll'; }
+    if (act === 'roll-look') rollLook();
+    if (act === 'spell-add') { const L = +b.dataset.l; W.spells[L] = (W.spells[L] || []).concat([b.dataset.n]); }
+    if (act === 'spell-rm') { const L = +b.dataset.l; W.spells[L] = (W.spells[L] || []).filter(n => n !== b.dataset.n); }
+    if (act === 'spell-all') { const L = +b.dataset.l; W.spells[L] = classSpells(L).map(x => x.n); }
+    if (act === 'gtab') { W.gtab = b.dataset.v; W.gq = ''; W.glimit = 30; }
+    if (act === 'gear-more') W.glimit += 30;
+    if (act === 'gear-add') {
+      if (b.dataset.kind === 'weapon') W.gear.weapons = W.gear.weapons.concat([b.dataset.n]);
+      else { const it = W.gear.items.find(x => x.n === b.dataset.n); if (it) it.q = (it.q || 1) + 1; else W.gear.items = W.gear.items.concat([{ n: b.dataset.n, q: 1 }]); }
+    }
+    if (act === 'gear-rm') {
+      const k = +b.dataset.k;
+      if (b.dataset.kind === 'weapon') W.gear.weapons = W.gear.weapons.filter((x, i) => i !== k);
+      else W.gear.items = W.gear.items.filter((x, i) => i !== k);
+    }
     if (act === 'trait-take' && W.traits.filter(x => x.n).length < traitSlots()) W.traits = W.traits.filter(x => x.n).concat([{ n: b.dataset.n, pick: '' }]);
     if (act === 'trait-remove') W.traits = W.traits.filter((x, k) => k !== +b.dataset.k);
     if (act === 'trait-more') W.tlimit += TRAIT_PAGE;
@@ -819,8 +1292,13 @@
     const dlg = dialogEl();
     dlg.innerHTML = '<h2>Creating…</h2><p class="small muted">Adding class features and rules text.</p>';
     try {
-      await S().ensure(['feats', 'traits', 'classes', 'archetypes', 'choices']);
-      for (let i = 0; i < App.ch.feats.length; i++) { try { await UI.srdAutofill(`feats/${i}/name`, true); } catch (e) { /* stays as typed */ } }
+      await S().ensure(['feats', 'traits', 'classes', 'archetypes', 'choices', 'weapons', 'gear', 'spells', 'companions', 'monsters']);
+      const fill = async path => { try { await UI.srdAutofill(path, true); } catch (e) { /* stays as typed */ } };
+      for (let i = 0; i < App.ch.feats.length; i++) await fill(`feats/${i}/name`);
+      for (let i = 0; i < App.ch.weapons.length; i++) await fill(`weapons/${i}/name`);
+      for (let i = 0; i < App.ch.inventory.length; i++) if (!App.ch.inventory[i].notes) await fill(`inventory/${i}/name`);
+      for (let L = 0; L < 10; L++) for (let i = 0; i < App.ch.spellcasting.levels[L].spells.length; i++) await fill(`spellcasting/levels/${L}/spells/${i}/name`);
+      for (let i = 0; i < App.ch.companions.length; i++) if (App.ch.companions[i].species) await fill(`companions/${i}/species`);
       await UI.addClassFeatures(true);
     } catch (e) { console.error(e); }
     UI.changed(true);
@@ -828,15 +1306,20 @@
     const todo = [];
     const TAB = { [ST.race]: 'race', [ST.feats]: 'feats', [ST.skills]: 'skills' };
     for (const [k, t] of left) todo.push([TAB[k] || 'character', t]);
-    todo.push(['features', `Buy your gear with ${App.ch.money.gp} gp: the Item Finder on the Gear tab adds weapons, armor and kit`]);
-    if (d.spells && d.spells.data) todo.push(['spells', 'Choose your spells (0-level and 1st-level) on the Spells tab: the Spellbook finds and adds them']);
-    if (/^(druid|ranger|hunter|cavalier|wizard|witch|summoner)/i.test(W.cls)) todo.push(['companion', 'Set up your companion, familiar or eidolon on the Companion tab, if your class gives one']);
-    todo.push(['character', 'Check Class Features for any other 1st-level choices']);
-    todo.push(['notes', 'Write a little about your background (Notes tab)']);
+    const bought = App.ch.weapons.length || App.ch.armor.name || App.ch.inventory.length;
+    todo.push(['features', bought ? `Spend the rest of your money (${App.ch.money.gp} gp) on the Gear tab: the Item Finder has ammunition, potions and the rest` : `Buy your gear with ${App.ch.money.gp} gp: the Item Finder on the Gear tab adds weapons, armor and kit`]);
+    if (App.ch.weapons.length) todo.push(['combat', 'Check your weapons on the Combat tab (a deity\'s favored weapon, ammunition, which hand)']);
+    if (d.spells && d.spells.data && !Object.values(W.spells).some(x => x.length)) todo.push(['spells', 'Choose your spells on the Spells tab: the Spellbook finds and adds them']);
+    else if (d.spells && d.spells.data && spellMode(d0) === 'prepared') todo.push(['spells', 'Prepare your spells for the day on the Spells tab']);
+    if (App.ch.companions.length) todo.push(['companion', W.comp.kind === 'Eidolon' ? 'Spend your eidolon\'s evolution points on the Companion tab' : 'Check your companion on the Companion tab (tricks, feats, skills)']);
+    if (W.level > 1) todo.push(['character', `Pick the class choices you gained from 2nd to ${ord(W.level)} level (talents, powers, exploits…) on the Classes card`]);
+    if (W.level > 1 && W.hpFormula === 'Custom Rolled') todo.push(['character', `Roll hit points for levels 2 to ${W.level} (Classes card)`]);
+    todo.push(['character', `Check Class Features for any other choices`]);
+    if (!W.background.some(Boolean)) todo.push(['notes', 'Write a little about your background (Notes tab)']);
     App.ch.build = Object.assign({}, App.ch.build, { todo: todo.map(([tab, t]) => ({ tab, t, done: false })) });
     UI.changed(true);
     dlg.innerHTML = `<h2>${esc(App.ch.info.name)} is ready</h2>
-      <p>${esc([App.ch.info.race, W.cls ? `${W.cls} 1` : '', App.ch.info.alignment].filter(Boolean).join(' · '))}. ${d.hp.max} hit points, AC ${d.ac.total}.</p>
+      <p>${esc([App.ch.info.race, W.cls ? `${W.cls} ${W.level}` : '', App.ch.info.alignment].filter(Boolean).join(' · '))}. ${d.hp.max} hit points, AC ${d.ac.total}.</p>
       <h3>Still to do</h3><ul class="lu-todo">${todo.map(([tab, t]) => `<li>${esc(t)} <button class="btn small" data-cw-done="${tab}">Go</button></li>`).join('')}</ul>
       <p class="small muted">This list stays at the top of the Character tab (<strong>Getting started</strong>): tick things off as you go, and dismiss it when you're done.</p>
       <div class="actions"><button class="btn primary" data-cw-done="">Done</button></div>`;
@@ -870,6 +1353,7 @@
     featCache = null;
     const sp = S();
     if (sp) sp.ensure(['classes', 'archetypes', 'choices']).then(() => { if (W) draw(); });
+    loadExtras();
     if (window.PF_RACES && !window.PF_RACES.loaded()) window.PF_RACES.load().then(() => { if (W) draw(); });
     const dlg = dialogEl();
     dlg.onclick = null;

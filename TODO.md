@@ -12,6 +12,7 @@ Top picks for table impact are marked ★.
 
 ## Character building
 - [x] ★ New-character wizard: race, class, archetype and path choices, alignment, point buy or rolled scores, skills, feats you qualify for, traits, starting gold
+- [x] Wizard: gear step with class kits and proficiency checks, spells step, companion step, starting above 1st level, alternate racial traits and racial favored class options, bonus languages, rolled age/height/weight, half-elf second favored class
 - [x] ★ Level-up wizard: class pick, HP, favored class bonus, skill ranks, feats at the right levels, class features, spells known reminder
 - [x] Point-buy / ability score helper with racial mods and the +1 every 4 levels
 - [x] Prerequisite check for prestige classes and archetypes (like the feat ✓/⚠ check)
