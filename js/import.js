@@ -190,7 +190,7 @@
       if (id.startsWith('custom')) {
         const named = nm && !/^\(Custom Effect/.test(nm);
         if (!named && !toggleOn[id] && !Object.keys(tmp.v).length && !tmp.text) return;
-        const e = M.blankEffect(named ? nm : nm.replace(/[()]/g, '') || 'Custom effect', ty && M.BONUS_TYPES.includes(ty) ? ty : 'Untyped (stacks)');
+        const e = M.blankEffect(named ? nm : nm.replace(/[()]/g, '') || 'Custom buff', ty && M.BONUS_TYPES.includes(ty) ? ty : 'Untyped (stacks)');
         e.active = !!toggleOn[id]; e.v = tmp.v; e.text = tmp.text;
         ch.effects.push(e);
         return;

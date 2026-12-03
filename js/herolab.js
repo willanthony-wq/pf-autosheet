@@ -643,7 +643,7 @@
 
   // ---------- compare with Hero Lab's totals and adjust what doesn't match
   // Differences from Hero Lab's totals become bonuses on one effect row, "Import adjustments (Hero Lab)", which you can
-  // edit, switch off or delete on the Effects tab. Load and spellcasting settings are set directly.
+  // edit, switch off or delete on the Buffs tab. Load and spellcasting settings are set directly.
   const ADJ_NAME = 'Import adjustments (Hero Lab)';
   function calibrate(ch, t, warnings) {
     const E = window.PF_ENGINE;
@@ -750,7 +750,7 @@
       d = E.compute(ch);
       if (t.spells.cl && d.spells.cl !== t.spells.cl) { const diff = t.spells.cl - d.spells.cl; sc.clMisc = Number(sc.clMisc || 0) + diff; warnings.push(`Caster level: ${sign(diff)} to match Hero Lab (${t.spells.cl}; on the Spells tab).`); }
     }
-    if (listed.length) warnings.push(`Adjusted to match Hero Lab: ${listed.join('; ')}. These are bonuses on the "${ADJ_NAME}" row on the Effects tab: click its bonus count to see, edit or remove them, or delete the row.`);
+    if (listed.length) warnings.push(`Adjusted to match Hero Lab: ${listed.join('; ')}. These are bonuses on the "${ADJ_NAME}" row on the Buffs tab: click its bonus count to see, edit or remove them, or delete the row.`);
     // Final check of the headline numbers
     d = E.compute(ch);
     const off = [];

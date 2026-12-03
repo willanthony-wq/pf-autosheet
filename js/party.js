@@ -41,7 +41,7 @@
     const buttons = ROLLS.map(r => `<button class="btn small" data-action="party-roll" data-k="${r.k}" title="Roll ${r.l} for everyone ticked (Shift-click: private)">${r.l}</button>`).join('');
     return `<div class="grid">${card('Party', `<p class="small muted" style="margin-top:0">Everyone in this browser's character list. Import your players' exported .json files to see their numbers here. Untick someone to leave them out of group rolls.</p>
       <div class="inline" style="margin-bottom:8px"><strong class="small">Roll for everyone:</strong>${buttons}</div>
-      <div class="scroll-x"><table class="party-table"><thead><tr><th></th><th class="l">Character</th><th>HP</th><th>AC</th><th>Touch</th><th>Flat</th><th>CMD</th><th>Init</th><th>Fort</th><th>Ref</th><th>Will</th><th title="Perception">Perc.</th><th title="Sense Motive">S. Motive</th><th>Speed</th><th class="l">Conditions & effects</th></tr></thead>
+      <div class="scroll-x"><table class="party-table"><thead><tr><th></th><th class="l">Character</th><th>HP</th><th>AC</th><th>Touch</th><th>Flat</th><th>CMD</th><th>Init</th><th>Fort</th><th>Ref</th><th>Will</th><th title="Perception">Perc.</th><th title="Sense Motive">S. Motive</th><th>Speed</th><th class="l">Conditions & buffs</th></tr></thead>
       <tbody>${rows || '<tr><td colspan="15" class="muted">No characters yet.</td></tr>'}</tbody></table></div>`, { cls: 'span-all' })}</div>`;
   }
   function partyRoll(k, priv) {

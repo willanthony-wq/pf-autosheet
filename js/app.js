@@ -153,7 +153,7 @@
       `<span data-out="${esc(modPath)}" data-fmt="sign">${esc(fmt(dget(modPath), 'sign'))}</span></button>`;
   }
   // A value that is edited on another tab: clicking it opens that tab with the cursor in the field.
-  const TAB_NAMES = { race: 'Race', combat: 'Combat', effects: 'Effects', skills: 'Skills', features: 'Gear', feats: 'Feats', character: 'Character' };
+  const TAB_NAMES = { race: 'Race', combat: 'Combat', effects: 'Buffs', skills: 'Skills', features: 'Gear', feats: 'Feats', character: 'Character' };
   function jump(content, tab, focus, title) {
     return `<button type="button" class="jump" data-action="jump" data-tab="${tab}"${focus ? ` data-focus="${esc(focus)}"` : ''} title="${esc(title || 'Edit on the ' + TAB_NAMES[tab] + ' tab')}">${content}<span class="jump-icon" aria-hidden="true">↗</span></button>`;
   }
@@ -331,7 +331,7 @@
   // ---------- Rendering ----------
   const TABS = [
     ['play', 'Play'], ['character', 'Character'], ['race', 'Race'], ['skills', 'Skills'], ['feats', 'Feats'], ['combat', 'Combat'],
-    ['features', 'Gear'], ['spells', 'Spells'], ['effects', 'Effects'], ['companion', 'Companion'], ['notes', 'Notes'], ['settings', 'Settings'],
+    ['features', 'Gear'], ['spells', 'Spells'], ['effects', 'Buffs'], ['companion', 'Companion'], ['notes', 'Notes'], ['settings', 'Settings'],
   ];
 
   function render() {
@@ -426,11 +426,11 @@
       <td>${inp(`abilities/${a}/base`, { type: 'num', aria: a + ' base' })}</td>
       <td>${inp(`abilities/${a}/enh`, { type: 'num', aria: a + ' enhancement' })}</td>
       <td>${inp(`abilities/${a}/inh`, { type: 'num', aria: a + ' inherent' })}</td>
-      <td>${jumpOut(`abilities/${a}/temp`, 'sign', 'effects', '', 'From effects: edit on the Effects tab')}</td>
+      <td>${jumpOut(`abilities/${a}/temp`, 'sign', 'effects', '', 'From buffs: edit on the Buffs tab')}</td>
       <td>${inp(`abilities/${a}/pen`, { type: 'num', aria: a + ' penalty' })}</td>
       <td>${out(`abilities/${a}/age`, 'sign')}</td></tr>`).join('');
     const abilities = card('Ability Scores', `<div class="scroll-x"><table>
-      <thead><tr><th class="l">Ability</th><th>Score</th><th title="From the Race tab">Race</th><th>Mod</th><th>Base</th><th>Enhance</th><th>Inherent</th><th title="From the Effects tab">Temp</th><th>Penalty</th><th>Age</th></tr></thead>
+      <thead><tr><th class="l">Ability</th><th>Score</th><th title="From the Race tab">Race</th><th>Mod</th><th>Base</th><th>Enhance</th><th>Inherent</th><th title="From the Buffs tab">Temp</th><th>Penalty</th><th>Age</th></tr></thead>
       <tbody>${abilRows}</tbody></table></div>`);
 
     const hp = card('Hit Points', `
@@ -452,8 +452,8 @@
       ${ch.settings.woundThresholds ? `<p class="small"><strong>Wound threshold:</strong> ${out('woundState', '', '')}</p>` : ''}`);
 
     const saveRow = (k, label) => `<tr><td class="l ability-name">${label}</td><td>${rollBtn(label + ' save', `saves/${k}/total`, { big: false })}</td>
-      <td>${out(`saves/${k}/base`, 'sign')}</td><td>${out(`saves/${k}/ability`, 'sign')}</td><td>${jumpOut(`saves/${k}/resist`, 'sign', 'effects', '', 'Resistance bonuses (cloaks…): edit on the Effects tab')}</td>
-      <td>${inp(`saves/${k}/misc`, { type: 'num', aria: label + ' misc' })}</td><td>${jumpOut(`saves/${k}/temp`, 'sign', 'effects', '', 'From effects: edit on the Effects tab')}</td></tr>`;
+      <td>${out(`saves/${k}/base`, 'sign')}</td><td>${out(`saves/${k}/ability`, 'sign')}</td><td>${jumpOut(`saves/${k}/resist`, 'sign', 'effects', '', 'Resistance bonuses (cloaks…): edit on the Buffs tab')}</td>
+      <td>${inp(`saves/${k}/misc`, { type: 'num', aria: label + ' misc' })}</td><td>${jumpOut(`saves/${k}/temp`, 'sign', 'effects', '', 'From buffs: edit on the Buffs tab')}</td></tr>`;
     const saves = card('Saving Throws', `<div class="scroll-x"><table><thead><tr><th class="l">Save</th><th>Total</th><th>Base</th><th>Ability</th><th>Resist</th><th>Misc</th><th>Temp</th></tr></thead>
       <tbody>${saveRow('fort', 'Fortitude')}${saveRow('ref', 'Reflex')}${saveRow('will', 'Will')}</tbody></table></div>
       <div style="margin-top:8px">${field('Save notes', area('saves/notes', { rows: 2 }))}</div>`);
@@ -469,11 +469,11 @@
         <thead><tr><th>Armor</th><th>Shield</th><th>Dex</th><th>Size</th><th>Natural</th><th>Deflect</th><th>Dodge</th><th>Misc</th><th>Temp</th></tr></thead>
         <tbody><tr>${['armor', 'shield', 'dex', 'size', 'natural', 'deflect', 'dodge'].map(k => {
           const go = { armor: ['combat', 'armor/item', 'Armor: edit on the Combat tab'], shield: ['combat', 'shield/item', 'Shield: edit on the Combat tab'],
-            size: ['race', 'info/size', 'Size: edit on the Race tab'], natural: ['effects', '', 'Natural armor: edit on the Effects tab'],
-            deflect: ['effects', '', 'Deflection: edit on the Effects tab'], dodge: ['effects', '', 'Dodge: edit on the Effects tab'] }[k];
+            size: ['race', 'info/size', 'Size: edit on the Race tab'], natural: ['effects', '', 'Natural armor: edit on the Buffs tab'],
+            deflect: ['effects', '', 'Deflection: edit on the Buffs tab'], dodge: ['effects', '', 'Dodge: edit on the Buffs tab'] }[k];
           return `<td>${go ? jumpOut('ac/parts/' + k, 'sign', go[0], go[1], go[2]) : out('ac/parts/' + k, 'sign')}</td>`;
         }).join('')}
-          <td>${inp('ac/misc', { type: 'num', aria: 'AC misc' })}</td><td>${jumpOut('ac/parts/temp', 'sign', 'effects', '', 'From effects: edit on the Effects tab')}</td></tr></tbody>
+          <td>${inp('ac/misc', { type: 'num', aria: 'AC misc' })}</td><td>${jumpOut('ac/parts/temp', 'sign', 'effects', '', 'From buffs: edit on the Buffs tab')}</td></tr></tbody>
       </table></div>
       <div class="fields" style="margin-top:8px">
         ${field('Initiative misc', inp('initiative/misc', { type: 'num' }))}
@@ -926,7 +926,7 @@
     App.ch.classFeatures.forEach(f => add(f.name || 'Class feature', f.bonuses));
     App.ch.slots.forEach(s => add(s.item || s.slot || 'Worn item', s.bonuses));
     (App.ch.miscItems || []).forEach(x => add(x.name || 'Magic item', x.bonuses));
-    App.ch.effects.forEach(e => { if (e.active) add(e.name || 'Effect', e.bonuses); });
+    App.ch.effects.forEach(e => { if (e.active) add(e.name || 'Buff', e.bonuses); });
     return out;
   }
 
@@ -993,14 +993,14 @@
     const others = D.conditions.filter(c => !ch.conditions.includes(c.name));
     const sitGroups = situationalGroups(mySituationalLists());
     const buffs = card('Buffs & Conditions', `<div class="chips">
-      ${ch.effects.map((e, i) => `<label class="chip${e.active ? ' on' : ''}" title="Effect (Effects tab). Click to switch ${e.active ? 'off' : 'on'}."><input type="checkbox" data-bind="effects/${i}/active" data-type="bool" data-rerender${e.active ? ' checked' : ''}>${esc(e.name || 'Effect')}</label>`).join('')}</div>
+      ${ch.effects.map((e, i) => `<label class="chip${e.active ? ' on' : ''}" title="Buff (Buffs tab). Click to switch ${e.active ? 'off' : 'on'}."><input type="checkbox" data-bind="effects/${i}/active" data-type="bool" data-rerender${e.active ? ' checked' : ''}>${esc(e.name || 'Buff')}</label>`).join('')}</div>
       ${sitGroups.length ? `<h3 style="margin:10px 0 6px">Situational</h3><div class="chips">${situationalChips(sitGroups)}</div>
       <p class="small muted" style="margin:4px 0 0">Feats, traits, class features, racial traits and items that only apply sometimes. Switch one on while it applies (hover for when).</p>` : ''}
       <h3 style="margin:10px 0 6px">Conditions</h3>
       <div class="chips">${ch.conditions.map(n => `<button class="chip cond on" data-action="toggle-condition" data-name="${esc(n)}" title="Click to remove">${esc(n)} ✕</button>`).join('')}
         <select id="add-condition" aria-label="Add a condition" style="width:auto"><option value="">+ Add condition…</option>${others.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('')}</select></div>
       <div class="inline" style="margin-top:8px"><span class="small">Negative levels</span>${inp('negativeLevels', { type: 'num' })}</div>
-      <p class="small muted" style="margin-bottom:0">Lit = on. These are the rows of the Effects table (Power Attack, Haste, magic items, spell buffs…), so switching one here switches it there too. Add or edit effects on the Effects tab.</p>`);
+      <p class="small muted" style="margin-bottom:0">Lit = on. These are the rows of the Buffs tab (Power Attack, Haste, spell buffs, adjustments…), so switching one here switches it there too. Add custom buffs or edit them on the Buffs tab.</p>`);
 
     const filter = App.skillFilter || '';
     const all = d.skills.map((s, i) => ({ s, path: `skills/${i}` })).concat(d.specialty.map((s, i) => ({ s, path: `specialty/${i}` })));
@@ -1119,7 +1119,7 @@
       e.ragedRounds = (e.ragedRounds || 0) + Math.min(n, had);
       if (left <= 0) { const nm = e.name; endRage(i, true); ended.push(`${nm} (out of rounds)`); } else notes.push(`${e.name}: ${left} round${left === 1 ? '' : 's'} left today`);
     }
-    ch.effects.forEach(e => { if (e.active) tick(e, e.name || 'Effect', () => { e.active = false; }); });
+    ch.effects.forEach(e => { if (e.active) tick(e, e.name || 'Buff', () => { e.active = false; }); });
     const cr = ch.condRounds || {};
     for (const nm of Object.keys(cr)) {
       if (!ch.conditions.includes(nm)) { delete cr[nm]; continue; }
@@ -1158,7 +1158,7 @@
     const sitChips = M.SITUATIONS.map(S => `<label class="chip${sit[S.key] ? ' on' : ''}" title="${esc(S.text)}"><input type="checkbox" data-bind="combat/sit/${S.key}" data-type="bool" data-rerender${sit[S.key] ? ' checked' : ''}>${esc(S.name)}</label>`).join('');
     const rows = [];
     const durInput = (attr, r, name) => `<input type="text" class="dur-input" ${attr} value="${esc(roundsText(r))}" placeholder="no timer" aria-label="${esc(name)}: how long it lasts" title="How long it lasts: 5 (rounds), 3 min or 1 hour. Next round counts it down; at 0 it switches off. Blank = no timer.">`;
-    ch.effects.forEach((e, i) => { if (e.active) rows.push(`<div class="timed-row"><span>${esc(e.name || 'Effect')}</span>${durInput(`data-dur-path="effects/${i}"`, e.rounds, e.name)}</div>`); });
+    ch.effects.forEach((e, i) => { if (e.active) rows.push(`<div class="timed-row"><span>${esc(e.name || 'Buff')}</span>${durInput(`data-dur-path="effects/${i}"`, e.rounds, e.name)}</div>`); });
     ch.conditions.forEach(nm => rows.push(`<div class="timed-row"><span>${esc(nm)} <span class="sub">condition</span></span>${durInput(`data-dur-cond="${esc(nm)}"`, (ch.condRounds || {})[nm], nm)}</div>`));
     ch.companions.forEach((c, ci) => (c.buffs || []).forEach((b, bi) => { if (b.active) rows.push(`<div class="timed-row"><span>${esc(b.name || 'Buff')} <span class="sub">${esc(c.name || c.species || 'companion')}</span></span>${durInput(`data-dur-path="companions/${ci}/buffs/${bi}"`, b.rounds, b.name)}</div>`); }));
     (cb.spells || []).forEach(t => rows.push(`<div class="timed-row"><span>${esc(t.name)} <span class="sub">${t.conc && !t.rounds ? 'concentration' : 'spell'}</span></span><span class="inline" style="flex-wrap:nowrap">${durInput(`data-dur-spell="${esc(t.id)}"`, t.rounds, t.name)}<button class="icon-btn" data-action="spell-end" data-id="${esc(t.id)}" aria-label="End ${esc(t.name)}" title="It's over: take it off">✕</button></span></div>`));
@@ -1855,7 +1855,7 @@
         : own.length ? own.map(([k, js]) => { const paths = js.map(j => `${list}/${i}/bonuses/${j}`), on = js.some(j => f.bonuses[j].active !== false); return `<button class="chip sit${on ? ' on' : ''}" data-action="toggle-situational" data-paths="${esc(paths.join('|'))}" aria-pressed="${on}" title="${esc(k || 'Switch its bonus on while it applies')}. Click to switch ${on ? 'off' : 'on'}.">${esc(chipLabel(k, own.length > 1, on))}</button>`; }).join('')
         : ruleGroups.length ? ruleGroups.map(([k], gi) => `<button class="chip sit" data-action="rule-switch" data-list="${list}" data-i="${i}" data-group="${gi}" title="${esc(k || 'Switch its bonus on while it applies')}. Click to switch on.">${esc(chipLabel(k, ruleGroups.length > 1, false))}</button>`).join('')
         : '';
-      const swHtml = sw !== null ? sw : `<label class="chip${eff.active ? ' on' : ''}" title="Switches the ${esc(eff.name)} effect on or off (also on the Buffs card and the Effects tab)"><input type="checkbox" data-bind="effects/${e}/active" data-type="bool" data-rerender${eff.active ? ' checked' : ''}>${eff.active ? 'on' : 'off'}</label>`;
+      const swHtml = sw !== null ? sw : `<label class="chip${eff.active ? ' on' : ''}" title="Switches the ${esc(eff.name)} effect on or off (also on the Play tab's Buffs & Conditions card and the Buffs tab)"><input type="checkbox" data-bind="effects/${e}/active" data-type="bool" data-rerender${eff.active ? ' checked' : ''}>${eff.active ? 'on' : 'off'}</label>`;
       const res = fc && fc.res ? fc.res : null, short = shortRules(f.text);
       if (res) r = fc.r;
       const uses = res ? (res.uses === '' || res.uses === undefined ? 0 : res.uses) : null;
@@ -1907,7 +1907,7 @@
   }
 
   // ----- What makes a number: hover or click a Play tile (AC, Touch, CMD, saves...) to see its parts and sources
-  const SRC_NAMES = { mythic: 'mythic', race: 'race', trait: 'trait', feat: 'feat', feature: 'class feature', worn: 'worn item', misc: 'magic item', effect: 'effect', toggle: 'toggle', item: 'magic item', condition: 'condition', situation: 'attack option' };
+  const SRC_NAMES = { mythic: 'mythic', race: 'race', trait: 'trait', feat: 'feat', feature: 'class feature', worn: 'worn item', misc: 'magic item', effect: 'buff', toggle: 'toggle', item: 'magic item', condition: 'condition', situation: 'attack option' };
   // The named bonuses behind one key (ac, nat, fort...), with the ones that don't stack marked
   function sourcesOf(key, typeFilter, rows) {
     const legacy = t => (t !== 'Deflect/Enhance/Resist' ? t : key === 'ac' ? 'Deflection' : ['fort', 'ref', 'will'].includes(key) ? 'Resistance' : 'Enhancement');
@@ -2136,7 +2136,7 @@
 
   // Rages switched on at once (barbarian rage, bloodrage, the rage spell, raging song): one entry per source
   const RAGE_NAME = /^(?:(?:greater|mighty|unchained) )?(?:rage|bloodrage)(?: \(spell\))?$|^raging song$/i;
-  const RAGE_SRC = { effect: 'effect', feature: 'class feature', feat: 'feat', worn: 'item', misc: 'item', item: 'item' };
+  const RAGE_SRC = { effect: 'buff', feature: 'class feature', feat: 'feat', worn: 'item', misc: 'item', item: 'item' };
   function rageSources(d) {
     const seen = new Map();
     for (const r of d.rows || []) if (RAGE_NAME.test(String(r.name || '').trim())) seen.set(r.src + '|' + r.name.toLowerCase(), `${r.name} (${RAGE_SRC[r.src] || r.src})`);
@@ -2146,7 +2146,7 @@
   function activeBonusesHtml() {
     const ch = App.ch, d = App.d;
     const groups = {};
-    const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Effects', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions', situation: 'Attack options' };
+    const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Buffs', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions', situation: 'Attack options' };
     for (const r of d.rows) (groups[r.src] = groups[r.src] || new Set()).add(r.name);
     const notes = situationalNotes();
     const rages = rageSources(d);
@@ -2605,6 +2605,13 @@
         { v: 'features', l: 'Features and senses only', desc: 'Adds the racial features text. No numbers change.' },
       ], imported ? 'nomods' : 'all');
     if (!choice) return;
+    applyRaceTo(ch, p, name, choice);
+    changed(true);
+    toast(choice === 'all' && p.flex ? `${name} applied. Pick which ability gets the +2.` : `${name} applied.`);
+  }
+  // Fill the Race tab from a preset: 'all', 'nomods' (no ability modifiers or skill ranks) or 'features' (text only)
+  function applyRaceTo(ch, p, name, choice) {
+    const r = ch.race;
     r.preset = name;
     ch.info.race = name;
     r.senses = p.senses || '';
@@ -2625,8 +2632,6 @@
       r.abilityMods = { str: 0, dex: 0, con: 0, int: 0, wis: 0, cha: 0 };
       r.flex = false; r.flexAbility = ''; r.skillRanksPerLevel = 0;
     }
-    changed(true);
-    toast(choice === 'all' && p.flex ? `${name} applied. Pick which ability gets the +2.` : `${name} applied.`);
   }
 
 
@@ -2652,7 +2657,7 @@
         <td>${out(`${dpath}/sizeArmor`, 'sign')}</td>
         <td>${spec ? removeBtn('specialty', i, 'skill') : ''}</td></tr>`;
     };
-    const head = `<thead><tr><th title="Class skill">CS</th><th class="l">Skill</th><th>Total</th><th>Ranks</th><th>Ability</th><th>Class</th><th>Misc</th><th title="From effects">Temp</th><th title="Size and armor check penalty">Size/Armor</th><th></th></tr></thead>`;
+    const head = `<thead><tr><th title="Class skill">CS</th><th class="l">Skill</th><th>Total</th><th>Ranks</th><th>Ability</th><th>Class</th><th>Misc</th><th title="From the Buffs tab">Temp</th><th title="Size and armor check penalty">Size/Armor</th><th></th></tr></thead>`;
     const advRows = d.skills.map((s, i) => (!bg || !s.background) ? row(s, i, false) : '').join('');
     const bgRows = d.skills.map((s, i) => (bg && s.background) ? row(s, i, false) : '').join('');
     const specRows = d.specialty.map((s, i) => row(s, i, true)).join('');
@@ -2711,9 +2716,9 @@
     const weaponsCard = card('Attacks', (weapons || '<p class="muted">No weapons yet. Click <strong>+ Weapon</strong> to add one.</p>') + `<div style="margin-top:10px">${field('Attack notes', area('attackNotes', { rows: 2 }))}</div>`,
       { tools: `<span class="small muted">BAB ${sign(d.bab)} · CMB ${sign(d.cmb)}</span><button class="btn small" data-action="add-weapon">+ Weapon</button>`, cls: 'span-2' });
 
-    const toggles = card('Effects', `<div class="chips">${ch.effects.map((e, i) =>
-      `<label class="chip${e.active ? ' on' : ''}"><input type="checkbox" data-bind="effects/${i}/active" data-type="bool" data-rerender${e.active ? ' checked' : ''}>${esc(e.name || 'Effect')}</label>`).join('') || '<span class="small muted">No effects yet.</span>'}</div>
-      <p class="small muted">Switch effects on and off here. Power Attack, Combat Expertise and Deadly Aim scale with your BAB; edit any effect on the Effects tab.</p>`,
+    const toggles = card('Buffs', `<div class="chips">${ch.effects.map((e, i) =>
+      `<label class="chip${e.active ? ' on' : ''}"><input type="checkbox" data-bind="effects/${i}/active" data-type="bool" data-rerender${e.active ? ' checked' : ''}>${esc(e.name || 'Buff')}</label>`).join('') || '<span class="small muted">No effects yet.</span>'}</div>
+      <p class="small muted">Switch buffs on and off here. Power Attack, Combat Expertise and Deadly Aim scale with your BAB; edit any of them, or add your own, on the Buffs tab.</p>`,
       { tools: `<button class="btn small ghost" data-action="tab" data-tab="effects">Edit</button>` });
     const conds = card('Conditions', `<div class="chips">${D.conditions.map(c =>
       `<button class="chip cond${ch.conditions.includes(c.name) ? ' on' : ''}" data-action="toggle-condition" data-name="${esc(c.name)}">${esc(c.name)}</button>`).join('')}</div>
@@ -2954,17 +2959,18 @@
       <td style="min-width:150px">${typeSel(`effects/${i}/type`)}</td>
       ${effectCells('effects', i, e, false)}
       <td style="min-width:180px">${inp(`effects/${i}/text`, { ph: 'Stealth +4, Initiative +2' })}</td>
-      <td>${removeBtn('effects', i, 'effect')}</td></tr>${App.openEffects && App.openEffects.has(e.id) ? `<tr class="effect-bonuses"><td></td><td colspan="${M.EFFECT_COLS.length + 4}"><div class="effect-bonus-box">
+      <td>${removeBtn('effects', i, 'buff')}</td></tr>${App.openEffects && App.openEffects.has(e.id) ? `<tr class="effect-bonuses"><td></td><td colspan="${M.EFFECT_COLS.length + 4}"><div class="effect-bonus-box">
         ${bonusEditor(`effects/${i}/bonuses`, e.bonuses || [], { label: true })}
         <div class="inline small bonus-tools"><button class="btn small ghost" data-action="add-bonus" data-list="effects/${i}/bonuses" data-type="Untyped (stacks)">+ Bonus</button>
         <span class="muted">Bonuses here work like feat bonuses: each has its own type and target (a named skill or weapon too).${e.spellId ? ' Casting the spell again replaces them with the spell setup\'s bonuses.' : ''}</span></div></div></td></tr>` : ''}`).join('');
     const totals = `<tr class="totals"><td></td><td class="l">Total (all active)</td><td></td>${M.EFFECT_COLS.map(c => `<td>${out('effectTotals/' + c.key, '', '')}</td>`).join('')}<td></td><td></td></tr>`;
     const missing = M.COMMON_EFFECTS.filter(t => !ch.effects.some(e => e.preset === t.preset));
-    const picker = missing.length ? `<select id="common-effect" aria-label="Common effect to add" style="width:auto"><option value="">Add common effect…</option>${missing.map(t => `<option value="${esc(t.preset)}">${esc(t.name)}</option>`).join('')}</select>` : '';
-    const effects = card('Effects', `<p class="small muted" style="margin-top:0">Bonuses of the same type don't stack (highest wins), penalties always stack, and Untyped, Dodge and Circumstance bonuses stack. Deflection, Enhancement and Resistance are separate types, so a ring of protection, a belt and a cloak all count. Speed accepts <span class="kbd">x0.5</span> to multiply. The text column applies a number to any skill (or Initiative) it names, e.g. <span class="kbd">Perception, Stealth +2</span>.</p>
-      <p class="small muted">Any cell can be a formula with the same variables as bonuses, plus your base speeds (<span class="kbd">speed</span>, <span class="kbd">fly</span>, <span class="kbd">swim</span>, <span class="kbd">burrow</span>, <span class="kbd">climb</span>). Power Attack is <span class="kbd">-(floor(bab/4)+1)</span> to hit and <span class="kbd">2*(floor(bab/4)+1)</span> damage, Studied Target <span class="kbd">1 + floor(slayer/5)</span>, Haste's speed <span class="kbd">min(30, speed)</span>. The calculated value shows under the cell. Delete rows you don't use; <strong>Add common effect</strong> brings them back.</p>
+    const picker = missing.length ? `<select id="common-effect" aria-label="Common buff to add" style="width:auto"><option value="">Add common buff…</option>${missing.map(t => `<option value="${esc(t.preset)}">${esc(t.name)}</option>`).join('')}</select>` : '';
+    const effects = card('Buffs', `<p class="small" style="margin-top:0">Switch a row on while it applies: spells, abilities and temporary adjustments. Casting a buff spell adds or switches on its row here (with a timer on the Combat card), and Hero Lab's adjustments land here too. <strong>+ Custom buff</strong> adds one the sheet doesn't know.</p>
+      <p class="small muted">Bonuses of the same type don't stack (highest wins), penalties always stack, and Untyped, Dodge and Circumstance bonuses stack. Deflection, Enhancement and Resistance are separate types, so a ring of protection, a belt and a cloak all count. Speed accepts <span class="kbd">x0.5</span> to multiply. The text column applies a number to any skill (or Initiative) it names, e.g. <span class="kbd">Perception, Stealth +2</span>.</p>
+      <p class="small muted">Any cell can be a formula with the same variables as bonuses, plus your base speeds (<span class="kbd">speed</span>, <span class="kbd">fly</span>, <span class="kbd">swim</span>, <span class="kbd">burrow</span>, <span class="kbd">climb</span>). Power Attack is <span class="kbd">-(floor(bab/4)+1)</span> to hit and <span class="kbd">2*(floor(bab/4)+1)</span> damage, Studied Target <span class="kbd">1 + floor(slayer/5)</span>, Haste's speed <span class="kbd">min(30, speed)</span>. The calculated value shows under the cell. Delete rows you don't use; <strong>Add common buff</strong> brings them back.</p>
       <div class="scroll-x"><table class="effects-table">${head}<tbody>${effRows}${totals}</tbody></table></div>`,
-      { tools: `${picker}<button class="btn small" data-action="add-effect">+ Effect</button>` });
+      { tools: `${picker}<button class="btn small" data-action="add-effect">+ Custom buff</button>` });
 
 
     const where = { race: 'Race tab', trait: 'trait, Character tab', feat: 'feat, Feats tab', feature: 'class feature, Character tab',
@@ -3214,7 +3220,7 @@
       <p class="inline" style="margin-top:10px"><button class="btn small" data-action="sources-all" data-on="1">All on</button><button class="btn small" data-action="sources-all" data-on="">All off</button>
         <span class="small muted">${off.size ? `${off.size} off` : 'All sources on'}</span></p>`, { cls: 'span-2' });
     const resync = card('Hero Lab re-sync', `<p class="small" style="margin-top:0">Choose a newer Hero Lab portfolio (.por) with this character in it (same name). Its numbers, gear, feats, class features and spells replace this character's.</p>
-      <p class="small">Kept from here: notes, background, settings and Play layout, stars, spell setups, effects you added, weapon boosts, companion buffs and notes. You'll see what changed, and Undo goes back.</p>
+      <p class="small">Kept from here: notes, background, settings and Play layout, stars, spell setups, buffs you added, weapon boosts, companion buffs and notes. You'll see what changed, and Undo goes back.</p>
       <p><button class="btn" data-action="resync-herolab">Re-sync from a Hero Lab portfolio…</button></p>`);
     return `<div class="grid two">${discord}${rules}${sources}${data}${resync}</div>`;
   }
@@ -3405,7 +3411,7 @@
     const priv = e.shiftKey;
     const handlers = {
       'tab': () => { App.tab = el.dataset.tab; render(); window.scrollTo(0, 0); },
-      'new-char': () => newCharacter(),
+      'new-char': () => (window.PF_CREATE ? window.PF_CREATE.open() : newCharacter()),
       'import': () => $('#file-input').click(),
       'export': () => exportCharacter(),
       'duplicate': () => { const c = JSON.parse(JSON.stringify(App.ch)); c.id = M.uid(); c.info.name = (c.info.name || 'Character') + ' (copy)'; adoptCharacter(c); toast('Duplicated.'); },
@@ -3968,7 +3974,7 @@
     let eff = 0;
     for (const e of nw.effects || []) { const o = byName(old.effects, e.name); if (o && !/^import adjustments/i.test(e.name || '')) { e.active = o.active; if (o.rounds) e.rounds = o.rounds; } }
     for (const e of old.effects || []) if (!imported.has(key(e.name)) && !/^import adjustments/i.test(e.name || '')) { nw.effects.push(e); eff++; }
-    if (eff) kept.push(`${eff} effect${eff === 1 ? '' : 's'} you added`);
+    if (eff) kept.push(`${eff} buff${eff === 1 ? '' : 's'} you added`);
     // Weapons: temporary boosts and ammunition
     for (const w of nw.weapons || []) { const o = byName(old.weapons, w.name); if (o) { if (o.boost) w.boost = o.boost; if (o.ammo !== undefined) w.ammo = o.ammo; if (o.baneVs) w.baneVs = o.baneVs; } }
     // Companions: buffs, notes and stars, by name
@@ -4181,12 +4187,12 @@
       <p class="inline small" style="margin:8px 0 0"><label class="inline">${chk(`${p}/healing`, { rerender: true })} Healing (dice heal instead of damage)</label>
         <label class="inline">${chk(`${p}/tempHp`, { rerender: true, title: 'Casting adds the roll as temporary HP to the target (yours or a companion). Temporary HP from different casts don\'t stack: the higher amount stays.' })} Temporary HP (dice give temporary HP to the target)</label></p>
       <div class="spell-buff">
-        <label class="inline"><input type="checkbox" data-bind="${p}/buff/on" data-type="bool" data-rerender${buff.on ? ' checked' : ''}> <strong>Buff:</strong> casting switches on an effect with these bonuses</label>
+        <label class="inline"><input type="checkbox" data-bind="${p}/buff/on" data-type="bool" data-rerender${buff.on ? ' checked' : ''}> <strong>Buff:</strong> casting switches on a buff with these bonuses</label>
         ${buff.on ? `<div class="fields" style="margin-top:6px">${field('Target', sel(`${p}/buff/target`, targets, { blank: false }))}</div>
           ${bonusEditor(`${p}/buff/bonuses`, buff.bonuses || [], { varsPath: opts.varsPath })}
           <div class="inline small bonus-tools"><button class="btn small ghost" data-action="add-bonus" data-list="${p}/buff/bonuses" data-type="Untyped (stacks)">+ Bonus</button>
             <button class="btn small ghost" data-action="spell-presets" data-path="${p}">Add standard bonuses</button></div>
-          <p class="small muted" style="margin:4px 0 0">The effect appears on the Effects and Play tabs (or as a companion buff) named after the spell. Switch it off when the spell ends; casting again switches it back on.</p>` : ''}
+          <p class="small muted" style="margin:4px 0 0">The buff appears on the Buffs and Play tabs (or as a companion buff) named after the spell. Switch it off when the spell ends; casting again switches it back on.</p>` : ''}
       </div>
       ${field('Notes', inp(`${p}/notes`, { ph: 'Area, range, special…' }))}
     </div>`;
@@ -5145,7 +5151,7 @@
   // and add click actions to EXT_ACTIONS
   window.PF_UI = { App, M, E, D, DICE, $, $$, esc, sign, fmt, inp, sel, chk, area, out, field, card, jump, rollBtn, removeBtn, get, pathGet, pathSet,
     changed, render, recompute, emit, toast, rollCheck, who, lsGet, lsSet, LS, adoptCharacter, saveNow, srdOn, srcOn, featPrereqs, featureKey,
-    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
+    addClassFeatures, spellFailure, classOptions, standardBonuses, srdAutofill, placeWorn, applyRaceTo, newBlankCharacter: () => newCharacter(), actions: EXT_ACTIONS, setTab: t => { App.tab = t; render(); window.scrollTo(0, 0); } };
   window.PF_APP = App;
   boot();
 })();

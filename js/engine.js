@@ -288,7 +288,7 @@
     for (const e of ch.effects) if (e.active) rows.push({ src: 'effect', name: e.name, type: e.type, v: evalV(e.v), text: e.text || '' });
     // Bonuses attached to race, traits, feats and class features
     // Effects can also carry bonuses (e.g. created by casting a buff spell)
-    for (const e of ch.effects) if (e.active && e.bonuses && e.bonuses.length) pushBonuses(rows, e.bonuses, 'effect', b => b.label || e.name || 'Effect', 'Untyped (stacks)', V);
+    for (const e of ch.effects) if (e.active && e.bonuses && e.bonuses.length) pushBonuses(rows, e.bonuses, 'effect', b => b.label || e.name || 'Buff', 'Untyped (stacks)', V);
     pushBonuses(rows, (ch.race && ch.race.bonuses) || [], 'race', b => b.label || 'Racial bonus', 'Racial', V, true);
     for (const t of ch.traits || []) pushBonuses(rows, t.bonuses || [], 'trait', b => b.label || String(t.text || 'Trait').split(':')[0], 'Trait', V);
     for (const f of ch.feats || []) pushBonuses(rows, f.bonuses || [], 'feat', b => b.label || f.name || 'Feat', 'Untyped (stacks)', V);

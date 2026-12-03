@@ -67,10 +67,10 @@
     ['improved natural armor', () => [{ target: 'nat', value: 1, type: U }]],
     ['improved natural attack', () => note('Increase one natural attack\'s damage dice by one step (edit its dice)')],
     ['multiattack', () => note('Tick Multiattack on the Companion tab (secondary attacks -2 instead of -5)')],
-    ['power attack', () => note('Switch on the Power Attack effect on the Play, Combat or Effects tab')],
-    ['combat expertise', () => note('Switch on the Combat Expertise effect on the Play, Combat or Effects tab')],
-    ['deadly aim', () => note('Switch on the Deadly Aim effect on the Play, Combat or Effects tab')],
-    ['rapid shot', () => note('Switch on the Rapid Shot effect on the Play, Combat or Effects tab')],
+    ['power attack', () => note('Switch on the Power Attack buff on the Play, Combat or Buffs tab')],
+    ['combat expertise', () => note('Switch on the Combat Expertise buff on the Play, Combat or Buffs tab')],
+    ['deadly aim', () => note('Switch on the Deadly Aim buff on the Play, Combat or Buffs tab')],
+    ['rapid shot', () => note('Switch on the Rapid Shot buff on the Play, Combat or Buffs tab')],
   ];
 
   const TRAITS = [

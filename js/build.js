@@ -449,5 +449,5 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else setTimeout(init, 0);
 
-  window.PF_BUILD = { pointBuyCard, prereqCard, classNotes, wblHtml, wealth, alignCode, checkPrestige, pointBuy, openLevelUp, WBL, COST };
+  window.PF_BUILD = { pointBuyCard, prereqCard, classNotes, wblHtml, wealth, alignCode, checkPrestige, pointBuy, openLevelUp, WBL, COST, BUDGETS, CLASS_ALIGN };
 })();
