@@ -3161,6 +3161,11 @@
     const B = window.PF_BUILD;
     if (kind === 'weapon') return B && B.weaponPrice ? B.weaponPrice(x) : 0;
     if (kind === 'armor') return B && B.armorPrice ? B.armorPrice(x) : 0;
+    if (kind === 'slot') {
+      const hit = SRD && String(x.item || '').trim() ? SRD.findAny(['items'], x.item) : null;
+      const pr = hit && hit.item ? SRD.priceOf(hit.item, x.item) : null;
+      return typeof pr === 'number' ? pr : 0;
+    }
     return (+x.value || 0) * qtyOf(x);
   }
   const isMagic = (x, kind) => kind === 'magic' || ((kind === 'weapon' || kind === 'armor') && (parseInt(x.enh, 10) || 0) > 0);
@@ -3191,6 +3196,55 @@
     m.pp = pp; m.gp = Math.floor(small / 100); m.sp = Math.floor((small % 100) / 10); m.cp = small % 10;
     return true;
   }
+  // Add gp to the coins (as gold, silver and copper)
+  function addCoins(gp) {
+    const m = App.ch.money, add = Math.round((+gp || 0) * 100);
+    if (add <= 0) return;
+    const small = Math.round((+m.gp || 0) * 100 + (+m.sp || 0) * 10 + (+m.cp || 0)) + add;
+    m.gp = Math.floor(small / 100); m.sp = Math.floor((small % 100) / 10); m.cp = small % 10;
+  }
+  // What did it sell for? 0 gp, half the price (the usual for selling gear), the full price, or an amount.
+  // Resolves to the gp received, or null to keep the item.
+  function sellDialog(name, price) {
+    return new Promise(resolve => {
+      const dlg = document.createElement('dialog');
+      const g = x => `${(Math.round(x * 100) / 100).toLocaleString()} gp`;
+      const opt = (v, label, desc, dis) => `<label class="choice"><input type="radio" name="sell" value="${v}"${v === (price > 0 ? 'half' : 'none') ? ' checked' : ''}${dis ? ' disabled' : ''}><span><strong>${label}</strong>${desc ? `<br><span class="small muted">${desc}</span>` : ''}</span></label>`;
+      dlg.innerHTML = `<h2>Remove ${esc(name)}</h2>
+        <p class="small">${price > 0 ? `It's worth ${g(price)}.` : 'The sheet doesn\'t know its price.'} If you sold it, what did you get? That goes into your coins.</p>
+        <form method="dialog">
+          ${opt('none', 'Not sold: 0 gp', 'Lost, used up, given away or thrown out')}
+          ${opt('half', `Half price: ${price > 0 ? g(price / 2) : '?'}`, 'What most gear sells for (Core Rulebook)', !(price > 0))}
+          ${opt('full', `Full price: ${price > 0 ? g(price) : '?'}`, 'Trade goods, or a buyer who pays in full', !(price > 0))}
+          <label class="choice"><input type="radio" name="sell" value="amount"><span><strong>Another amount</strong>
+            <span class="inline small"><input type="number" class="n" min="0" step="0.01" name="amount" aria-label="Amount in gp"> gp</span></span></label>
+          <div class="actions"><button class="btn" value="cancel">Keep it</button><button class="btn primary" value="ok">Remove</button></div></form>`;
+      document.body.appendChild(dlg);
+      const amount = dlg.querySelector('input[name=amount]');
+      amount.addEventListener('input', () => { dlg.querySelector('input[value=amount]').checked = true; });
+      dlg.addEventListener('close', () => {
+        const pick = (dlg.querySelector('input[name=sell]:checked') || {}).value;
+        const v = dlg.returnValue !== 'ok' ? null : pick === 'half' ? price / 2 : pick === 'full' ? price : pick === 'amount' ? Math.max(0, +amount.value || 0) : 0;
+        dlg.remove();
+        resolve(v === null ? null : Math.round(v * 100) / 100);
+      });
+      dlg.showModal();
+    });
+  }
+  const SELL_KIND = { inventory: 'item', miscItems: 'magic', weapons: 'weapon', slots: 'slot', armorSpare: 'armor' };
+  async function removeGear(list, i) {
+    const arr = get(list), x = Array.isArray(arr) ? arr[i] : null;
+    if (!x) return;
+    const kind = SELL_KIND[list], name = String((list === 'slots' ? x.item : x.name || x.item) || '').trim();
+    if (!kind || !name) { arr.splice(i, 1); changed(true); return; }
+    const got = await sellDialog(name, gearPrice(x, kind));
+    if (got === null) return;
+    arr.splice(i, 1);
+    addCoins(got);
+    changed(true);
+    toast(got > 0 ? `Sold ${name} for ${got.toLocaleString()} gp: added to your coins.` : `${name} removed.`);
+  }
+
   function gotCells(p, x, kind) {
     const ph = paidDefault(x, kind);
     return [sel(`${p}/how`, GOT, { blank: '—', rerender: true, aria: 'How you got it' }),
@@ -3544,7 +3598,10 @@
         changed(true);
         toast(moved.length ? `Moved ${moved.length} magic item${moved.length === 1 ? '' : 's'} from the inventory: ${moved.join(', ')}.` : 'No magic items in the inventory that the sheet recognizes. Add them with + Item.');
       },
-      'remove': () => { const arr = get(el.dataset.list); if (Array.isArray(arr)) { arr.splice(+el.dataset.i, 1); changed(true); } },
+      'remove': () => {
+        if (SELL_KIND[el.dataset.list]) { removeGear(el.dataset.list, +el.dataset.i); return; }
+        const arr = get(el.dataset.list); if (Array.isArray(arr)) { arr.splice(+el.dataset.i, 1); changed(true); }
+      },
       'toggle-situational': () => {
         const paths = el.dataset.paths.split('|'), list = paths.map(get).filter(Boolean);
         const on = list.some(b => b.active !== false);
@@ -3599,7 +3656,7 @@
       },
       'boost-remove': () => { const w = App.ch.weapons[+el.dataset.i]; if (w) delete w.boost; changed(true); },
       'armor-spare-add': () => { App.ch.armorSpare = (App.ch.armorSpare || []).concat({ kind: el.dataset.kind === 'shield' ? 'shield' : 'armor', name: '', item: '', material: '', enh: 0, mSkill: 0, mDex: 0, weight: '', abilities: [], carried: true }); changed(true); },
-      'armor-spare-remove': () => { App.ch.armorSpare.splice(+el.dataset.j, 1); changed(true); },
+      'armor-spare-remove': () => removeGear('armorSpare', +el.dataset.j),
       'armor-wear': () => {
         const j = +el.dataset.j, x = App.ch.armorSpare[j];
         if (!x) return;
