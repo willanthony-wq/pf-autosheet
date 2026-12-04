@@ -31,9 +31,10 @@
         if (!r.ok) { if (optional) return []; throw new Error(`${kind}: ${r.status}`); }
         return r.json();
       }).catch(err => { if (optional) return []; throw err; });
-      pending[kind] = Promise.all([get('srd'), THIRD_PARTY.includes(kind) ? get('3pp', true) : []]).then(([raw, extra]) => {
+      // data/extra: Paizo rules that aren't in the PSRD books the SRD files are built from (Player Companion archetypes)
+      pending[kind] = Promise.all([get('srd'), THIRD_PARTY.includes(kind) ? get('3pp', true) : [], THIRD_PARTY.includes(kind) ? get('extra', true) : []]).then(([raw, extra, paizo]) => {
         // Entries marked "add" only extend an existing entry (a third-party class's levels for an SRD spell)
-        const more = asList(extra), adds = more.filter(x => x.add);
+        const more = asList(paizo).concat(asList(extra)), adds = more.filter(x => x.add);
         const list = asList(raw).concat(more.filter(x => !x.add));
         const map = new Map();
         list.forEach(x => { const k = key(x.n); if (!map.has(k)) map.set(k, x); });

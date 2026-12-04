@@ -188,7 +188,7 @@
   const SOURCES = [
     ['Paizo rulebooks', [['CRB', 'Core Rulebook'], ['APG', "Advanced Player's Guide"], ['UM', 'Ultimate Magic'], ['UC', 'Ultimate Combat'], ['ARG', 'Advanced Race Guide'],
       ['ACG', 'Advanced Class Guide'], ['UCa', 'Ultimate Campaign'], ['UE', 'Ultimate Equipment'], ['MA', 'Mythic Adventures'], ['TG', 'Technology Guide'],
-      ['PU', 'Pathfinder Unchained (classes)'], ['OA', 'Occult Adventures (classes)'], ['UI', 'Ultimate Intrigue (vigilante)'], ['UW', 'Ultimate Wilderness (shifter)'], ['CS', 'Campaign Setting prestige classes']]],
+      ['PU', 'Pathfinder Unchained (classes)'], ['OA', 'Occult Adventures (classes)'], ['UI', 'Ultimate Intrigue (vigilante)'], ['UW', 'Ultimate Wilderness (shifter)'], ['CS', 'Campaign Setting prestige classes'], ['PC', 'Player Companion archetypes (Carnivalist…)']]],
     ['Bestiaries', [['B1', 'Bestiary'], ['B2', 'Bestiary 2'], ['B3', 'Bestiary 3'], ['B4', 'Bestiary 4'], ['MC', 'Monster Codex'],
       ['Monstrous', 'Monster racial hit dice classes']]],
     ['Other and third-party', [['Eberron', 'Eberron prestige classes (3.5)'], ['DSP-Psi', 'Psionics (Dreamscarred Press)'], ['DSP-PoW', 'Path of War (Dreamscarred Press)'],
@@ -5061,11 +5061,17 @@
         if (!A) { res.unknown.push(aName); continue; }
         for (const ab of A.a) {
           const same = r.features.find(f => featureKey(f.base) === featureKey(ab.n));
-          const lvl = same ? same.first : ab.l;
+          // An ability with its own progression (a carnivalist's sneak attack starts at 2nd) keeps its own level
+          const lvl = ab.prog ? ab.l : same ? same.first : ab.l;
+          // ...and the class's own version is gone from 1st level even before it starts (no sneak attack at 1st)
+          if (ab.prog) ab.r.forEach(x => replaced.set(featureKey(x), A.n));
           if (lvl > c.level) continue;
           if (same) replaced.set(featureKey(same.base), A.n);
           ab.r.forEach(x => replaced.set(featureKey(x), A.n));
-          archFeats.push({ name: `${ab.n} (${A.n})`, text: ab.d + (ab.m.length ? `\n(Changes ${ab.m.join(', ')}.)` : ''), src: `arch:${A.n}:${featureKey(ab.n)}` });
+          // A progression puts the dice in the name ("Sneak Attack +2d6 (Carnivalist)"), like the class's own feature
+          const n = ab.prog ? 1 + Math.floor((c.level - ab.prog.start) / ab.prog.every) : 0;
+          const label = ab.prog ? `${ab.n.replace(/\s*\((Ex|Su|Sp)\)$/, '')} +${n}${ab.prog.die || ''}` : ab.n;
+          archFeats.push({ name: `${label} (${A.n})`, text: ab.d + (ab.m.length ? `\n(Changes ${ab.m.join(', ')}.)` : ''), src: `arch:${A.n}:${featureKey(ab.n)}` });
         }
       }
       // Base class features (minus replaced ones)
@@ -5096,7 +5102,7 @@
       const add = (name, text, src) => {
         wanted.add(src);
         const had = list.find(x => x.src === src);
-        if (had) { fullerInto(had, text); return; }
+        if (had) { fullerInto(had, text); if (had.name !== name && /\+\d+d\d/.test(name)) had.name = name; return; }
         // A feature you typed yourself with the same name (e.g. from a spreadsheet): tag it instead of adding a copy
         const mine = list.find(x => !x.src && featureKey(x.name) === featureKey(name));
         if (mine) { mine.src = src; if (!String(mine.text || '').trim()) mine.text = text; return; }
