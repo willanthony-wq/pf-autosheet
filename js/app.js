@@ -1928,7 +1928,7 @@
   }
 
   // ----- What makes a number: hover or click a Play tile (AC, Touch, CMD, saves...) to see its parts and sources
-  const SRC_NAMES = { mythic: 'mythic', race: 'race', trait: 'trait', feat: 'feat', feature: 'class feature', worn: 'worn item', misc: 'magic item', effect: 'buff', toggle: 'toggle', item: 'magic item', condition: 'condition', situation: 'attack option' };
+  const SRC_NAMES = { mythic: 'mythic', race: 'race', trait: 'trait', feat: 'feat', feature: 'class feature', worn: 'worn item', misc: 'magic item', effect: 'buff', toggle: 'toggle', item: 'magic item', condition: 'condition', situation: 'attack option', familiar: 'familiar', gear: 'gear' };
   // The named bonuses behind one key (ac, nat, fort...), with the ones that don't stack marked
   function sourcesOf(key, typeFilter, rows) {
     const legacy = t => (t !== 'Deflect/Enhance/Resist' ? t : key === 'ac' ? 'Deflection' : ['fort', 'ref', 'will'].includes(key) ? 'Resistance' : 'Enhancement');
@@ -2167,7 +2167,7 @@
   function activeBonusesHtml() {
     const ch = App.ch, d = App.d;
     const groups = {};
-    const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Buffs', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions', situation: 'Attack options' };
+    const label = { race: 'Race', trait: 'Traits', feat: 'Feats', feature: 'Class features', worn: 'Worn items', misc: 'Misc magic items', effect: 'Buffs', toggle: 'Toggles', item: 'Magic items', condition: 'Conditions', situation: 'Attack options', familiar: 'Familiar', gear: 'Gear' };
     for (const r of d.rows) (groups[r.src] = groups[r.src] || new Set()).add(r.name);
     const notes = situationalNotes();
     const rages = rageSources(d);
@@ -4150,9 +4150,10 @@
         const lookupRace = name => window.PF_RACES.find(name);
         if (S) await S.ensure(['classes', 'archetypes', 'choices', 'items']);
         const enrich = (c, w) => enrichImport(c, w, 'herolab');
+        await loadRaceOptions();
         const lookupItem = name => { const hit = S && S.findAny(['weapons', 'armor', 'gear', 'items'], name); if (!hit) return null; const it = hit.item; return { w: it.w, cost: S.priceOf(it, name), k: it.k, ty: it.ty, rg: it.rg }; };
         const lookupText = (kind, name) => { const it = S && S.find(kind, name); return it ? (kind === 'feats' ? (it.b || it.d) : it.d) : ''; };
-        const results = window.PF_HEROLAB.importHeroLab(await file.arrayBuffer(), file.name, { lookupItem, lookupText, lookupRace, enrich });
+        const results = window.PF_HEROLAB.importHeroLab(await file.arrayBuffer(), file.name, { lookupItem, lookupText, lookupRace, enrich, applyAltTraits });
         // Re-sync: the newer portfolio replaces this character's numbers, keeping what you set up here
         if (App.resyncId && App.ch && App.ch.id === App.resyncId) {
           App.resyncId = null;
@@ -5230,6 +5231,55 @@
   const CHOICE_PREFIX = { domain: 'Domain', bloodline: 'Bloodline', mystery: 'Mystery', 'arcane school': 'Arcane school', school: 'Arcane school', order: 'Order',
     patron: 'Patron', spirit: 'Spirit', inquisition: 'Inquisition', blessing: 'Blessing', curse: 'Curse', subdomain: 'Subdomain' };
   const GENERIC_POWER = /^(class skills?|skills|bonus feats?|bonus spells|bloodline arcana|edicts|challenge|final revelation|spirit (animal|ability)|greater spirit ability|true spirit ability|manifestation|.* patron spells)$/i;
+  // ----- Alternate racial traits from a Hero Lab import (data/srd/race-options.json). Hero Lab's save file names them by
+  // codes such as "raHOSacTat" (half-orc Sacred Tattoo) or "raHORockCl" (Rock Climber): the start of each word.
+  let RACE_OPTS = null;
+  function loadRaceOptions() {
+    if (RACE_OPTS) return Promise.resolve(RACE_OPTS);
+    const ver = ((document.querySelector('script[src*="js/app.js"]') || {}).src || '').split('?v=')[1] || '1';
+    return fetch(`data/srd/race-options.json?v=${ver}`).then(r => (r.ok ? r.json() : {})).catch(() => ({})).then(j => (RACE_OPTS = j || {}));
+  }
+  function altCodeRe(name) {
+    const words = String(name).split(/[\s\-\/]+/).filter(w => /[a-z]/i.test(w) && !/^(of|the|and|a)$/i.test(w));
+    const esc1 = c => c.replace(/[^a-zA-Z0-9]/g, '\\$&');
+    const part = w => { const c = w.replace(/[^a-z0-9]/gi, ''); return esc1(c[0].toUpperCase()) + esc1(c.slice(1, 2)) + c.slice(2).split('').map(x => `(?:${esc1(x)}`).join('') + ')?'.repeat(Math.max(0, c.length - 2)); };
+    return words.length ? new RegExp(words.map(part).join('') + '$', 'i') : null;
+  }
+  function applyAltTraits(ch, raceName, ids, text, specials) {
+    const RO = RACE_OPTS || {}, out = { applied: [], replaced: [], bonuses: 0, unknown: [] };
+    const own = ((RO[raceName] || {}).alt) || [];
+    // Half-elves and half-orcs can take human alternate traits too (their human blood)
+    const pool = own.concat(/^half-(elf|orc)/i.test(raceName) ? (((RO.Human || {}).alt) || []).map(a => Object.assign({ human: true }, a)) : []);
+    const picked = [];
+    for (const id of ids) {
+      const rest = String(id).replace(/^ra/, '');
+      const hit = pool.find(a => !a.human && (altCodeRe(a.n) || /^$/).test(rest)) || pool.find(a => a.human && /^Hu/.test(rest) && (altCodeRe(a.n) || /^$/).test(rest));
+      if (hit) { if (!picked.includes(hit)) picked.push(hit); continue; }
+      // Not in the rules data, but Hero Lab describes it among the special abilities: added as a racial feature, no bonuses
+      const sp = (specials || []).find(x => (altCodeRe(x.n.replace(/\s*\(.*$/, '')) || /^$/).test(rest));
+      if (sp && !ch.racialFeatures.some(f => f.name === sp.n)) { ch.racialFeatures.push({ name: sp.n, text: sp.d }); out.applied.push(sp.n + ' (text only)'); }
+      else if (!sp) out.unknown.push(`${id} (Hero Lab's code)`);
+    }
+    // No save file (an XML export): traits the text statblock names among its special abilities
+    if (!ids.length && text) for (const a of own) if (new RegExp(`(^|[,;] |Abilities |SQ )${a.n.replace(/[^a-zA-Z0-9 ]/g, '\\$&')}\\b`, 'im').test(text)) picked.push(a);
+    const r = ch.race, F = window.PF_FEATS;
+    const norm = x => String(x || '').toLowerCase().replace(/[^a-z0-9+ ]+/g, ' ').replace(/\s+/g, ' ').trim();
+    for (const a of picked) {
+      const gone = (a.r || []).map(norm);
+      const hits = nm => gone.some(g => { const k = norm(nm); return k === g || k.startsWith(g + ' ') || g.startsWith(k + ' ') || k.replace(/s$/, '') === g.replace(/s$/, ''); });
+      ch.racialFeatures.filter(f => hits(f.name)).forEach(f => { if (!out.replaced.includes(f.name)) out.replaced.push(f.name); });
+      ch.racialFeatures = ch.racialFeatures.filter(f => !hits(f.name));
+      r.bonuses = (r.bonuses || []).filter(b => !hits(b.label));
+      if (gone.some(g => /vision|darkvision/.test(g))) r.senses = String(r.senses || '').split(/,\s*/).filter(x => !gone.some(g => norm(x).startsWith(g))).join(', ');
+      ch.racialFeatures.push({ name: a.n, text: a.d });
+      let found = [];
+      try { found = F ? F.detect(a.d, 'Racial', a.n) : []; } catch (e) { found = []; }
+      r.bonuses = r.bonuses.concat(found.map(b => Object.assign({ label: a.n, skill: '', weapon: '', text: '', active: true }, b)));
+      out.bonuses += found.filter(b => b.active !== false).length;
+      out.applied.push(a.n);
+    }
+    return out;
+  }
   function enrichImport(ch, warnings, source) {
     if (!SRD || !SRD.loaded('classes')) return;
     const hl = source === 'herolab';

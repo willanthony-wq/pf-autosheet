@@ -142,6 +142,14 @@
     }
     return byType;
   }
+  // What a familiar gives its master (Core Rulebook and Advanced Player's Guide familiars); situational ones (hawk, owl) are left out
+  const FAMILIAR_MASTER = {
+    bat: { skill: 'Fly', value: 3 }, cat: { skill: 'Stealth', value: 3 }, centipede: { skill: 'Stealth', value: 3 }, lizard: { skill: 'Climb', value: 3 },
+    monkey: { skill: 'Acrobatics', value: 3 }, raven: { skill: 'Appraise', value: 3 }, viper: { skill: 'Bluff', value: 3 }, goat: { skill: 'Survival', value: 3 },
+    pig: { skill: 'Diplomacy', value: 3 }, spider: { skill: 'Climb', value: 3 }, thrush: { skill: 'Diplomacy', value: 3 }, parrot: { skill: 'Linguistics', value: 3 },
+    rat: { key: 'fort', value: 2 }, weasel: { key: 'ref', value: 2 }, fox: { key: 'ref', value: 2 }, hedgehog: { key: 'will', value: 2 },
+    toad: { key: 'hp', value: 3 }, rabbit: { key: 'init', value: 4 }, scorpion: { key: 'init', value: 4 },
+  };
   function typeTotal(type, vals) {
     if (STACKING_TYPES.includes(type)) return vals.reduce((a, b) => a + b, 0);
     const pos = vals.filter(x => x > 0), neg = vals.filter(x => x < 0);
@@ -217,10 +225,12 @@
   }
   function isValidBonus(value, V) { return value === '' || value === null || value === undefined || evalBonus(value, V || {}) !== null; }
 
+  const KEEP_TYPES = ['Luck', 'Insight', 'Morale', 'Sacred / Profane', 'Competence', 'Dodge (stacks)', 'Circumstance (stacks)', 'Deflection', 'Resistance'];
   function pushBonuses(rows, list, src, nameFn, defType, V, fixedType) {
     for (const b of list) {
       if (!b || b.active === false || !b.target || b.target === 'note') continue;
-      const type = fixedType ? defType : (b.type || defType);
+      // A fixed type (race: Racial) still lets a bonus keep a named type of its own, such as Sacred Tattoo's luck bonus
+      const type = fixedType && !KEEP_TYPES.includes(b.type) ? defType : (b.type || defType);
       const name = nameFn(b);
       if (b.target === 'skill') {
         if (b.skill) rows.push({ src, name, type, v: {}, text: '', skill: b.skill, formula: b.value });
@@ -315,6 +325,21 @@
     }
 
 
+    // A familiar's special ability for its master (a monkey: +3 Acrobatics), as Hero Lab counts it
+    for (const c of ch.companions || []) {
+      if (c.kind !== 'Familiar') continue;
+      // "Monkey (prankster)", "Fiendish parrot": the kind of animal is one of the words
+      const words = String(c.species || '').toLowerCase().replace(/\s*\(.*$/, '').split(/[^a-z]+/);
+      const sp = Object.keys(FAMILIAR_MASTER).find(k => words.includes(k)), fb = sp && FAMILIAR_MASTER[sp];
+      if (!fb) continue;
+      const name = `Familiar (${sp})`, U = 'Untyped (stacks)';
+      if (fb.skill) rows.push({ src: 'familiar', name, type: U, v: {}, text: '', skill: fb.skill, formula: fb.value });
+      else rows.push({ src: 'familiar', name, type: U, v: { [fb.key]: fb.value }, text: '' });
+    }
+    // Masterwork thieves' tools you carry: +2 circumstance on Disable Device (Hero Lab includes it)
+    if (n(((ch.skills || {})['Disable Device'] || {}).ranks) > 0 && (ch.inventory || []).some(x => x.carried !== false && /^(masterwork thieves.? tools|thieves.? tools,? \(?masterwork)/i.test(String(x.name || '').trim())))
+      rows.push({ src: 'gear', name: "Masterwork thieves' tools", type: 'Circumstance (stacks)', v: {}, text: '', skill: 'Disable Device', formula: 2 });
+
     for (const it of ch.magicItems) {
       if (!isNum(it.value) || it.active === false) continue;
       const v = {};
@@ -322,6 +347,16 @@
       else if (it.target === 'AC') v.ac = n(it.value);
       else if (it.target === 'NatAC') v.nat = n(it.value);
       rows.push({ src: 'item', name: it.name || 'Magic item', type: it.type, v, text: '' });
+    }
+
+    // Fate's Favored (trait): every luck bonus you have is 1 higher
+    if ((ch.traits || []).some(t => /^fate.?s favou?red\b/i.test(String(t.text || '').trim()))) {
+      for (const r of rows) {
+        if (r.type !== 'Luck') continue;
+        for (const k of Object.keys(r.v || {})) if (typeof r.v[k] === 'number' && r.v[k] > 0) r.v[k] += 1;
+        if (r.skill && r.formula !== undefined) r.formula = `(${r.formula}) + 1`;
+        r.name += " (Fate's Favored +1)";
+      }
     }
 
     ctx.loseDex = false; ctx.chargeMult = 1; ctx.runMult = 1;

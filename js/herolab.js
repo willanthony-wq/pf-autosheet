@@ -361,11 +361,21 @@
     const condNames = new Map(D.conditions.map(c => [lc(c.name), c.name]));
     const conds = [...new Set(all(C, 'situationalmodifier').map(m => condNames.get(lc(at(m, 'source')))).filter(Boolean))];
     if (conds.length) { ch.conditions = [...new Set(ch.conditions.concat(conds))]; warnings.push(`Condition${conds.length > 1 ? 's' : ''} on in Hero Lab, switched on here too: ${conds.join(', ')}. Remove ${conds.length > 1 ? 'them' : 'it'} on the Play tab when ${conds.length > 1 ? 'they end' : 'it ends'}.`); }
-    applyRace(ch, at(kid(C, 'race'), 'racetext') || at(kid(C, 'race'), 'name'), opts, warnings);
+    const lead = leadInfo(opts && opts.lead, ch);
+    const minionText = kids(kid(C, 'minions'), 'character').map(X => lc(at(kid(X, 'race'), 'racetext') + ' ' + at(kid(X, 'race'), 'name')).replace(/[^a-z]/g, '')).join(' ');
+    lead.alt = lead.alt.filter(id => { const k = id.slice(2).toLowerCase(); return !(k.length >= 5 && minionText.includes(k)); });
+    const specials = all(C, 'special').map(x => ({ n: at(x, 'name'), d: String((kid(x, 'description') || {}).textContent || '').trim() })).filter(x => x.n);
+    applyRace(ch, at(kid(C, 'race'), 'racetext') || at(kid(C, 'race'), 'name'), Object.assign({}, opts, { altIds: lead.alt, statText, specials }), warnings);
+    applyLevels(ch, lead, warnings);
     if (opts && opts.enrich) opts.enrich(ch, warnings);   // SRD class features, archetypes, choices, rules text
     activeEffects(ch, C, [...melee, ...ranged].map(w => at(w, 'attack')), warnings);
     const saveT = {};
     for (const sv of kids(kid(C, 'saves'), 'save')) { const k = lc(at(sv, 'abbr')); if (['fort', 'ref', 'will'].includes(k)) saveT[k] = firstNum(at(sv, 'save')); }
+    // A familiar gives its master a bonus (a monkey +3 Acrobatics) that Hero Lab's totals include: compare with it there,
+    // using a stand-in of the same kind until the real familiar is added below
+    const P = window.PF_COMPANION;
+    ch.companions = P ? kids(kid(C, 'minions'), 'character').filter(X => !(num(at(kid(X, 'classes'), 'level')) > 0) && companionKind(X) === 'Familiar')
+      .map(X => { const c = P.normalize(P.blankCompanion('Familiar')); c.species = at(kid(X, 'race'), 'racetext') || at(kid(X, 'race'), 'name'); c.name = at(X, 'name'); return c; }) : [];
     calibrate(ch, {
       hpTarget, target, wTargets, saves: saveT, init: firstNum(at(kid(C, 'initiative'), 'total')), ac: num(at(kid(C, 'armorclass'), 'ac')) || null,
       cmb: firstNum(at(kid(C, 'maneuvers'), 'cmb')), cmd: firstNum(at(kid(C, 'maneuvers'), 'cmd')),
@@ -380,6 +390,7 @@
       load: { 'light load': 'Light', 'medium load': 'Medium', 'heavy load': 'Heavy', overloaded: 'Overloaded' }[lc(at(kid(C, 'encumbrance'), 'level'))] || null,
       carried: at(kid(C, 'encumbrance'), 'carried'), speed: num(at(kid(kid(C, 'movement'), 'speed'), 'value')) || null,
     }, warnings);
+    ch.companions = [];
 
     // Minions: familiars, animal companions and eidolons go on the Companion tab; anyone with class levels
     // (a cohort or follower) becomes a character of their own, since they need the full sheet.
@@ -389,7 +400,7 @@
       // The portfolio's text statblock for this minion (it has no XML file of its own)
       const statOf = (opts && opts.statTexts || []).find(t => t.trim().toLowerCase().startsWith(lc(name))) || '';
       if (num(at(kid(X, 'classes'), 'level')) > 0) {
-        const r = convertCharacter(X, statOf, opts);
+        const r = convertCharacter(X, statOf, Object.assign({}, opts, { lead: '' }));   // the save file is the leader's
         r.character.notes = [`Cohort/follower of ${ch.info.name}, imported from the same Hero Lab portfolio.`, r.character.notes].filter(Boolean).join('\n\n');
         r.warnings.unshift(`Imported from ${ch.info.name}'s portfolio as a character of its own (it has class levels).`);
         extra.push(r);
@@ -484,7 +495,12 @@
       c.feats.push({ name, text, bonuses: (window.PF_FEATS && window.PF_FEATS.suggest('feat', name, skillList, undefined, text)) || [] });
     }
     // Gear (magic items worn)
-    for (const it of kids(kid(X, 'magicitems'), 'item')) c.gear.push({ slot: lc(kid(it, 'itemslot') ? txt(kid(it, 'itemslot')) : ''), item: at(it, 'name'), text: txt(kid(it, 'description')), bonuses: [] });
+    for (const it of kids(kid(X, 'magicitems'), 'item')) {
+      // Its standard bonuses (cloak of resistance: saves), as the character's own items get
+      let bonuses = [];
+      try { bonuses = (window.PF_FEATS && window.PF_FEATS.suggest('item', at(it, 'name'), [])) || []; } catch (e) { bonuses = []; }
+      c.gear.push({ slot: lc(kid(it, 'itemslot') ? txt(kid(it, 'itemslot')) : ''), item: at(it, 'name'), text: txt(kid(it, 'description')), bonuses });
+    }
     // Skills with ranks, or that Hero Lab lists with a bonus beyond the ability
     const skillT = [];
     for (const s of kids(kid(X, 'skills'), 'skill')) {
@@ -574,6 +590,36 @@
 
   // ---------- race: set the preset, take fixed racial ability modifiers out of the base scores (totals don't change),
   // and add racial bonuses, features and senses. Hero Lab's size, speed and languages are kept.
+  // What the save file (herolab/leadN.xml) adds: alternate racial trait ids ("raHOSacTat") and, for each class level in
+  // order, the hit points rolled and the favored class choice (fcHP or fcSkillPts)
+  function leadInfo(lead, ch) {
+    const out = { alt: [], levels: [] };
+    if (!lead) return out;
+    for (const seg of String(lead).split('<pick ').slice(1)) {
+      const body = seg.slice(0, seg.indexOf('</pick>') < 0 ? seg.length : seg.indexOf('</pick>'));
+      const thing = (/^thing="([^"]+)"/.exec(body) || [])[1] || '';
+      if (/source="RacAltAbil"/.test(body.split('>')[0]) && /^ra/.test(thing)) out.alt.push(thing);
+      const hp = /id="cHP" user="([\d.]+)"/.exec(body);
+      if (hp && /^c[A-Z]/.test(thing)) out.levels.push({ thing, hp: Math.round(+hp[1]), fc: (/id="cFavorChc" menuthing="([^"]+)"/.exec(body) || [])[1] || '' });
+    }
+    return out;
+  }
+  // Hero Lab's rolled hit points and favored class bonuses, when every class level can be matched to its class
+  function applyLevels(ch, lead, warnings) {
+    if (!lead.levels.length) return;
+    const key = s => lc(s).replace(/[^a-z]/g, '');
+    const classes = ch.classes.filter(c => c.name && c.level > 0);
+    const owner = thing => { const t = key(thing.slice(1)); return classes.findIndex(c => { const k = key(c.name); return k.startsWith(t) || t.startsWith(k.slice(0, 4)); }); };
+    const rolls = classes.map(() => []);
+    for (const l of lead.levels) { const i = owner(l.thing); if (i < 0) return; rolls[i].push(l.hp); }
+    if (rolls.some((r, i) => r.length !== classes[i].level)) return;
+    ch.info.hpFormula = 'Custom Rolled';
+    ch.rolledHp = ch.classes.map(c => { const i = classes.indexOf(c); return i >= 0 ? rolls[i].join(', ') : ''; });
+    const fcHp = lead.levels.filter(l => l.fc === 'fcHP').length, fcSk = lead.levels.filter(l => l.fc === 'fcSkillPts').length;
+    ch.fcb.hp = fcHp; ch.fcb.skills = fcSk;
+    warnings.push(`Hit points: the rolls from Hero Lab (${classes.map((c, i) => `${c.name} ${rolls[i].join(', ')}`).join('; ')}), set as Custom Rolled on the Character tab.` +
+      (fcHp || fcSk ? ` Favored class bonus: ${[fcHp ? `+${fcHp} HP` : '', fcSk ? `+${fcSk} skill rank${fcSk === 1 ? '' : 's'}` : ''].filter(Boolean).join(', ')}.` : ''));
+  }
   function applyRace(ch, raceName, opts, warnings) {
     const hit = raceName && opts && opts.lookupRace ? opts.lookupRace(raceName) : null;
     if (!hit) { if (raceName) warnings.push(`Race "${raceName}" isn't in the sheet's race list; its traits weren't applied.`); return; }
@@ -593,6 +639,12 @@
     const mods = Object.entries(p.abilityMods || {}).filter(([, v]) => v).map(([k, v]) => `${v > 0 ? '+' : ''}${v} ${k.toUpperCase()}`);
     warnings.push(`Race set to ${hit.name}${mods.length ? ` (${mods.join(', ')} moved from the base scores to the Race tab)` : ''}, with its racial bonuses and features.` +
       (p.flex ? ` Its +2 to one ability score is still part of the base scores (Hero Lab doesn't record which one).` : ''));
+    // Alternate racial traits (Sacred Tattoo, City-Raised...): they replace standard ones and bring their own bonuses
+    if (opts.applyAltTraits) {
+      const r = opts.applyAltTraits(ch, hit.name, opts.altIds || [], opts.statText || '', opts.specials || []);
+      if (r && r.applied.length) warnings.push(`Alternate racial traits from Hero Lab: ${r.applied.join(', ')}. They replace ${r.replaced.length ? r.replaced.join(', ') : 'nothing on the sheet'}${r.bonuses ? ' and their bonuses are on the Race tab' : ''}.`);
+      if (r && r.unknown.length) warnings.push(`Alternate racial trait${r.unknown.length === 1 ? '' : 's'} Hero Lab lists that the sheet doesn't know: ${r.unknown.join(', ')}. Add ${r.unknown.length === 1 ? 'it' : 'them'} on the Race tab if ${r.unknown.length === 1 ? 'it changes' : 'they change'} your numbers.`);
+    }
   }
 
   // ---------- class abilities that change numbers, and what Hero Lab has switched on
@@ -668,7 +720,13 @@
     }
     d = E.compute(ch);
     // HP: the formula that matches Hero Lab, otherwise the difference as a bonus
-    if (t.hpTarget) {
+    if (t.hpTarget && ch.info.hpFormula === 'Custom Rolled') {
+      let diff = t.hpTarget - E.compute(ch).hp.max;
+      // Hero Lab marks a favored class choice on every level, also in classes that aren't favored: too much HP comes off that first
+      const fcbHp = Number(ch.fcb.hp) || 0;
+      if (diff < 0 && fcbHp > 0) { ch.fcb.hp = Math.max(0, fcbHp + diff); diff = t.hpTarget - E.compute(ch).hp.max; }
+      if (diff) { adjust('HP to match Hero Lab (Toughness, mythic...)', 'hp', diff); listed.push(`HP ${sign(diff)}`); }
+    } else if (t.hpTarget) {
       const tryF = M.HP_FORMULAS.filter(f => f !== 'Custom Rolled');
       const match = tryF.find(f => { ch.info.hpFormula = f; return E.compute(ch).hp.max === t.hpTarget; });
       if (!match) {
@@ -694,7 +752,32 @@
     }
     d = E.compute(ch);
     if (t.ac && t.ac !== d.ac.total) { const diff = t.ac - d.ac.total; adjust('AC to match Hero Lab', 'ac', diff); listed.push(`AC ${sign(diff)}`); }
-    // Weapons: one bonus per weapon name (copies of a weapon share it)
+    // Weapons: first the formula that explains Hero Lab's attack (Weapon Finesse: Dex to hit), then one bonus per
+    // weapon name for what's left (copies of a weapon share it)
+    d = E.compute(ch);
+    const formulas = {};
+    ch.weapons.forEach((w, i) => {
+      const want = t.wTargets[i], got = d.weapons[i], cat = D.attackCategories.find(c => c.name === w.category);
+      if (!want || want.atk === null || !got || !got.valid || !got.attacks || !got.attacks.length || !cat || !/^Melee/.test(cat.name)) return;
+      if (want.atk === got.attacks[0]) return;
+      const keep = w.formula;
+      let best = null;
+      // Only formulas the character can actually use: Weapon Finesse with the feat, Agile with an agile weapon,
+      // Guided Hand with that feat (a formula that only happens to give the same number is no explanation)
+      const hasFeat = re => (ch.feats || []).some(f => re.test(String(f.name || '')));
+      const usable = o => (/Weapon Finesse\)/.test(o.label) && hasFeat(/^weapon finesse\b/i)) || (/Agile property/.test(o.label) && (/\bagile\b/i.test(w.name) || hasFeat(/^slashing grace|^mythic weapon finesse/i)))
+        || (/\(Guided Hand\)/.test(o.label) && hasFeat(/^guided hand/i));
+      for (const o of cat.options.filter(usable)) {
+        w.formula = o.label;
+        const g = E.compute(ch).weapons[i];
+        if (!g || !g.valid || !g.attacks || g.attacks[0] !== want.atk) continue;
+        const dd = want.hasDmg && typeof g.damageBonus === 'number' ? Math.abs(want.dmg - g.damageBonus) : 0;
+        if (!best || dd < best.dd) best = { label: o.label, dd };
+      }
+      w.formula = best ? best.label : keep;
+      if (best && best.label !== keep) (formulas[best.label] = formulas[best.label] || []).push(w.name);
+    });
+    for (const [label, names] of Object.entries(formulas)) warnings.push(`Weapon formula set to match Hero Lab's attack: ${label} for ${names.join(', ')} (Combat tab).`);
     d = E.compute(ch);
     const done = new Map();
     ch.weapons.forEach((w, i) => {
@@ -1009,7 +1092,16 @@
     if (!files.length) throw new Error('No characters found in this portfolio. In Hero Lab, save the portfolio (.por) and try again.');
     const textFor = path => { const want = path.replace('statblocks_xml/', 'statblocks_text/').replace(/\.xml$/i, '.txt'); const i = zip.FullPaths.findIndex(p => p.toLowerCase() === want.toLowerCase()); return i >= 0 && zip.FileIndex[i].content ? utf8(zip.FileIndex[i].content) : ''; };
     const texts = zip.FileIndex.map((f, i) => (/statblocks_text\/[^/]+\.txt$/i.test(zip.FullPaths[i]) && f.content ? utf8(f.content) : null)).filter(Boolean);
-    return files.map(x => ({ xml: utf8(x.f.content), text: textFor(x.path), texts }));
+    // Hero Lab's own save file for each character (herolab/leadN.xml): it has what the statblocks leave out, such as
+    // alternate racial traits, the hit points rolled at each level and favored class choices. index.xml says which is whose.
+    const fileText = name => { const i = zip.FullPaths.findIndex(p => p.toLowerCase().endsWith('/' + name.toLowerCase()) || p.toLowerCase() === name.toLowerCase()); return i >= 0 && zip.FileIndex[i].content ? utf8(zip.FileIndex[i].content) : ''; };
+    const index = fileText('index.xml');
+    const leadFor = path => {
+      const base = path.split('/').pop();
+      const m = new RegExp(`herolableadindex="(\\d+)"[^>]*>(?:(?!</character>)[\\s\\S])*?filename="${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"`).exec(index);
+      return m ? fileText(`herolab/lead${m[1]}.xml`) : '';
+    };
+    return files.map(x => ({ xml: utf8(x.f.content), text: textFor(x.path), texts, lead: leadFor(x.path) }));
   }
   // opts.lookupItem(name) -> { w, cost, k, ty, rg } from the rules data, used for weights and weapon details in older portfolios
   function importHeroLab(buf, fileName, opts) {
@@ -1017,7 +1109,7 @@
     const isZip = bytes[0] === 0x50 && bytes[1] === 0x4b;   // "PK"
     // Cohorts with class levels come back as extra characters after their leader
     const flat = rs => rs.flatMap(r => [r].concat(r.extra || []));
-    if (/\.por$/i.test(fileName) && isZip) return flat(readPortfolio(buf).map(x => convert(x.xml, x.text, Object.assign({}, opts, { statTexts: x.texts }))));
+    if (/\.por$/i.test(fileName) && isZip) return flat(readPortfolio(buf).map(x => convert(x.xml, x.text, Object.assign({}, opts, { statTexts: x.texts, lead: x.lead }))));
     // Older portfolios and XML exports are plain XML; read the declared encoding
     const headText = new TextDecoder('latin1').decode(bytes.slice(0, 200));
     const enc = (headText.match(/encoding="([^"]+)"/i) || [])[1] || 'utf-8';

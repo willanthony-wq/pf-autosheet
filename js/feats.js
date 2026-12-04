@@ -80,6 +80,8 @@
     ['indomitable faith', () => [{ target: 'will', value: 1, type: 'Trait' }]],
     ['dangerously curious', () => [{ target: 'skill', skill: 'Use Magic Device', value: 1, type: 'Trait', text: 'Also a class skill: tick it on the Skills tab' }]],
     ['focused mind', () => note('+2 on concentration checks')],
+    ['whip specialist', () => [{ target: 'weaponDmg', weapon: 'whip', value: 1, type: 'Trait', text: 'Also: lethal damage and no attack of opportunity with a whip' }]],
+    ["fate's favored", () => note('Every luck bonus you have is 1 higher (the sheet adds it)')],
     ['fate\'s favored', () => note('Luck bonuses you receive increase by 1')],
     ['magical lineage', () => note('One chosen spell counts as 1 level lower for metamagic')],
     ['courageous', () => [sit('saves', 2, 'Trait', 'Against fear')]],
@@ -268,6 +270,14 @@
   // `text`: the rules text, read for situational bonuses when the name has no hand-made entry.
   function suggest(kind, name, skills, cls, text) {
     skillNames = skills || [];
+    // Cracked ioun stones: +1 competence on a skill. Some have their own skill; most let you choose one, which Hero Lab
+    // writes after "cracked" ("Ioun stone (deep red sphere, cracked, Sleight of Hand)")
+    if (kind === 'item') {
+      const m = /^ioun stone \(([^,]+),\s*cracked(?:,\s*([^)]+))?\)/i.exec(String(name || '').trim());
+      const fixed = { 'pale ruby trillian': 'Stealth' };
+      const sk = m && (m[2] ? m[2].replace(/\[([^\]]+)\]/, '($1)').trim() : fixed[m[1].trim().toLowerCase()]);
+      if (sk) return [{ target: 'skill', skill: skillAt(sk.toLowerCase()) || sk, value: 1, type: C, label: '', weapon: '', text: '', active: true }];
+    }
     const list = kind === 'trait' ? TRAITS : kind === 'item' ? ITEMS : kind === 'evolution' ? EVOLUTIONS : kind === 'feature' ? FEATURES : FEATS;
     // Class features: compare without trailing numbers or details ("Fast movement +10" -> "fast movement")
     const nm = kind === 'feature' ? String(name || '').toLowerCase().replace(/\s*[+\u2212-]?\d.*$/, '').replace(/\s*\(.*$/, '').trim() : name;

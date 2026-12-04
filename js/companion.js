@@ -361,7 +361,8 @@
       touch: 10 + parts.dex + parts.size + parts.deflect + parts.dodge + parts.misc + parts.temp,
       flat: 10 + parts.armor + Math.min(0, parts.dex) + parts.size + parts.natural + parts.deflect + Math.min(0, parts.dodge) + parts.misc + parts.temp,
     };
-    out.cmb = bab + m.str + size.cmb + T('mAtk') + T('cmb');
+    // Tiny and smaller creatures use Dexterity for combat maneuvers (a monkey familiar's CMB)
+    out.cmb = bab + (['Fine', 'Diminutive', 'Tiny'].includes(c.size) ? m.dex : m.str) + size.cmb + T('mAtk') + T('cmb');
     out.cmd = 10 + bab + m.str + parts.dex + size.cmb + parts.deflect + parts.dodge + parts.temp + T('cmd');
     let initText = 0;
     for (const r of rows) if (/initiative/i.test(r.text || '')) { const mm = String(r.text).match(/[-+]?\d+/); if (mm) initText += parseInt(mm[0], 10); }
