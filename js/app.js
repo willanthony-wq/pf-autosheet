@@ -1006,7 +1006,7 @@
 
     const atkRows = ch.weapons.map((w, i) => `<tr>
         <td class="l"><strong>${esc(w.name || 'Unnamed weapon')}</strong><div class="sub">${esc((d.weapons[i] && d.weapons[i].crit) || w.crit || '20')}/${esc(w.mult || 'x2')}${d.weapons[i] && (d.weapons[i].abilities || []).length ? ' · ' + esc(d.weapons[i].abilities.join(', ').toLowerCase()) : ''}${w.boost ? `</div><div><button class="chip boost-chip small${w.boost.on ? ' on' : ''}" data-action="boost-toggle" data-i="${i}" aria-pressed="${!!w.boost.on}" title="${w.boost.on ? 'On: the attack uses it. Click to switch it off.' : 'Click to switch it on'}">✦ ${esc(w.boost.name || 'Boost')}${w.boost.on ? ' on' : ''}</button>` : ''}${w.range ? ' · ' + esc(w.range) + ' ft' : ''}${w.type ? ' · ' + esc(w.type) : ''}${weaponSpecial(w) ? ' · ' + esc(weaponSpecial(w)) : ''}</div></td>
-        <td><span class="atk-text" data-out="weapons/${i}/attackText" data-fmt="">${esc(fmt(d.weapons[i] && d.weapons[i].attackText))}</span><div class="sub" data-out="weapons/${i}/damageText" data-fmt="">${esc(fmt(d.weapons[i] && d.weapons[i].damageText))}</div></td>
+        <td><span class="explain" data-explain="watk:${i}" tabindex="0" aria-label="${esc(w.name || 'Weapon')} attack: show what makes this number"><span class="atk-text" data-out="weapons/${i}/attackText" data-fmt="">${esc(fmt(d.weapons[i] && d.weapons[i].attackText))}</span> <span class="explain-i" aria-hidden="true">ⓘ</span></span><div class="sub explain" data-explain="wdmg:${i}" tabindex="0" aria-label="${esc(w.name || 'Weapon')} damage: show what makes this number"><span data-out="weapons/${i}/damageText" data-fmt="">${esc(fmt(d.weapons[i] && d.weapons[i].damageText))}</span></div></td>
         <td><span class="inline" style="flex-wrap:nowrap;justify-content:flex-end">
           <button class="btn small primary" data-action="attack" data-i="${i}" data-mode="full" title="Shift-click for a private roll">Full</button>
           <button class="btn small" data-action="attack" data-i="${i}" data-mode="single">Single</button>
@@ -2020,9 +2020,77 @@
     }
     return null;
   }
+  // A weapon's attack ("watk:2") or damage ("wdmg:2"): its formula split into parts (BAB, Str or Dex, size, the melee or
+  // ranged bonuses of your buffs), then the weapon's own (enhancement or masterwork, Weapon Focus and other bonuses that
+  // name it, misc), as the engine adds them up
+  const WEAPON_TERMS = { bab: 'BAB', str: 'Str', dex: 'Dex', con: 'Con', int: 'Int', wis: 'Wis', cha: 'Cha', sizeAtk: 'Size', sizeCmb: 'Size',
+    tMeleeAttack: ['Melee attack bonuses', 'mAtk'], tRangedAttack: ['Ranged attack bonuses', 'rAtk'], tMeleeDamage: ['Melee damage bonuses', 'mDmg'],
+    tRangedDamage: ['Ranged damage bonuses', 'rDmg'], tOHDamage: ['Off-hand damage bonuses', 'ohDmg'], t2HDamage: ['Two-handed damage bonuses', 'thDmg'],
+    twf: ['Two-weapon fighting', 'twf'], cl: 'Caster level', castMod: 'Casting ability', level: 'Character level', class1Level: 'First class level',
+    class1Bab: 'First class BAB', monkLevel: 'Monk level', monkBab: 'Monk BAB' };
+  function formulaTerms(expr, v) {
+    const out = [];
+    let depth = 0, cur = '', sign = 1;
+    const push = () => {
+      const t = cur.trim();
+      if (t) {
+        const m = /^v\.(\w+)$/.exec(t), def = m ? WEAPON_TERMS[m[1]] : null;
+        const value = E.evalExpr(t, v);
+        const label = Array.isArray(def) ? def[0] : def || t.replace(/FL\(|\)/g, '').replace(/v\.(\w+)/g, (x, k) => { const d2 = WEAPON_TERMS[k]; return Array.isArray(d2) ? d2[0] : d2 || k; }).replace(/\*/g, ' ×').replace(/\//g, ' ÷ ');
+        if (value !== null) out.push({ label, value: sign * value, key: Array.isArray(def) ? def[1] : null });
+      }
+      cur = '';
+    };
+    for (const ch2 of String(expr || '')) {
+      if (ch2 === '(') depth++;
+      if (ch2 === ')') depth--;
+      if (depth === 0 && (ch2 === '+' || ch2 === '-') && cur.trim()) { push(); sign = ch2 === '-' ? -1 : 1; continue; }
+      cur += ch2;
+    }
+    push();
+    return out;
+  }
+  function explainWeapon(kind, i) {
+    const d = App.d, w = App.ch.weapons[i], dw = d.weapons[i];
+    if (!w || !dw || !dw.valid) return null;
+    const cat = D.attackCategories.find(c => c.name === w.category);
+    const opt = cat && (cat.options.find(o => o.label === w.formula) || (App.ch.customAttackOptions || []).find(o => o.category === w.category && o.label === w.formula));
+    if (!opt) return null;
+    const v = d.attackVars, line = (label, value, note, sources) => ({ label, value, note: note || '', sources: sources || [] });
+    const mine = (d.rows || []).filter(r => r.weapon && String(w.name || '').toLowerCase().includes(r.weapon.toLowerCase()));
+    const enh = dw.enh || 0, mwk = (w.enh === 'Masterwork' || w.enh === 'Mwk') && !enh;
+    const L = [];
+    const formulaNote = opt.label.replace(/^.*\(([^)]+)\)\s*$/, '$1');
+    if (kind === 'atk') {
+      for (const t of formulaTerms(opt.atk, v)) if (t.value || t.label === 'BAB') L.push(line(t.label, t.value, '', t.key ? sourcesOf(t.key) : []));
+      if (mwk) L.push(line('Masterwork', 1));
+      if (enh) L.push(line('Enhancement', enh, dw.boost ? `with ${dw.boost}` : ''));
+      const wa = E.stack(mine, 'wAtk');
+      if (wa) L.push(line(`Bonuses for ${w.name}`, wa, 'Weapon Focus and others that name this weapon', sourcesOf('wAtk', null, mine)));
+      if (E.n(w.mAtk)) L.push(line('Misc', E.n(w.mAtk), 'Combat tab'));
+      const T = d.effectTotals, first = /^Ranged/.test(cat.name) ? T.r1st : (/^(Melee|Combat Maneuver|Single|Other)/.test(cat.name) ? T.m1st : 0);
+      if (first) L.push(line('First attack', first, 'only the first attack', sourcesOf(/^Ranged/.test(cat.name) ? 'r1st' : 'm1st')));
+      const extra = dw.attacks.length > 1 ? `Attacks: ${dw.attackText} (extra attacks at the full bonus, then −5 each iterative)` : '';
+      return { title: `${w.name || 'Weapon'}: attack`, total: dw.attackText, lines: L, foot: [formulaNote ? `Formula: ${opt.label}` : '', extra].filter(Boolean).join(' · ') };
+    }
+    if (dw.damageOverride) return { title: `${w.name || 'Weapon'}: damage`, total: dw.damageText, lines: [line('Damage typed in', null, dw.damageOverride)], foot: 'Set by hand on the Combat tab.' };
+    if (w.dice) L.push(line('Weapon dice', null, w.dice));
+    for (const t of formulaTerms(opt.dmg, v)) if (t.value) L.push(line(t.label, t.value, '', t.key ? sourcesOf(t.key) : []));
+    if (enh) L.push(line('Enhancement', enh, dw.boost ? `with ${dw.boost}` : ''));
+    const wd = E.stack(mine, 'wDmg');
+    if (wd) L.push(line(`Bonuses for ${w.name}`, wd, 'Weapon Specialization and others that name this weapon', sourcesOf('wDmg', null, mine)));
+    if (E.n(w.mDmg)) L.push(line('Misc', E.n(w.mDmg), 'Combat tab'));
+    for (const x of dw.extra || []) L.push(line(x.from, null, `+${x.dice}${x.type ? ' ' + x.type : ''} on every hit`));
+    for (const x of dw.critExtra || []) L.push(line(x.from, null, `on a critical hit: +${x.by}${x.type ? ' ' + x.type : ''}`));
+    for (const x of dw.vs || []) L.push(line(x.from || 'Against some foes', null, `+${x.dice}${x.type ? ' ' + x.type : ''} against ${x.foe}`));
+    const total = dw.damageBonus === null ? dw.damageText : `${w.dice ? w.dice + ' ' : ''}${dw.damageBonus >= 0 ? '+' : '−'}${Math.abs(dw.damageBonus)}`;
+    return { title: `${w.name || 'Weapon'}: damage`, total, lines: L, foot: `Critical ${dw.crit || '20'}/${w.mult || 'x2'}${formulaNote ? ` · Formula: ${opt.label}` : ''}` };
+  }
   function explainParts(key) {
     const cm = String(key).match(/^c(\d+):(.+)$/);
     if (cm) return explainComp(+cm[1], cm[2]);
+    const wm = String(key).match(/^w(atk|dmg):(\d+)$/);
+    if (wm) return explainWeapon(wm[1], +wm[2]);
     const d = App.d, ch = App.ch, p = d.ac.parts, sg = x => (x >= 0 ? '+' : '') + x;
     const DEFL = t => t === 'Deflection', DODGE = t => t === 'Dodge (stacks)', OTHER = t => !['Armor', 'Enhancement', 'Deflection', 'Dodge (stacks)'].includes(t);
     const line = (label, value, note, sources) => ({ label, value, note: note || '', sources: sources || [] });
