@@ -504,7 +504,20 @@
       : options.length ? `<select class="arch-add" data-i="${i}" aria-label="Add an archetype for ${esc(c.name)}"><option value="">+ Archetype…</option>${options.map(x => `<option value="${esc(x.n)}">${esc(x.n)} (${esc(x.s)})</option>`).join('')}</select>`
       : (chosen.length ? '' : '<span class="small muted">No archetypes in the rules data</span>');
     const clash = archetypeClashes(c);
-    return `<div class="arch-cell">${chips}${picker}</div>${clash ? `<div class="small warn-text">${esc(clash)}</div>` : ''}`;
+    const limits = archetypeLimits(c);
+    return `<div class="arch-cell">${chips}${picker}</div>${clash ? `<div class="small warn-text">${esc(clash)}</div>` : ''}${limits.map(l => `<div class="small warn-text">⚠ ${esc(l)}</div>`).join('')}`;
+  }
+  // What the sheet can't do for a class's archetypes at its level (a carnivalist's lost rogue talents), from the
+  // archetype data's "limit" notes: shown on the Classes card and in the import summary
+  function archetypeLimits(c) {
+    const S = window.PF_SRD;
+    if (!c || !c.name || !S || !S.loaded('archetypes')) return [];
+    const out = [];
+    for (const aName of c.archetypes || []) {
+      const A = S.archetype(c.name, aName);
+      if (A) for (const ab of A.a) if (ab.limit && ab.l <= (+c.level || 0)) out.push(`${A.n}, ${ab.n.replace(/\s*\((Ex|Su|Sp)\)$/, '')}: ${ab.limit}`);
+    }
+    return out;
   }
   // Class choices: one picker grouping domains, bloodlines, schools, talents... (plus revelations or hexes of a chosen mystery or spirit)
   function choiceCell(c, i) {
@@ -5220,6 +5233,8 @@
   function enrichImport(ch, warnings, source) {
     if (!SRD || !SRD.loaded('classes')) return;
     const hl = source === 'herolab';
+    // Archetype abilities the sheet can't fully apply (a carnivalist's pet performance replaces only some rogue talents)
+    ch.classes.forEach(c => archetypeLimits(c).forEach(l => warnings.push(`Archetype limit: ${l}`)));
     const classNames = ch.classes.map(c => c.name).filter(Boolean);
     // Imported names sometimes start with the class: "Paladin Channel Positive Energy 7d6"
     for (const f of ch.classFeatures) for (const cn of classNames) if (f.name.toLowerCase().startsWith(cn.toLowerCase() + ' ')) f.name = f.name.slice(cn.length + 1);

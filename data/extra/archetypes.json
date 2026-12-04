@@ -27,7 +27,8 @@
     "r": [],
     "m": [
      "the rogue talents gained at 2nd, 4th and 6th level (they are gone)"
-    ]
+    ],
+    "limit": "The sheet can't take away only some rogue talents: its rogue talent count still includes the ones at 2nd, 4th and 6th level that pet performance replaces, so take off one for each of those levels you've reached."
    },
    {
     "n": "Sneak Attack (Ex)",
