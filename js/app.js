@@ -73,6 +73,16 @@
     histReset();
     return true;
   }
+  // The frozen header's height (it wraps on narrow screens), for the sticky sidebar and scroll targets below it
+  let headWatch = null;
+  function watchHeadHeight() {
+    const head = document.querySelector('.app-head');
+    if (!head || headWatch) return;
+    const set = () => document.documentElement.style.setProperty('--head-h', head.offsetHeight + 'px');
+    set();
+    headWatch = window.ResizeObserver ? new ResizeObserver(set) : null;
+    if (headWatch) headWatch.observe(head); else window.addEventListener('resize', set);
+  }
   function adoptCharacter(ch) {
     App.ch = M.normalize(ch);
     if (!App.ch.id) App.ch.id = M.uid();
@@ -358,6 +368,7 @@
   function renderTabs() {
     $('#tabs').innerHTML = TABS.map(([k, l]) => `<button role="tab" aria-selected="${App.tab === k}" data-action="tab" data-tab="${k}">${l}</button>`).join('');
     $('#tabs').classList.toggle('hidden', !App.ch);
+    watchHeadHeight();
   }
   function renderRosterSelect() {
     const selEl = $('#roster');

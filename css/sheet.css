@@ -46,9 +46,12 @@ h3 { font-size: 13px; text-transform: uppercase; color: var(--muted); }
 .hidden { display: none !important; }
 
 /* ---------- App shell ---------- */
+/* The top bar and the tabs stay at the top while the page scrolls; --head-h is their height (set by app.js) */
+.app-head { position: sticky; top: 0; z-index: 20; background: var(--panel); box-shadow: var(--shadow); }
+html { scroll-padding-top: calc(var(--head-h, 96px) + 8px); }
 .topbar {
-  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-  padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line); box-shadow: var(--shadow);
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 8px 16px; background: var(--panel); border-bottom: 1px solid var(--line);
 }
 .brand { font-family: var(--display); font-weight: 700; color: var(--accent); font-size: 17px; white-space: nowrap; }
 .topbar .spacer { flex: 1; }
@@ -205,7 +208,7 @@ tr.untrained td { color: var(--muted); }
 .pip.used { background: var(--accent); }
 
 /* ---------- Roll log ---------- */
-.side { position: sticky; top: 100px; display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - 116px); }
+.side { position: sticky; top: calc(var(--head-h, 96px) + 12px); display: flex; flex-direction: column; gap: 12px; max-height: calc(100vh - var(--head-h, 96px) - 24px); }
 /* Active Bonuses in the sidebar: scrolls on its own so the roll log keeps its room */
 #active-side:empty { display: none; }
 #active-side .active-card { max-height: 38vh; overflow-y: auto; margin: 0; }
@@ -243,9 +246,9 @@ select.class-select { min-width: 190px; }
 .roll-pop { position: fixed; right: 16px; bottom: 16px; z-index: 40; width: min(340px, calc(100vw - 32px)); box-shadow: 0 8px 30px rgba(0,0,0,.25); }
 @media (min-width: 1101px) { .roll-pop { display: none; } }
 @media (max-width: 600px) {
-  .topbar { position: static; padding: 8px 12px; }
+  .topbar { padding: 6px 10px; gap: 6px; }
   .layout { padding: 12px; }
-  .tabs { padding: 0 8px; position: sticky; top: 0; z-index: 20; }
+  .tabs { padding: 0 8px; }
 }
 
 /* ---------- Bonus editors ---------- */
