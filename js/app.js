@@ -3164,6 +3164,15 @@
     const sl = slIn !== '' ? Math.max(0, Math.min(9, +slIn || 0)) : (levels.length ? Math.min(...levels) : 1);
     if (sl > K.maxLevel) { toast(`${K.label}s hold spells of level ${K.maxLevel} or lower; ${it ? it.n : spell} is level ${sl}.`); return; }
     const cl = clIn !== '' ? Math.max(1, Math.min(20, +clIn || 1)) : MAG.MIN_CL[sl];
+    const x = buildMagicItem(kind, it, spell, sl, cl, into);
+    if (!into) App.ch.miscItems.push(x);
+    changed(true);
+    if (!into) askAcquire(x, 'magic');
+    toast(`${x.name}: ${x.value.toLocaleString()} gp${into ? ' (set up)' : ' added to Misc Magic Items'}.`);
+  }
+  // A wand, scroll or potion of a spell (it: the rules data's spell, or null), set up to cast it
+  function buildMagicItem(kind, it, spell, sl, cl, into) {
+    const MAG = window.PF_MAGIC, K = MAG.KINDS[kind];
     const nm = it ? it.n : spell, dc = MAG.itemDC(sl);
     const cast = Object.assign({ id: M.uid() }, (into && into.cast) || {}, { name: nm });
     if (it) fillSpell(cast, it, (k, v) => { if (v === undefined || v === null || v === '' || !blankish(cast[k])) return 0; cast[k] = v; return 1; }, 'miscItems/0/cast');
@@ -3177,10 +3186,7 @@
     });
     if (kind === 'wand' && blankish(x.max)) { x.max = 50; if (blankish(x.uses)) x.uses = 50; }
     if (kind !== 'wand' && blankish(x.qty)) x.qty = 1;
-    if (!into) App.ch.miscItems.push(x);
-    changed(true);
-    if (!into) askAcquire(x, 'magic');
-    toast(`${x.name}: ${x.value.toLocaleString()} gp${into ? ' (set up)' : ' added to Misc Magic Items'}.`);
+    return x;
   }
   // Use a wand (one charge), scroll or potion (one used up): casts its spell at the item's caster level and save DC
   function useMagicItem(i, priv) {
@@ -4284,7 +4290,7 @@
         }
         // Class choices from the imported features ("Domain: Luck"), SRD class features, and rules text for feats, traits
         // and items. No standard bonuses: the spreadsheet's numbers already include them.
-        if (window.PF_SRD) { await window.PF_SRD.ensure(['classes', 'archetypes', 'choices', 'feats', 'traits', 'items']); enrichImport(M.normalize(ch), warnings, 'xlsx'); }
+        if (window.PF_SRD) { await window.PF_SRD.ensure(['classes', 'archetypes', 'choices', 'feats', 'traits', 'items', 'spells']); enrichImport(M.normalize(ch), warnings, 'xlsx'); }
       } else throw new Error('Choose a .xlsx (Google Sheets download), a Hero Lab portfolio (.por) or a .json file exported from this sheet.');
       if (App.ch) saveNow();
       if (!ch.id || App.roster.ids.includes(ch.id)) ch.id = M.uid();
@@ -5361,9 +5367,113 @@
     }
     return out;
   }
+  // ----- Spreadsheet imports: what the Autosheet kept in its trackers and buff table, put where this sheet keeps it
+  const wordsOf = s => String(s || '').toLowerCase().replace(/['’]/g, '').replace(/\(.*?\)/g, ' ').split(/[^a-z0-9]+/).filter(Boolean);
+  const near = (a, b) => { if (a === b) return true; if (Math.abs(a.length - b.length) > 1 || a.length < 4) return false; let i = 0, j = 0, e = 0; while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++e > 1) return false; if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } } return e + (a.length - i) + (b.length - j) <= 1; };
+  // "bull str" -> Bull's Strength, "cure mod" -> Cure Moderate Wounds, "blind / deaf" -> Blindness/Deafness: each typed
+  // word starts a word of the spell's name, in order; the shortest name wins (Cure Light Wounds, not ..., Mass)
+  function spellByShorthand(text) {
+    const typed = wordsOf(text).filter(w => w !== 'of');
+    if (!typed.length || !SRD || !SRD.loaded('spells')) return null;
+    const exact = SRD.find('spells', text);
+    if (exact) return exact;
+    let best = null;
+    for (const sp of SRD.list('spells')) {
+      const words = wordsOf(sp.n);
+      if (words.length < typed.length) continue;
+      let k = 0;
+      for (const w of words) { if (k < typed.length && w.startsWith(typed[k])) k++; }
+      if (k === typed.length && words[0].startsWith(typed[0]) && (!best || sp.n.length < best.n.length)) best = sp;
+    }
+    return best;
+  }
+  const KIND_WORDS = [['scroll', 'scroll'], ['scrolls', 'scroll'], ['potion', 'potion'], ['potions', 'potion'], ['oil', 'potion'], ['wand', 'wand'], ['wands', 'wand']];
+  function xlsxCleanup(ch, warnings) {
+    const MAG = window.PF_MAGIC, notes = [];
+    ch.miscItems = ch.miscItems || [];
+    // Scrolls, potions and wands counted in the resource tracker -> magic items that cast their spell
+    const made = [], used = [], unknown = [];
+    ch.resources = (ch.resources || []).filter(r => {
+      const name = String(r.name || '').trim(), m = /^(\S+)\s+(?:of\s+)?(.+)$/i.exec(name);
+      const kw = m && KIND_WORDS.find(([w]) => near(m[1].toLowerCase(), w));
+      if (!kw || !MAG) return true;
+      // The count is in either box; neither filled in means it was just listed (one), a 0 means used up
+      const kind = kw[1], count = /^\d+$/.test(String(r.uses).trim()) ? +r.uses : /^\d+$/.test(String(r.max).trim()) ? +r.max : 1;
+      const sp = spellByShorthand(m[2]);
+      if (!sp) { unknown.push(name); return true; }
+      const levels = Object.values(SRD.spellLevels(sp)), sl = levels.length ? Math.min(...levels) : 1;
+      if (sl > MAG.KINDS[kind].maxLevel) { unknown.push(name); return true; }
+      if (!count) { used.push(name); return false; }
+      const x = buildMagicItem(kind, sp, sp.n, sl, MAG.MIN_CL[sl]);
+      if (kind === 'wand') x.uses = count; else x.qty = count;
+      ch.miscItems.push(x);
+      made.push(`${x.name}${kind === 'wand' ? ` (${count} charges)` : count > 1 ? ` ×${count}` : ''}`);
+      return false;
+    });
+    if (made.length) notes.push(`Scrolls, potions and wands from the resource tracker are now Misc Magic Items that cast their spell (Gear tab), at the lowest caster level, so change it where yours differs: ${made.join(', ')}.`);
+    if (used.length) notes.push(`Left out as used up (a count of 0): ${used.join(', ')}.`);
+    if (unknown.length) notes.push(`Still resources, as the spell wasn't recognized: ${unknown.join(', ')}. Make them on the Gear tab (Make a wand, scroll or potion) if you like.`);
+    // Coins kept as a resource ("GP - 3663 - SP - 7 CP - 7") -> the coin purse, when it's empty
+    const m0 = ch.money || {}, empty = !['pp', 'gp', 'sp', 'cp'].some(k => Number(m0[k]) > 0);
+    ch.resources = ch.resources.filter(r => {
+      const name = String(r.name || '');
+      const pairs = [...name.matchAll(/\b(pp|gp|sp|cp)\b\s*[-:=]?\s*(\d[\d,]*)|(\d[\d,]*)\s*(pp|gp|sp|cp)\b/gi)];
+      if (!empty || !pairs.length || name.replace(/\b(pp|gp|sp|cp)\b|[\d,\s\-:=]/gi, '').length > 3) return true;
+      ch.money = Object.assign({ pp: 0, gp: 0, sp: 0, cp: 0 }, ch.money);
+      for (const p of pairs) ch.money[(p[1] || p[4]).toLowerCase()] = Number(String(p[2] || p[3]).replace(/,/g, ''));
+      notes.push(`Coins from the "${name}" resource are in the coin purse (Gear tab).`);
+      return false;
+    });
+    // Worn magic items on the buff table ("Cloak of Resistance", even "Clock of resist +1") -> their slot, with their bonuses
+    const sig = s => wordsOf(String(s).replace(/[+-]\d+/g, ' ')).map(w => w.slice(0, 3)).join(' ');
+    const worn = SRD.loaded('items') ? SRD.list('items').filter(x => x.slot && !/^none/i.test(x.slot) && SLOT_MAP[String(x.slot).toLowerCase().split(/[\s(;,]/)[0]]) : [];
+    const moved = [], dupes = [];
+    const srdWorn = name => { const hit = SRD.find('items', name); if (hit && worn.includes(hit)) return hit; const k = sig(name); return worn.find(x => sig(x.n) === k) || null; };
+    const skillsNow = () => { try { return skillNameList(); } catch (err) { return []; } };   // no character loaded yet during an import
+    // Worn items listed without bonuses ("Headband of Inspired Wisdom +2", even "Clock of Resistance +1") get their standard ones
+    const given = [];
+    for (const row of ch.slots) {
+      if (!String(row.item || '').trim() || (row.bonuses || []).length) continue;
+      const it = srdWorn(row.item), plus = (/[+](\d)/.exec(row.item) || [])[1];
+      const b = featSuggest('item', it ? it.n + (plus ? ` +${plus}` : '') : row.item, skillsNow()) || [];
+      if (b.length) { row.bonuses = b; given.push(row.item); }
+    }
+    ch.effects = (ch.effects || []).filter(e => {
+      if (!e.active || e.preset || !String(e.name || '').trim()) return true;
+      const k = sig(e.name);
+      const it = srdWorn(e.name);
+      if (!it) return true;
+      const slot = SLOT_MAP[String(it.slot).toLowerCase().split(/[\s(;,]/)[0]];
+      const plus = (/[+](\d)/.exec(e.name) || [])[1];
+      const name = it.n + (plus ? ` +${plus}` : '');
+      const already = ch.slots.find(x => x.item && sig(x.item) === sig(it.n));
+      if (already) { if ((already.bonuses || []).length) { dupes.push(e.name); return false; } return true; }
+      let row = ch.slots.find(x => x.slot === slot && !String(x.item || '').trim());
+      if (!row) { row = { slot, item: '', text: '', bonuses: [] }; ch.slots.push(row); }
+      row.item = name; row.text = it.d || '';
+      row.bonuses = featSuggest('item', name, skillsNow()) || [];
+      moved.push(`${e.name} → ${slot}`);
+      return false;
+    });
+    if (moved.length) notes.push(`Worn items from the buff table moved to their slots with their bonuses (Gear tab): ${moved.join(', ')}.`);
+    if (given.length) notes.push(`Standard bonuses added to worn items: ${given.join(', ')}.`);
+    if (dupes.length) notes.push(`Removed as a second row for an item already worn: ${dupes.join(', ')}.`);
+    notes.forEach(n2 => warnings.push(n2));
+  }
+  // Combat toggles nobody can use: Power Attack without the feat, Studied Target without slayer levels (only while off)
+  function dropUnusableToggles(ch, warnings) {
+    const has = re => (ch.feats || []).some(f => re.test(String(f.name || '')));
+    const need = { powerAttack: () => has(/^power attack/i), combatExpertise: () => has(/^combat expertise/i), deadlyAim: () => has(/^deadly aim/i),
+      rapidShot: () => has(/^rapid shot/i), studiedTarget: () => (ch.classes || []).some(c => /slayer/i.test(c.name || '') && c.level > 0) };
+    const gone = [];
+    ch.effects = (ch.effects || []).filter(e => { if (e.active || !need[e.preset] || need[e.preset]()) return true; gone.push(e.name); return false; });
+    if (gone.length) warnings.push(`Left off the Buffs tab, since you don't have the feat or class: ${gone.join(', ')} (Add common buff brings ${gone.length === 1 ? 'it' : 'them'} back).`);
+  }
   function enrichImport(ch, warnings, source) {
     if (!SRD || !SRD.loaded('classes')) return;
     const hl = source === 'herolab';
+    if (source === 'xlsx') xlsxCleanup(ch, warnings);
+    dropUnusableToggles(ch, warnings);
     // Archetype abilities the sheet can't fully apply (a carnivalist's pet performance replaces only some rogue talents)
     ch.classes.forEach(c => archetypeLimits(c).forEach(l => warnings.push(`Archetype limit: ${l}`)));
     const classNames = ch.classes.map(c => c.name).filter(Boolean);
