@@ -1059,7 +1059,7 @@
     // Resources and magic item charges, each with a star: starred ones are highlighted and listed first
     const resRow = (path, name, x, title, o = {}) => {
       const fav = !!x.fav, cp = o.countPath || `${path}/uses`;
-      return { fav, html: `<div class="play-res${fav ? ' fav' : ''}"><span class="res-name"><button class="star-btn${fav ? ' on' : ''}" data-action="toggle-fav" data-path="${path}" aria-pressed="${fav}" title="${fav ? 'Unstar' : 'Star this to highlight it and keep it at the top'}">${fav ? '★' : '☆'}</button>${esc(name)}</span>
+      return { fav, name: String(name || ''), html: `<div class="play-res${fav ? ' fav' : ''}"><span class="res-name"><button class="star-btn${fav ? ' on' : ''}" data-action="toggle-fav" data-path="${path}" aria-pressed="${fav}" title="${fav ? 'Unstar' : 'Star this to highlight it and keep it at the top'}">${fav ? '★' : '☆'}</button>${esc(name)}</span>
         <span class="inline" style="flex-wrap:nowrap"><span class="counter"><button class="btn small" data-action="bump" data-path="${cp}" data-d="-1" aria-label="Use one${title}">−</button><strong>${esc(x.uses === '' || x.uses === undefined ? 0 : x.uses)}</strong>${x.max !== '' && x.max !== undefined && x.max !== null ? `<span class="muted">/ ${esc(x.max)}</span>` : ''}<button class="btn small" data-action="bump" data-path="${cp}" data-d="1" aria-label="Add one${title}">+</button></span>${o.use !== undefined ? `<button class="btn small" data-action="use-item" data-i="${o.use}" title="Use it: casts the spell (Shift-click: private)">Use</button>` : ''}</span></div>` };
     };
     const resWhy = resourcePlayReason();
@@ -1073,7 +1073,9 @@
         row.html += staffButtons(x, i);
         return row;
       })).filter(Boolean);
-    const resList = resRows.filter(r => r.fav).concat(resRows.filter(r => !r.fav)).map(r => r.html).join('');
+    // Starred first, then the rest, each alphabetically (numbers in names in order: Torch 2 before Torch 10)
+    const byName = (x, y) => x.name.localeCompare(y.name, undefined, { numeric: true, sensitivity: 'base' });
+    const resList = resRows.filter(r => r.fav).sort(byName).concat(resRows.filter(r => !r.fav).sort(byName)).map(r => r.html).join('');
     const res = card('Resources', `${resList || '<p class="small muted">No resources. Add them on the Gear tab (▶ there chooses which show here).</p>'}
       <div class="play-res"><span><strong>Hero points</strong></span><span class="counter"><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="-1">−</button><strong>${esc(ch.heroPoints.current)}</strong><span class="muted">/ ${esc(ch.heroPoints.max)}</span><button class="btn small" data-action="bump" data-path="heroPoints/current" data-d="1">+</button></span></div>`,
       { tools: d.spells.data || ch.spellcasting.levels.some(l => l.spells.length) ? '' : '<button class="btn small ghost" data-action="rest" title="Refill resources, daily items and staff charges">Rest</button>' });
