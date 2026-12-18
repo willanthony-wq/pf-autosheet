@@ -713,7 +713,7 @@
   }
   // A magic item with charges, or a wand, scroll or potion, shows on the Play tab's Resources card unless switched off with ▶
   const miscCounts = x => !!((x.magic && window.PF_MAGIC && window.PF_MAGIC.KINDS[x.magic.kind]) || (x.max !== '' && x.max !== undefined && x.max !== null));
-  const miscOnPlay = x => miscCounts(x) && x.play !== false;
+  const miscOnPlay = x => (miscCounts(x) && x.play !== false) || x.play === true;
   function featureList(key) {
     const ch = App.ch;
     const why = key === 'classFeatures' ? featurePlayReason() : null;
@@ -1068,7 +1068,11 @@
         if (!miscOnPlay(x)) return null;
         const mk = x.magic && window.PF_MAGIC && window.PF_MAGIC.KINDS[x.magic.kind] ? x.magic.kind : '';
         if (mk && mk !== 'wand') return resRow(`miscItems/${i}`, x.name || 'Magic item', { uses: x.qty === '' || x.qty === undefined ? 1 : x.qty, max: '', fav: x.fav }, '', { countPath: `miscItems/${i}/qty`, use: i });
-        if (!(x.max !== '' && x.max !== undefined && x.max !== null)) return null;
+        if (!(x.max !== '' && x.max !== undefined && x.max !== null)) {
+          const fav = !!x.fav, nm = x.name || 'Magic item', qty = Number(x.qty) > 1 ? ` <span class="sub">×${esc(x.qty)}</span>` : '';
+          const tip = String(x.text || '').trim().slice(0, 400);
+          return { fav, name: String(nm), html: `<div class="play-res${fav ? ' fav' : ''}"${tip ? ` title="${esc(tip)}"` : ''}><span class="res-name"><button class="star-btn${fav ? ' on' : ''}" data-action="toggle-fav" data-path="miscItems/${i}" aria-pressed="${fav}" title="${fav ? 'Unstar' : 'Star this to highlight it and keep it at the top'}">${fav ? '★' : '☆'}</button>${esc(nm)}${qty}</span><span class="small muted">item</span></div>` };
+        }
         const row = resRow(`miscItems/${i}`, x.name || 'Magic item', x, ' charge', mk ? { use: i } : {});
         row.html += staffButtons(x, i);
         return row;
@@ -3134,7 +3138,7 @@
           ${(() => { const [how, paid] = gotCells(p, x, 'magic'); return `<label class="mini-field" title="Bought, crafted (half the price for a magic item) or found">Got${how}</label><label class="mini-field" title="What you paid for all of them, in gp">Paid${paid}</label>`; })()}
           <label class="mini-field" title="Uncheck for things stored elsewhere: they stop counting toward your load">Carried<input type="checkbox" data-bind="${p}/carried" data-type="bool"${x.carried !== false ? ' checked' : ''} aria-label="Carried"></label>
           ${x.max !== '' && x.max !== undefined && x.max !== null ? `<label class="mini-field" title="How its charges come back: Rest refills daily items to their most and gives a staff 1 charge (its wielder spends a spell slot)">Recharge<select class="recharge-pick" data-i="${i}" aria-label="Recharge"><option value="">${rechargeOf(Object.assign({}, x, { recharge: '' })) ? 'Auto: ' + esc((RECHARGE.find(o => o.v === rechargeOf(Object.assign({}, x, { recharge: '' }))) || {}).l || '') : 'Never (auto)'}</option>${RECHARGE.map(o => `<option value="${o.v}"${x.recharge === o.v ? ' selected' : ''}>${o.l}</option>`).join('')}</select></label>` : ''}
-          ${miscCounts(x) ? playFlagBtn(x, i, () => '', 'miscItems', 'Resources') : ''}
+          ${playFlagBtn(x, i, y => (miscCounts(y) ? '' : 'it has no charges or spell to use, so it shows only if you switch it on, as a reminder'), 'miscItems', 'Resources')}
           ${canSetup ? `<button class="btn small ghost" data-action="setup-item" data-i="${i}" title="Set it up from the spell: price, save DC, and a Use button on the Play tab">Set up as ${esc(canSetup.kind)}</button>` : ''}
           ${named ? `<button class="icon-btn buy-more" data-action="buy-more" data-list="miscItems" data-i="${i}" aria-label="Buy more ${esc(x.name)}" title="Buy more (potions, scrolls…)">＋</button>` : ''}${removeBtn('miscItems', i, 'item')}</div>
         ${mg ? `<p class="small" style="margin:4px 0"><span class="tag ok">${esc(mg.label)}</span> ${esc(x.magic.spell)} · spell level ${esc(x.magic.sl)} · CL ${esc(x.magic.cl)}${x.cast && x.cast.save ? ` · save DC ${esc(x.magic.dc)}` : ''} · <strong>Use</strong> on the Play tab ${x.magic.kind === 'wand' ? 'takes a charge' : 'uses one up'}</p>
